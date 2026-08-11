@@ -2,6 +2,8 @@
 
 This workflow creates and maintains evidence-backed documentation without allowing a writer or automated check to declare its own work current. Read [terminology.md](terminology.md) and every file under [standards/](standards/authority-and-scope.md) before starting.
 
+Tooling and adopter overlays may resolve the stable mode, operation, role, record-template, completion-axis, and status vocabulary from [contract.json](contract.json). The JSON record describes this workflow's topology; this document and the linked standards remain its normative behavioral authority.
+
 ## 1. Invariants
 
 1. Every run has a frozen writer authority external to writer execution, an exact baseline snapshot, one mode, finite scope, explicit exclusions, and stop conditions. An owner/system or the main validator in a pre-write authority capacity may issue it before delegation.

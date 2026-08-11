@@ -20,7 +20,7 @@
       "version": "1",
       "entrypoint": "specifications/documentation/workflow.md",
       "adoptionGuide": "specifications/documentation/adopting-the-workflow.md",
-      "contentDigest": "sha256:3c4ea869fd8231b16e326f0c538d98fd7fc852cd8cc73e7443fdff78a9bc56ee"
+      "contentDigest": "sha256:9d9e86f0b2f8910e91be1297b487a32a835f799335341d10ecc8d107fc14a8f6"
     },
     {
       "id": "localization",

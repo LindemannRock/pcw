@@ -25,6 +25,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 | Path | Purpose |
 |---|---|
 | [workflow.md](workflow.md) | End-to-end lifecycle, modes, evidence, revalidation, and current-status contract |
+| [contract.json](contract.json) | Machine-readable modes, operations, roles, record templates, axes, and status vocabulary |
 | [adopting-the-workflow.md](adopting-the-workflow.md) | Maps generic workflow concepts to a real documentation set |
 | [terminology.md](terminology.md) | Stable role, record, axis, and status definitions |
 | [standards/authority-and-scope.md](standards/authority-and-scope.md) | Authority, capability, mode, scope, and expansion rules |
