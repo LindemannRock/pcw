@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile, readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -77,16 +77,6 @@ function claimById(result, id) {
 
 function evidenceById(result, id) {
   return result.evidence.find((record) => record.id === id);
-}
-
-async function markdownFiles(directory) {
-  const files = [];
-  for (const entry of await readdir(directory, {withFileTypes: true})) {
-    const target = join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await markdownFiles(target));
-    else if (entry.isFile() && entry.name.endsWith('.md')) files.push(target);
-  }
-  return files;
 }
 
 test('authorized locale-only update is eligible for independent revalidation', () => {
@@ -257,25 +247,21 @@ test('locale profile is adopter-configurable and has no fixed-count contract', a
     optionalLocales: ['harbor'],
     intentionallyExcludedLocales: ['summit'],
   };
-  const packageText = (await Promise.all(
-    (await markdownFiles(PACKAGE_ROOT)).map((file) => readFile(file, 'utf8')),
-  )).join('\n');
+  const contract = JSON.parse(await readFile(join(PACKAGE_ROOT, 'contract.json'), 'utf8'));
 
   assert.deepEqual(profile.requiredLocales, ['aurora', 'ember']);
-  assert.match(packageText, /No fixed locale set is implied/u);
-  assert.doesNotMatch(packageText, /\bfixed 12\b/iu);
+  assert.equal(contract.portability.localeCountFixed, false);
+  assert.equal(Object.hasOwn(contract, 'locales'), false);
 });
 
 test('portable contract requires two transitions and tool-neutral semantic review', async () => {
-  const workflow = await readFile(join(PACKAGE_ROOT, 'workflow.md'), 'utf8');
-  const completion = await readFile(
-    join(PACKAGE_ROOT, 'standards/completion-and-invalidation.md'),
-    'utf8',
-  );
-
-  assert.match(workflow, /`S0` to `S1`/u);
-  assert.match(workflow, /`S1` to `S2`/u);
-  assert.match(completion, /coherent empty `S1` to `S1` transition/u);
-  assert.match(workflow, /qualified human or automated system/u);
-  assert.match(workflow, /Kernel `accept` means only/u);
+  const contract = JSON.parse(await readFile(join(PACKAGE_ROOT, 'contract.json'), 'utf8'));
+  assert.deepEqual(contract.transitionModel, {
+    owningTrigger: 'S0-to-S1',
+    localizationCorrection: 'S1-to-S2',
+    noCorrection: 'S1-to-S1-coherent-empty',
+    correctionDeniesSource: true,
+  });
+  assert.deepEqual(contract.semanticReview.qualifiedReviewerKinds, ['human', 'automated-system']);
+  assert.equal(contract.kernelDecision.establishesLifecycleCurrentness, false);
 });
