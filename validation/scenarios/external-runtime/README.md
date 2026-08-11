@@ -1,10 +1,10 @@
 # External-Runtime Validation Scenarios
 
-This private scenario exercises the generic version-2 external-runtime contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier with an in-memory fake engine. It is not an OCI, Docker, DDEV, Act, Composer, PHP, Craft, or hostile-sandbox test and makes no parity claim for any of them.
+This private scenario owns cross-package validation only: the genuine version-1 Git-evidence summary bridge, injected Docker-adapter integration, and the explicit opt-in real Docker pilot. The generic version-2 contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier invariants are owned and run by `@proof-carrying-workflows/external-runtime` itself.
 
 The fake engine emits only synthetic fixture data. Its unchanged version-1 evidence artifact is a synthetic host-launch record used to prove format preservation and v1/v2 result correspondence; it is not evidence that a real external engine or command ran.
 
-Adversarial tests cover exact schemas, canonical/private path and safe identity-version rejection, unique input sources and mount targets, input-to-mount and command-to-toolchain closure, independently anchored plan/authority/policy substitution, runtime-role separation and key revocation, every committed runtime family, immutable image IDs, aggregate output limits, sentinel replay/tampering, ordinary pass/fail, runner failure classes, candidate drift, ownership collisions, unjournaled/detached resources, partial cleanup, actual cleanup-head versus resource-summary binding, every ordinary durable journal-prefix recovery point, forced-kill and discovered-resource prefixes, create failure before and after an engine-side side effect, failed/pending cleanup followed by healthy recovery, idempotent recovery, concurrent challenge separation, no-touch journal and intermediate-parent symlinks, malformed/hash-broken/self-rehashed journal rejection before cleanup, portable-data privacy, deletion-before-offline-verification, and import-capability boundaries. Every test uses a fresh canonical temporary directory and removes it in `finally`.
+The cross-package bridge test proves that the supervisor derives version-2 results from a genuine `runGitEvidence` artifact and rejects mixed adapter result shapes. Docker-adapter tests remain here because they span the generic supervisor, Git capture/evidence, and the concrete adapter. Every test uses a fresh canonical temporary directory and removes it in `finally`.
 
 ## Direct Docker pilot
 

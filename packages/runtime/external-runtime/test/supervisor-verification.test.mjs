@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
 import {createHash, generateKeyPairSync} from 'node:crypto';
-import {lstat, mkdtemp, mkdir, readFile, readdir, realpath, rename, rm, symlink, writeFile} from 'node:fs/promises';
+import {lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
 
 import {
   computeExternalRuntimeTrustPolicyDigest,
@@ -21,21 +19,16 @@ import {
   validateExternalRuntimeAuthority,
   validateExternalRuntimeObservation,
   validateExternalRuntimePlan,
-} from '@proof-carrying-workflows/external-runtime';
-import {inspectExecutable} from '@proof-carrying-workflows/evidence/inspection';
-import {runGitEvidence} from '@proof-carrying-workflows/evidence';
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
-import {recoverExternalRuntimeRuns, runExternalRuntime} from '@proof-carrying-workflows/external-runtime/supervisor';
-import {verifyExternalRuntimeEvidenceEnvelope} from '@proof-carrying-workflows/external-runtime/verification';
+} from '../src/index.mjs';
+import {recoverExternalRuntimeRuns, runExternalRuntime} from '../src/supervisor.mjs';
+import {verifyExternalRuntimeEvidenceEnvelope} from '../src/verification.mjs';
 import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
 
 import {
   createFakeRuntimeFixture,
   FakeEngineAdapter,
   runFakeExternalRuntimeScenario,
-} from '../src/index.mjs';
-
-const execFileAsync = promisify(execFile);
+} from './support/index.mjs';
 
 async function withRoot(callback) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'pcw-external-runtime-validation.')));
@@ -136,61 +129,6 @@ test('v1 runner failures map to precise external-runtime failure classes without
     assert.equal(result.code, expectedCode); assert.equal(result.envelope, undefined); assert.equal(result.cleanup.state, 'confirmed');
     index += 1;
   }
-}));
-
-test('summary adapter path derives all v2 results from a genuine runGitEvidence artifact and rejects mixed shapes', async () => withRoot(async (root) => {
-  const repositoryPath = join(root, 'candidate');
-  await mkdir(repositoryPath);
-  await writeFile(join(repositoryPath, 'candidate.txt'), 'committed\n');
-  await execFileAsync('git', ['init', '--quiet'], {cwd: repositoryPath});
-  await execFileAsync('git', ['config', 'user.email', 'pcw@example.invalid'], {cwd: repositoryPath});
-  await execFileAsync('git', ['config', 'user.name', 'PCW Validation'], {cwd: repositoryPath});
-  await execFileAsync('git', ['add', 'candidate.txt'], {cwd: repositoryPath});
-  await execFileAsync('git', ['commit', '--quiet', '-m', 'fixture'], {cwd: repositoryPath});
-  const capture = await captureGitWorktreeTransition({repositoryPath, baselineRevision: 'HEAD'});
-  const executable = await inspectExecutable(process.execPath);
-  const checkPath = join(root, 'check.mjs');
-  await writeFile(checkPath, "process.stdout.write('real-v1-output\\n');\n");
-  const fixture = createFakeRuntimeFixture(join(root, 'run'), {challenge: 'challenge:real-v1-summary-0001'});
-  fixture.plan.candidate = {
-    baselineSnapshot: capture.repositoryState.baselineSnapshot,
-    resultSnapshot: capture.repositoryState.resultSnapshot,
-  };
-  fixture.plan.inputs[0].sourcePath = repositoryPath;
-  fixture.plan.mounts[0].sourcePath = repositoryPath;
-  rebindFixture(fixture);
-
-  class GenuineSummaryAdapter extends FakeEngineAdapter {
-    constructor({mixed = false} = {}) { super(); this.mixed = mixed; }
-    async execute({authority}) {
-      const evidenceArtifact = await runGitEvidence({
-        repositoryPath,
-        baselineRevision: 'HEAD',
-        plan: {
-          version: '1', id: authority.id, authorizationId: `authorization:${authority.id}`,
-          baselineSnapshot: authority.candidate.baselineSnapshot,
-          checks: [{id: authority.orderedChecks[0].id, executable: {path: process.execPath, sha256: executable.sha256}, arguments: [checkPath], workingDirectory: '.', environment: {}, timeoutMilliseconds: 5_000, maxOutputBytes: 10_000}],
-        },
-      });
-      const result = {evidenceArtifact, runtime: authority.runtime, sentinels: [createSentinel(authority.orderedChecks[0], authority.challenge, evidenceArtifact.checks[0].exitCode)]};
-      if (this.mixed) result.candidate = authority.candidate;
-      return result;
-    }
-  }
-
-  fixture.adapter = new GenuineSummaryAdapter();
-  const completed = await runExternalRuntime({...fixture, signal: null});
-  assert.equal(completed.status, 'completed');
-  assert.equal(completed.envelope.observation.checks[0].stdout.byteCount, 15);
-  assert.deepEqual(completed.envelope.observation.checks[0].stdout, completed.envelope.evidenceArtifact.checks[0].stdout);
-  assert.equal(verifyExternalRuntimeEvidenceEnvelope(completed.envelope, verificationOptions(fixture)).valid, true);
-
-  const mixed = createFakeRuntimeFixture(join(root, 'mixed'), {challenge: 'challenge:real-v1-summary-0002'});
-  mixed.plan.candidate = fixture.plan.candidate; mixed.plan.inputs[0].sourcePath = repositoryPath; mixed.plan.mounts[0].sourcePath = repositoryPath;
-  rebindFixture(mixed); mixed.adapter = new GenuineSummaryAdapter({mixed: true});
-  const rejected = await runExternalRuntime({...mixed, signal: null});
-  assert.equal(rejected.status, 'runner-failure');
-  assert.equal(rejected.envelope, undefined);
 }));
 
 test('one run-wide output limit rejects two individually bounded checks whose aggregate overflows', async () => withRoot(async (root) => {
@@ -810,7 +748,7 @@ test('portable success/failure values contain no raw path, argv, environment val
 }));
 
 test('default, contracts, and verifier transitive import graphs have no filesystem, repository, process, or network capability', async () => {
-  const packageRoot = resolve(import.meta.dirname, '../../../../packages/runtime/external-runtime/src');
+  const packageRoot = resolve(import.meta.dirname, '../src');
   const banned = new Set(['node:fs', 'node:fs/promises', 'node:child_process', 'node:cluster', 'node:dgram', 'node:dns', 'node:http', 'node:http2', 'node:https', 'node:net', 'node:tls']);
   const importSpecifiers = (source) => [
     ...source.matchAll(/(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]/gu),

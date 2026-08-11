@@ -2,6 +2,8 @@
 
 This private Node.js 22+ prototype defines the profile-independent generic external-runtime boundary. It contains no Docker, DDEV, Act, Composer, PHP, remote-engine, or network implementation itself; concrete engines live in the separate `packages/runtime/external-adapters/` family.
 
+Package-local tests own the strict contracts, supervisor lifecycle, durable intent journal, stop/kill/wait/remove cleanup, zero-residue inventory, interruption and failure classification, prefix recovery, and offline verification invariants. Optional validation scenarios retain only cross-package evidence bridges, concrete adapter integration, and the explicitly gated real-engine pilot.
+
 The package has three capability layers:
 
 - the default export and `./contracts` validate and digest strict version-2 plans, authorities, observations, and envelopes without filesystem, repository, process, or network access;
