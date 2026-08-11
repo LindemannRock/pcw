@@ -16,6 +16,14 @@ PCW is an accountability and certification layer, not a containment layer. It ca
 
 The organization separates product code, adopter profiles, workflow policy, optional integrations, and validation without changing npm package names, public exports, commands, artifact formats, or contract meaning.
 
+## Workflow catalog
+
+[`specifications/catalog.json`](specifications/catalog.json) gives each generic workflow a stable ID, version, entrypoint, adoption guide, and content digest. It is an installation-independent discovery record: every path is relative to the PCW distribution root, so a checkout can move without changing catalog coordinates.
+
+`pcw-workflow-bundle-path-length-bytes-v1` computes SHA-256 over the domain prefix `proof-carrying-workflows.workflow-bundle\0v1\0` and the complete portable specification bundle rooted at the entrypoint directory. It includes every regular file recursively in UTF-8 path-byte order, including the README, entrypoint, adoption guide, terminology, standards, templates, prompts, and examples. It excludes only package metadata at `package.json` and development tests under `test/**`; this is specification-currentness, not package-build identity. Each file contributes the decimal UTF-8 byte length and bytes of its PCW-root-relative path, then the decimal raw-file byte length and bytes, with tokens NUL-delimited. Symbolic links, non-regular entries, and unsafe paths are rejected. The root catalog sits outside every workflow bundle, so digest updates have no self-reference, timestamp, or absolute-path dependency. Run `npm run test:architecture` to validate the schema and reproduce every digest.
+
+The catalog does not install or resolve PCW. An adopter selects its installation mechanism separately and may bind local policy to these stable workflow coordinates without making repository layout part of the generic specification.
+
 ## Workspace packages
 
 The executable prototypes and tested workflow specifications are wired as one private npm workspace. Runtime packages use the consistent `@proof-carrying-workflows/<directory-name>` namespace: `kernel`, `git-adapter`, `composition`, `evidence`, `linked-proof`, `authenticated-provenance`, `external-runtime`, and `orchestrator`. The adoption and integration packages are `@proof-carrying-workflows/craft-plugin-profile`, `@proof-carrying-workflows/craft-plugin-orchestration`, and the asset-only `@proof-carrying-workflows/agent-ci-integrations`. The documentation, localization, and release specifications use the same namespace. The audit specification has no JavaScript runtime or package manifest and is therefore not an npm workspace package. Validation-only packages remain private scenario consumers.

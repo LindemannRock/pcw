@@ -1,0 +1,40 @@
+{
+  "format": "proof-carrying-workflows.workflow-catalog",
+  "version": "1",
+  "digest": {
+    "algorithm": "sha256",
+    "serialization": "pcw-workflow-bundle-path-length-bytes-v1",
+    "scope": "entrypoint-directory-recursive",
+    "exclusions": ["package.json", "test/**"]
+  },
+  "workflows": [
+    {
+      "id": "audit",
+      "version": "1",
+      "entrypoint": "specifications/audit/workflow.md",
+      "adoptionGuide": "specifications/audit/adopting-the-workflow.md",
+      "contentDigest": "sha256:db104c681e063a0663d095b67fa825504f28757553f0e4a283a6bfdfd660d6a9"
+    },
+    {
+      "id": "documentation",
+      "version": "1",
+      "entrypoint": "specifications/documentation/workflow.md",
+      "adoptionGuide": "specifications/documentation/adopting-the-workflow.md",
+      "contentDigest": "sha256:3c4ea869fd8231b16e326f0c538d98fd7fc852cd8cc73e7443fdff78a9bc56ee"
+    },
+    {
+      "id": "localization",
+      "version": "1",
+      "entrypoint": "specifications/localization/workflow.md",
+      "adoptionGuide": "specifications/localization/adopting-the-workflow.md",
+      "contentDigest": "sha256:8ce4c8f77743e2cec756faa62368df725a64c57a932b1d5dc04229e37bb9710e"
+    },
+    {
+      "id": "release",
+      "version": "1",
+      "entrypoint": "specifications/release/workflow.md",
+      "adoptionGuide": "specifications/release/adopting-the-workflow.md",
+      "contentDigest": "sha256:37d00e63126666f62f2634f23a7109b33f4b9d73d6a4169b665479261aa43e84"
+    }
+  ]
+}
