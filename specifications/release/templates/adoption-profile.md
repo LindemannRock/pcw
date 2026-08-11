@@ -1,0 +1,95 @@
+# Release Adoption Profile
+
+## Identity
+
+- Profile ID:
+- Version:
+- Digest:
+- Owner:
+- Governing policy references:
+
+## Repository and ownership map
+
+| Domain | Repository/provider | Owned paths or records | Read authority | Write authority | Publication authority |
+|---|---|---|---|---|---|
+| Product/runtime | | | | separate | separate |
+| Release metadata | | | | | separate |
+| Documentation | | | | separate | separate |
+| Localization | | | | separate | separate |
+| Distribution/listing | | | | | separate |
+| Workflow/lifecycle | | | | separate from writer | separate |
+
+## Release types and channels
+
+| Release type | Version intent | Candidate policy | Allowed channels | Required gate profile | Additional constraints |
+|---|---|---|---|---|---|
+| Report-only audit | | | | | read-only |
+| Package release | | | | | |
+| Prerelease/RC | | | | | |
+| First-public distribution | | | | | |
+| Metadata-only update | | | | | metadata-owned scope only |
+| Post-publication verification/reproduction | | | | | read-only/isolated |
+
+## Candidate identity policy
+
+- Snapshot identity scheme:
+- Version policy:
+- Dependency resolution/lock digest policy:
+- Toolchain/build profile identity:
+- Artifact byte-digest policy:
+- Package-content policy:
+- Support/compatibility requirement-profile digest:
+- Evidence retention/binding:
+
+## Dependency and support model
+
+- Direct dependency policy:
+- Transitive effective-floor method:
+- Optional/peer dependency policy:
+- Platform/environment floors:
+- Channel constraints:
+- Reproducible resolution method:
+- Security/license policy:
+- Historical reproduction isolation policy:
+
+## Build and artifact model
+
+- Package/artifact formats:
+- Generated versus authored boundaries:
+- Determinism requirement and allowed variation:
+- Build plan authority:
+- Source-to-artifact derivation proof:
+- Package allow/deny rules:
+- Signing/attestation policy and external owner:
+
+## Compatibility and scenario model
+
+- Runtime dimensions:
+- Operating environments:
+- Data/storage services:
+- Host platforms/frameworks:
+- Architectures:
+- Install channels:
+- Required install/upgrade/migration/rollback/restore/downgrade/uninstall scenarios:
+- Required runtime/manual scenarios:
+
+## Dependent claims
+
+- Product/security/policy owners:
+- Documentation checkpoint contract:
+- Localization checkpoint contract:
+- Migration/schema contract:
+- Listing/distribution metadata contract:
+
+## Evidence, safety, and lifecycle
+
+- Executable-plan policy:
+- Environment/network boundary:
+- Timeout/output bounds:
+- Cleanup ownership:
+- Sensitive-data policy:
+- Runner-failure policy:
+- N/A/deferred/HOLD blocking policy:
+- Readiness owner:
+- Publication authorization owner:
+- Post-publication verification owner:

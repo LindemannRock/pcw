@@ -1,0 +1,263 @@
+# Software Audit Workflow
+
+This workflow runs finite, repeatable audits for security, permissions, privacy, correctness, data integrity, reliability, compatibility, public contracts, and material performance. It is independent of language, framework, repository host, and coding agent.
+
+Read [terminology.md](terminology.md) and the five files under [standards/](standards/finding-admission.md) before starting. Select the correct lifecycle template:
+
+- Before the first public release: [pre-release-audit.md](templates/pre-release-audit.md)
+- After the first public release: [post-release-audit.md](templates/post-release-audit.md)
+
+## 1. Invariants
+
+1. Every audit has a finite scope, mode, and time budget.
+2. Every included file belongs to exactly one primary area.
+3. Discovery is read-only for product source, tests, generated assets, public documentation, translations/localizations, schemas, and application data.
+4. Only the main audit admits findings and updates canonical dispositions or closure state.
+5. The original audit request never authorizes fixes.
+6. The owner approves exact finding IDs and a fix batch before source edits.
+7. Every fix runs in a separate, user-visible fix session.
+8. A fix session cannot assign findings, broaden the product contract, mark itself done, or accept its own work.
+9. The main audit independently revalidates the actual diff and verification evidence.
+10. Medium-risk, Full-mode, cross-package, and multi-area changes require exact commit checkpoints before dependent work continues.
+11. No speculative candidate receives a finding ID.
+12. No scope expansion is silent. Material expansion stops for renewed owner approval.
+13. Tests own and clean their resources; blanket cleanup cannot hide leaks.
+14. Customer/release packages remain separate from development test infrastructure.
+15. Time pressure changes the reported scope and residual risk, never the evidence or authorization standard.
+
+## 2. Choose lifecycle, request type, mode, and budget
+
+Record the package lifecycle first. A pre-release audit creates the release baseline; a post-release audit starts a new cycle without rewriting historical closure.
+
+Classify the request:
+
+- **Complete:** all declared package areas plus final seams.
+- **Targeted:** one named risk, area, behavior, incident, or change window. It cannot claim package-level closure.
+- **Change-triggered:** changed files, owning areas, declared dependants, and affected seams after a feature, dependency, migration, or sensitive change.
+
+Choose Quick, Standard, or Full using [scope-and-time-control.md](standards/scope-and-time-control.md). Record an exact discovery budget and a separate maximum budget for any future approved fix batch. The budget is a stop condition, not authority to skip evidence.
+
+## 3. Establish the repository baseline
+
+Before scanners or agents:
+
+1. Read repository and package instructions completely.
+2. Locate the owning repository for every in-scope path, including nested repositories and shared packages.
+3. Record `BASELINE_SHA`, branch, tags relevant to lifecycle, and worktree/staging state for each repository.
+4. Preserve unrelated changes. Stop only when existing changes overlap the audit record, source inventory, or declared audit scope and cannot be safely isolated.
+5. Read existing audit lifecycle records, settled findings, owner decisions, plans, and known release constraints.
+6. If a legacy mixed-lifecycle record exists, migrate it without changing historical IDs, dates, decisions, or status. Split history at a verified public-release boundary.
+
+Follow [repository-and-commit-safety.md](standards/repository-and-commit-safety.md).
+
+## 4. Freeze the scope contract
+
+Create a [source inventory](templates/source-inventory.tsv) with:
+
+- every included authored file;
+- exactly one primary area per file;
+- excluded paths and reasons;
+- repository ownership;
+- generated/distribution status;
+- applicable risk notes.
+
+Record:
+
+- package version and source snapshot;
+- lifecycle, request type, audit mode, and budget;
+- included file count and zero unassigned files;
+- area map, dependencies, downstream consumers, and seams;
+- applicable audit lenses;
+- capability matrices for repeated variants;
+- required quality, test, build, database, documentation, localization, CI, and release handoffs.
+
+Typical areas include control plane, public APIs, configuration/persistence, write lifecycle, read/processing core, storage/backend parity, user interface/frontend, integrations, and tests/quality/package metadata. Areas are stable coverage units, not temporary agent assignments.
+
+Standard lenses are:
+
+1. Trust, access, privacy, and secrets
+2. Input validation and output/context safety
+3. Correctness and state lifecycle
+4. Persistence, transactions, concurrency, retry, and recovery
+5. Performance, bounds, and resource use
+6. Portability and variant parity
+7. Public contracts and compatibility
+8. Maintainability only where drift causes a current product or release-safety failure
+9. Tests, verification, cleanup, packaging, and CI enforcement
+
+## 5. Read-only discovery
+
+For each area:
+
+1. Read every owned file and its supported callers/consumers.
+2. Trace declared product paths end to end.
+3. Complete each applicable lens and matrix row.
+4. Check shared authorities and representative consumers before proposing a package-local divergence.
+5. Compare current observations with settled findings and owner decisions to prevent re-flags.
+6. Keep questions unnumbered until evidence is complete.
+7. Persist substantial analysis in the lifecycle record or an indexed [evidence appendix](templates/evidence-appendix.md).
+
+Automation may enumerate files, search callers, run read-only static checks, build matrices, compare manifests, validate links, and collect non-secret environment facts. Automated confidence is not admission evidence. Human authorization remains required for scope, fixes, data mutation, shared-package changes, risk acceptance, commits, and release.
+
+An audit session may write only its declared audit record, source inventory, and evidence appendices. It must not launch a writable background process or subagent to implement work.
+
+## 6. Apply the Finding Admission Gate
+
+Before assigning any ID, apply [finding-admission.md](standards/finding-admission.md). The main audit must prove all applicable elements:
+
+- supported producer or trigger;
+- product responsibility and exact current or verified historical origin;
+- supported reachability;
+- concrete impact;
+- violated product or release contract;
+- realistic likelihood and exposure;
+- safeguards and actual current behavior;
+- smallest proportionate correction boundary;
+- feasible supported regression proof;
+- tracker, shared-authority, and convention checks.
+
+Outcomes:
+
+- **Pass:** assign a cycle-local ID and record complete evidence.
+- **Fail:** drop before the tracker; it is not N/A, deferred, or a blocker.
+- **Unresolved:** keep as an unnumbered audit question in the main audit.
+- **Maintenance observation:** optionally record outside the tracker as non-blocking backlog.
+
+Severity reflects impact and realistic exposure together. Architecture, code quality, test coverage, UX, and feature observations become findings only when they cause a concrete supported-product failure or material release-safety/verification failure.
+
+## 7. Present owner review and stop
+
+For every admitted finding, create a self-contained summary using [owner-review-summary.md](templates/owner-review-summary.md). Include:
+
+- ID, severity, and plain issue;
+- supported trigger and current outcome;
+- concrete impact and exposure;
+- smallest proposed correction and explicit exclusions;
+- risks, tests, manual checks, and handoffs;
+- release-blocker or follow-up classification;
+- whether it is a straightforward proposed batch item or needs a genuine owner choice.
+
+The owner may approve exact findings as a coherent fix batch, amend scope, reject, defer, accept risk with safeguards, or request more discovery. Approval is never inferred. After recording the decision, stop the audit session. Use [owner-review.md](prompts/owner-review.md) for the checkpoint.
+
+## 8. Run a separate approved fix session
+
+Start from [run-approved-fix.md](prompts/run-approved-fix.md) and [fix-handoff.md](templates/fix-handoff.md).
+
+Before editing, the fix session must:
+
+1. Verify current commit and worktree against the handoff.
+2. Reconfirm each approved finding exists. If admission evidence is missing or contradicted, return read-only to the main audit.
+3. Record clean baseline gates and exact counts.
+4. Trace entry points, inputs, orchestration, writes, reads, caches, queues, jobs, consumers, variants, failures, maintenance, and cross-package effects.
+5. Present any materially changed implementation scope for renewed owner approval.
+
+Then it may implement only the exact approved boundary, add supported regression proof, run the applicable gates, and perform required documentation/localization/CI handoffs that the approved fix necessarily triggers.
+
+The fix must sweep:
+
+- **implementation siblings:** repeated helpers, storage primitives, code shapes, or rules;
+- **capability siblings:** entry points, backends, databases, editions, runtimes, and UI/command/API twins promising the same behavior.
+
+New siblings outside the approved batch are returned as candidates. The fix session does not assign IDs or edit canonical audit statuses. It returns a structured Fix Handoff and proposed safety report, then stops.
+
+## 9. Mandatory infrastructure expansion stop
+
+Stop before editing when the correction or verification would materially expand into any of these:
+
+- broad static-analysis cleanup outside the finding's paths;
+- a new disposable application/environment platform;
+- CI or release-pipeline redesign;
+- database-engine certification or a new compatibility matrix;
+- shared tooling or shared-package changes;
+- broad fixture rationalization or test-suite reorganization;
+- root-workspace or cross-repository infrastructure;
+- customer-package/export restructuring.
+
+The return must state the exact discovered prerequisite, why it is necessary, affected repositories and paths, expected effort, alternatives, release impact, and the smallest separate project boundary. No broad infrastructure project begins without renewed owner approval and its own budget, fix session, revalidation, and commit checkpoint.
+
+A required gate that cannot run safely may be a **verification blocker**. It does not automatically authorize the infrastructure needed to make it run. Use [scope-and-time-control.md](standards/scope-and-time-control.md) to decide whether to pause, create a separate prerequisite, narrow the release claim, or accept a follow-up.
+
+## 10. Independent main-audit revalidation
+
+Use [revalidate-fix.md](prompts/revalidate-fix.md). The main audit is read-only for product source and independently verifies:
+
+- actual diff and changed-file ownership;
+- finding-by-finding correction;
+- end-to-end impact trace completeness;
+- implementation and capability family sweeps;
+- regression sensitivity: would the test fail if the defect returned?;
+- negative/edge cases and preserved behavior;
+- exact resource ownership and cleanup;
+- focused, full, build, compatibility, and quality-gate results;
+- documentation, localization, CI, database, and release handoffs;
+- scope deviations and unintended changes.
+
+If validation fails, the main audit returns a remediation handoff to another separate fix session. It never repairs the candidate itself.
+
+Only after acceptance may the main audit mark the finding done, advance the area, and finalize the [Area Fix Safety Report](templates/area-fix-safety-report.md). If a commit checkpoint is required, the finding remains accepted but checkpoint-pending until exact commit verification completes.
+
+## 11. Commit checkpoint
+
+Use [verify-owner-commit.md](prompts/verify-owner-commit.md). The owner commits, or explicitly authorizes an agent to commit, the exact accepted change.
+
+Verify:
+
+- expected parent and resulting commit identifier;
+- exact included paths and absence of next-area or unrelated changes;
+- patch/diff identity where required;
+- staging and worktree state in every affected repository;
+- audit-owned paths clean after commit;
+- dependency and release ordering for shared packages.
+
+Do not begin a dependent area while its checkpoint is pending. A no-change area binds its certificate to the current commit and records that no commit was needed.
+
+## 12. Area closure and invalidation
+
+Close an area only when inventory, lenses, matrices, admitted findings, fixes, safety report, required manual checks, handoffs, revalidation, and commit checkpoint are complete.
+
+Closure is monotonic. Invalidate only when:
+
+- an owned file changes;
+- a dependency or shared contract changes;
+- an affected seam changes; or
+- new evidence proves a specific coverage row incomplete.
+
+Reopen only the affected areas and seams. Do not restart unrestricted whole-package discovery.
+
+## 13. Final seams and cycle closure
+
+Standard complete cycles and Full cycles require [final-seams-and-closure.md](prompts/final-seams-and-closure.md). Quick targeted reviews close only their declared slice.
+
+Check applicable seams such as request → service → persistence, configuration → hydration → runtime, write → read → update → delete → maintenance, queue → retry → accounting, source → generated distribution, and package → shared dependency → representative consumer.
+
+If a seam produces a candidate, apply admission before assigning an ID. Fixes still require owner approval and a separate fix session.
+
+Classify every unresolved or accepted item using [release-blocker-classification.md](standards/release-blocker-classification.md). Audit closure and release authorization remain distinct:
+
+- The main audit may recommend release, delay, or release with accepted follow-ups.
+- Only the owner makes the release decision.
+- Release may proceed with explicitly accepted follow-ups when no supported release blocker remains, required release gates pass or have an explicit owner disposition, and residual risk is recorded.
+- A deadline does not convert an unknown, failed gate, or supported blocker into success.
+- An incomplete Quick or budget-limited review must use scoped language and cannot claim package-level audit closure.
+
+Closure statement for a complete scope:
+
+> All declared audit areas and seams were completed for source snapshot `FINAL_SHA`. Every admitted in-scope finding was resolved or has an explicit owner disposition. Open supported release blockers: zero.
+
+This is a snapshot claim, not a guarantee that unknown defects do not exist.
+
+## 14. Pre-release debt gate
+
+Before first public release, run a focused read-only review of deferred/accepted items, source-dependent N/A rulings, compatibility wrappers, fallbacks, deprecated paths, legacy schema, parked cleanup, and transitional test/build infrastructure.
+
+Removal of schema, data, compatibility, or public contracts requires:
+
+1. current and historical producer/consumer evidence;
+2. workspace and downstream consumer search;
+3. read-only environment object/data inventory;
+4. fresh-install, current-install, upgrade, uninstall, and rollback consequences;
+5. exact backup, cleanup, and recovery procedure;
+6. explicit owner approval;
+7. a separate fix session and independent revalidation.
+
+An old deferral is not automatically renewed. Every item must be fixed, replaced, proven N/A, or explicitly accepted/deferred for the release.

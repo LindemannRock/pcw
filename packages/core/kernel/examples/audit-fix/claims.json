@@ -1,0 +1,22 @@
+{
+  "version": "1",
+  "claims": [
+    {
+      "id": "audit-area-parser-closed",
+      "state": "current",
+      "snapshot": "git:8f4c2a1",
+      "pathDependencySelectors": [
+        {"kind": "glob", "value": "packages/example-plugin/src/services/**"},
+        {"kind": "glob", "value": "packages/example-plugin/test/**"}
+      ]
+    },
+    {
+      "id": "translation-final",
+      "state": "current",
+      "snapshot": "git:8f4c2a1",
+      "pathDependencySelectors": [
+        {"kind": "glob", "value": "packages/example-plugin/translations/**"}
+      ]
+    }
+  ]
+}

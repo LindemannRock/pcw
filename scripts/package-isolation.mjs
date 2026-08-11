@@ -1,0 +1,494 @@
+import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {dirname, join, resolve, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
+
+const execFileAsync = promisify(execFile);
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const PACKAGES = Object.freeze([
+  {
+    directory: 'packages/core/kernel',
+    name: '@proof-carrying-workflows/kernel',
+    exports: ['ContractValidationError', 'canonicalize', 'evaluate', 'stableStringify'],
+    bins: ['pcw-evaluate'],
+  },
+  {
+    directory: 'packages/runtime/git-adapter',
+    name: '@proof-carrying-workflows/git-adapter',
+    exports: ['GitAdapterError', 'captureGitTransition', 'captureGitWorktreeTransition'],
+    bins: ['pcw-git-capture', 'pcw-git-worktree-capture'],
+  },
+  {
+    directory: 'packages/runtime/composition',
+    name: '@proof-carrying-workflows/composition',
+    exports: [
+      'CompositionError',
+      'composeGitEvaluation',
+      'verifyEvaluationArtifact',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/composition/verification',
+      exports: ['verifyEvaluationArtifact'],
+    }],
+    bins: ['pcw-compose', 'pcw-verify-evaluation'],
+  },
+  {
+    directory: 'packages/runtime/evidence',
+    name: '@proof-carrying-workflows/evidence',
+    exports: [
+      'EvidenceRunnerError',
+      'evidenceRecordsFromArtifact',
+      'runGitEvidence',
+      'verifyEvidenceRunArtifact',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/evidence/contracts',
+      exports: ['digestEvidencePlan', 'validateEvidencePlan'],
+    }, {
+      name: '@proof-carrying-workflows/evidence/inspection',
+      exports: ['inspectExecutable'],
+    }, {
+      name: '@proof-carrying-workflows/evidence/verification',
+      exports: ['evidenceRecordsFromArtifact', 'verifyEvidenceRunArtifact'],
+    }],
+    bins: ['pcw-run-evidence', 'pcw-verify-evidence'],
+  },
+  {
+    directory: 'packages/runtime/linked-proof',
+    name: '@proof-carrying-workflows/linked-proof',
+    exports: [
+      'LinkedProofError',
+      'computeLinkedAuthorityDigest',
+      'createLinkedProofBundle',
+      'evidenceRecordSetDigest',
+      'verifyLinkedProofBundle',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/linked-proof/verification',
+      exports: ['verifyLinkedProofBundle'],
+    }],
+    bins: ['pcw-build-linked-proof', 'pcw-verify-linked-proof'],
+  },
+  {
+    directory: 'packages/runtime/authenticated-provenance',
+    name: '@proof-carrying-workflows/authenticated-provenance',
+    exports: [
+      'AuthenticatedProvenanceError',
+      'computeTrustPolicyDigest',
+      'createEvidenceAttestation',
+      'verifyEvidenceAttestation',
+      'verifyLinkedProofWithEvidenceAttestation',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/authenticated-provenance/runtime-v2',
+      exports: [
+        'EXTERNAL_RUNTIME_POLICY_FORMAT',
+        'EXTERNAL_RUNTIME_ROLE',
+        'EXTERNAL_RUNTIME_SUBJECT_FORMAT',
+        'canonicalExternalRuntimeSubject',
+        'canonicalExternalRuntimeTrustPolicy',
+        'computeExternalRuntimeTrustPolicyDigest',
+        'createExternalRuntimeAttestation',
+        'validateExternalRuntimeSigningAuthority',
+        'verifyExternalRuntimeAttestation',
+      ],
+    }],
+    bins: ['pcw-verify-authenticated-provenance'],
+  },
+  {
+    directory: 'packages/runtime/external-runtime',
+    name: '@proof-carrying-workflows/external-runtime',
+    exports: [
+      'ExternalRuntimeError',
+      'buildExternalRuntimeEnvelope',
+      'buildExternalRuntimeObservation',
+      'buildExternalRuntimeObservationFromEvidence',
+      'computeExternalRuntimeAuthorityDigest',
+      'computeExternalRuntimePlanDigest',
+      'createSentinel',
+      'deriveExternalRuntimeAuthority',
+      'externalRuntimeSubject',
+      'validateExternalRuntimeAuthority',
+      'validateExternalRuntimeObservation',
+      'validateExternalRuntimePlan',
+      'validatePlanAgainstAuthority',
+      'zeroResidueDigest',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/external-runtime/contracts',
+      exports: ['computeExternalRuntimeAuthorityDigest', 'computeExternalRuntimePlanDigest', 'validateExternalRuntimeAuthority', 'validateExternalRuntimePlan'],
+    }, {
+      name: '@proof-carrying-workflows/external-runtime/verification',
+      exports: ['verifyExternalRuntimeEvidenceEnvelope'],
+    }, {
+      name: '@proof-carrying-workflows/external-runtime/supervisor',
+      exports: ['recoverExternalRuntimeRuns', 'runExternalRuntime'],
+    }],
+  },
+  {
+    directory: 'packages/runtime/external-adapters/docker-engine',
+    name: '@proof-carrying-workflows/docker-engine-adapter',
+    exports: [
+      'DockerEngineAdapterError',
+      'buildDockerContainerCreateArguments',
+      'buildDockerStartArguments',
+      'dockerOwnership',
+      'dockerProcessEnvironment',
+      'validateDockerAdapterConfiguration',
+      'validateDockerRuntimeFacts',
+      'validateGuestToolManifest',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/docker-engine-adapter/contracts',
+      exports: ['buildDockerContainerCreateArguments', 'validateDockerAdapterConfiguration'],
+    }, {
+      name: '@proof-carrying-workflows/docker-engine-adapter/acquisition',
+      exports: ['acquireDockerLauncher', 'verifyCachedDockerLauncher'],
+    }, {
+      name: '@proof-carrying-workflows/docker-engine-adapter/inspection',
+      exports: ['inspectDockerRuntime', 'validateDockerContainerInspection'],
+    }, {
+      name: '@proof-carrying-workflows/docker-engine-adapter/adapter',
+      exports: ['DockerEngineAdapter', 'prepareDockerRuntime', 'verifyCandidateExecutable'],
+    }],
+  },
+  {
+    directory: 'packages/runtime/orchestrator',
+    name: '@proof-carrying-workflows/orchestrator',
+    exports: [
+      'OrchestratorError',
+      'beginRun',
+      'computeAuthorityDigest',
+      'computeProfileDigest',
+      'inspectRun',
+      'inspectRunAuthorityReference',
+      'inspectRunResultReference',
+      'interruptRun',
+      'startRun',
+      'submitRun',
+      'validateAuthority',
+      'validateProfile',
+      'validateRun',
+      'verifyRunHistory',
+      'verifyStoredRun',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/orchestrator/contracts',
+      exports: ['computeAuthorityDigest', 'computeProfileDigest', 'validateAuthority', 'validateProfile'],
+    }, {
+      name: '@proof-carrying-workflows/orchestrator/inspection',
+      exports: ['inspectRun', 'inspectRunAuthorityReference', 'inspectRunResultReference', 'verifyStoredRun'],
+    }, {
+      name: '@proof-carrying-workflows/orchestrator/verification',
+      exports: ['verifyRunHistory'],
+    }],
+    bins: ['pcw'],
+  },
+  {
+    directory: 'packages/profiles/craft-plugin/profile',
+    name: '@proof-carrying-workflows/craft-plugin-profile',
+    exports: [
+      'CraftProfileError',
+      'buildDomainAuthorityPayload',
+      'computeAdoptionConfigDigest',
+      'computeCraftPluginProfileDigest',
+      'computeDomainAuthorityDigest',
+      'getCraftPluginProfile',
+      'validateAdoptionConfig',
+      'validateAdoptionReport',
+      'validateCraftPluginProfile',
+      'validateDomainAuthorityPayload',
+      'validateReportAgainstAdoptionConfig',
+      'validateTypedSelector',
+      'verifyRecipeCommitmentsAgainstReport',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/craft-plugin-profile/inspection',
+      exports: ['inspectCraftPluginTarget', 'verifyResultCandidateCommitments'],
+    }],
+  },
+  {
+    directory: 'packages/profiles/craft-plugin/evidence',
+    name: '@proof-carrying-workflows/craft-plugin-evidence',
+    exports: [
+      'CraftEvidenceError',
+      'bindCraftEvidenceAuthority',
+      'computeCraftExecutionAuthorityDigest',
+      'digestCraftEvidenceRecord',
+      'materializeCraftEvidenceProposal',
+      'validateCraftEvidenceProposal',
+      'validateCraftEvidenceResolution',
+      'validateCraftExecutionAuthority',
+      'validateCraftExecutionBinding',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/craft-plugin-evidence/inspection',
+      exports: ['inspectCraftEvidenceResolution'],
+    }],
+  },
+  {
+    directory: 'validation/scenarios/craft-plugin/orchestration',
+    name: '@proof-carrying-workflows/craft-plugin-orchestration',
+    exports: [
+      'CraftOrchestrationError',
+      'createAssessmentHandoff',
+      'createAssessmentValidationReport',
+      'runCraftPluginAssessmentPilot',
+      'validateAssessmentHandoff',
+      'validateAssessmentValidationReport',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/craft-plugin-orchestration/verification',
+      exports: ['verifyStoredAssessmentRunOffline'],
+    }],
+    bins: ['pcw-craft-assessment-smoke'],
+  },
+  {
+    directory: 'validation/scenarios/craft-plugin/evidence',
+    name: '@proof-carrying-workflows/craft-plugin-evidence-validation',
+    exports: [
+      'CraftEvidenceValidationError',
+      'runSyntheticCraftEvidencePilot',
+      'syntheticAdoptionConfig',
+      'validateSyntheticCraftEvidenceHandoff',
+    ],
+  },
+  {
+    directory: 'validation/scenarios/external-runtime',
+    name: '@proof-carrying-workflows/external-runtime-validation',
+    exports: [
+      'FakeEngineAdapter',
+      'createFakeRuntimeFixture',
+      'runFakeExternalRuntimeScenario',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/external-runtime-validation/docker-pilot',
+      exports: ['inspectDockerPilotRequest', 'inspectPilotCleanupState', 'runOptInDockerPilot', 'validatePilotScenarioOutcomes'],
+    }],
+  },
+  {
+    directory: 'integrations/agent-ci',
+    name: '@proof-carrying-workflows/agent-ci-integrations',
+    assets: [
+      'README.md',
+      'ci/github-actions/verify-existing-run.yml',
+      'skill/proof-carrying-workflows/SKILL.md',
+      'skill/proof-carrying-workflows/agents/openai.yaml',
+    ],
+  },
+  {
+    directory: 'specifications/documentation',
+    name: '@proof-carrying-workflows/documentation',
+    specification: true,
+  },
+  {
+    directory: 'specifications/localization',
+    name: '@proof-carrying-workflows/localization',
+    specification: true,
+  },
+  {
+    directory: 'specifications/release',
+    name: '@proof-carrying-workflows/release',
+    specification: true,
+  },
+  {
+    directory: 'validation/scenarios/audit-container',
+    name: '@proof-carrying-workflows/audit-container',
+    bins: ['pcw-audit-container-determinism', 'pcw-audit-container-smoke'],
+  },
+]);
+
+const IMPORT_PATTERN = /(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/gu;
+
+function npmEnvironment(cache) {
+  return {
+    ...process.env,
+    npm_config_audit: 'false',
+    npm_config_cache: cache,
+    npm_config_fund: 'false',
+    npm_config_offline: 'true',
+    npm_config_update_notifier: 'false',
+  };
+}
+
+async function runNpm(argumentsList, {cwd = root, cache}) {
+  return execFileAsync('npm', argumentsList, {
+    cwd,
+    encoding: 'utf8',
+    env: npmEnvironment(cache),
+    maxBuffer: 16 * 1024 * 1024,
+    timeout: 60_000,
+  });
+}
+
+async function filesBelow(directory) {
+  const result = [];
+  for (const entry of await readdir(directory, {withFileTypes: true})) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) result.push(...await filesBelow(path));
+    else if (entry.isFile()) result.push(path);
+  }
+  return result;
+}
+
+function installedPackagePath(consumer, packageName) {
+  return join(consumer, 'node_modules', ...packageName.split('/'));
+}
+
+async function validateInstalledImports(packageRoot, manifest) {
+  const declared = new Set(Object.keys(manifest.dependencies ?? {}));
+  for (const file of (await filesBelow(packageRoot)).filter((path) => path.endsWith('.mjs'))) {
+    const source = await readFile(file, 'utf8');
+    for (const match of source.matchAll(IMPORT_PATTERN)) {
+      const specifier = match[1] ?? match[2];
+      if (specifier.startsWith('.')) {
+        const target = resolve(dirname(file), specifier);
+        assert.ok(
+          target === packageRoot || target.startsWith(`${packageRoot}${sep}`),
+          `${manifest.name} escapes its installed package through ${specifier}`,
+        );
+      } else if (specifier.startsWith('@proof-carrying-workflows/')) {
+        const dependencyName = specifier.split('/').slice(0, 2).join('/');
+        assert.ok(declared.has(dependencyName), `${manifest.name} does not declare ${dependencyName}`);
+      }
+    }
+  }
+}
+
+async function validateLibraryImport(consumer, name, expectedExports) {
+  const source = `
+    const module = await import(${JSON.stringify(name)});
+    const expected = ${JSON.stringify(expectedExports)};
+    for (const name of expected) {
+      if (!(name in module)) throw new Error('missing export: ' + name);
+    }
+  `;
+  await execFileAsync(process.execPath, ['--input-type=module', '--eval', source], {
+    cwd: consumer,
+    encoding: 'utf8',
+    env: process.env,
+    maxBuffer: 1024 * 1024,
+    timeout: 10_000,
+  });
+}
+
+async function main() {
+  const temporaryRoot = await realpath(await mkdtemp(join(tmpdir(), 'pcw-package-isolation.')));
+  const packs = join(temporaryRoot, 'packs');
+  const cache = join(temporaryRoot, 'npm-cache');
+  let importedPackages = 0;
+  let linkedBins = 0;
+  let summary;
+
+  try {
+    await mkdir(packs, {recursive: true});
+    const tarballs = new Map();
+    const sourceManifests = new Map();
+    for (const packageDefinition of PACKAGES) {
+      const {stdout} = await runNpm([
+        'pack',
+        '--json',
+        '--pack-destination',
+        packs,
+        join(root, packageDefinition.directory),
+      ], {cache});
+      const packed = JSON.parse(stdout);
+      assert.equal(packed.length, 1);
+      tarballs.set(packageDefinition.name, join(packs, packed[0].filename));
+      sourceManifests.set(
+        packageDefinition.name,
+        JSON.parse(await readFile(join(root, packageDefinition.directory, 'package.json'), 'utf8')),
+      );
+    }
+
+    function runtimeClosure(packageName, names = new Set()) {
+      if (names.has(packageName)) return names;
+      names.add(packageName);
+      for (const dependency of Object.keys(sourceManifests.get(packageName).dependencies ?? {})) {
+        assert.ok(tarballs.has(dependency), `missing internal package tarball for ${dependency}`);
+        runtimeClosure(dependency, names);
+      }
+      return names;
+    }
+
+    for (const [index, packageDefinition] of PACKAGES.entries()) {
+      const consumer = join(temporaryRoot, `consumer-${index}`);
+      await mkdir(consumer, {recursive: true});
+      await writeFile(join(consumer, 'package.json'), JSON.stringify({
+        name: `pcw-isolated-consumer-${index}`,
+        private: true,
+        type: 'module',
+      }));
+      const installationTarballs = [...runtimeClosure(packageDefinition.name)]
+        .map((name) => tarballs.get(name));
+      await runNpm([
+        'install',
+        '--ignore-scripts',
+        '--no-audit',
+        '--no-fund',
+        '--package-lock=false',
+        ...installationTarballs,
+      ], {cwd: consumer, cache});
+
+      const packageRoot = installedPackagePath(consumer, packageDefinition.name);
+      const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
+      assert.equal(manifest.name, packageDefinition.name);
+      assert.equal(manifest.private, true);
+      await validateInstalledImports(packageRoot, manifest);
+
+      if (packageDefinition.exports !== undefined) {
+        await validateLibraryImport(
+          consumer,
+          packageDefinition.name,
+          packageDefinition.exports,
+        );
+        importedPackages += 1;
+      }
+      for (const subpath of packageDefinition.subpaths ?? []) {
+        await validateLibraryImport(consumer, subpath.name, subpath.exports);
+      }
+      if (packageDefinition.specification === true) {
+        await access(join(packageRoot, 'README.md'));
+        await access(join(packageRoot, 'workflow.md'));
+        assert.equal(manifest.exports, undefined);
+      }
+      if (packageDefinition.assets !== undefined) {
+        assert.deepEqual(manifest.files, packageDefinition.assets);
+        assert.equal(manifest.exports, undefined);
+        assert.equal(manifest.bin, undefined);
+        for (const asset of packageDefinition.assets) await access(join(packageRoot, asset));
+      }
+      for (const binary of packageDefinition.bins ?? []) {
+        await access(join(consumer, 'node_modules', '.bin', binary));
+        linkedBins += 1;
+      }
+    }
+
+    summary = {
+      binsLinked: linkedBins,
+      librariesImported: importedPackages,
+      packagesInstalledOffline: PACKAGES.length,
+      packagesPacked: tarballs.size,
+      temporaryResourcesCleaned: true,
+    };
+  } finally {
+    await rm(temporaryRoot, {recursive: true, force: true});
+  }
+
+  process.stdout.write(`${JSON.stringify(summary)}\n`);
+}
+
+await main();

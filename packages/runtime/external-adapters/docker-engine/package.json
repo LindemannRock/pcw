@@ -1,0 +1,21 @@
+{
+  "name": "@proof-carrying-workflows/docker-engine-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["src"],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./contracts": "./src/contracts.mjs",
+    "./acquisition": "./src/acquisition.mjs",
+    "./inspection": "./src/inspection.mjs",
+    "./adapter": "./src/adapter.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/evidence": "0.1.0",
+    "@proof-carrying-workflows/external-runtime": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0"
+  },
+  "engines": {"node": ">=22"},
+  "scripts": {"test": "node --test test/*.test.mjs"}
+}

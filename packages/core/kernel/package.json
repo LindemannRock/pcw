@@ -1,0 +1,21 @@
+{
+  "name": "@proof-carrying-workflows/kernel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "bin": {
+    "pcw-evaluate": "./src/cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,20 @@
+# Docker Engine adapter
+
+This package maps the generic external-runtime supervisor contract to a directly addressed local Docker Engine. It has no registry or plugin loader:
+
+- the default and `./contracts` exports are pure;
+- `./acquisition` is the filesystem-only launcher cache boundary;
+- `./inspection` runs bounded, read-only Docker CLI inspection;
+- `./adapter` owns per-run Docker and filesystem side effects.
+
+The adapter launches exactly one runner-owned container through the cached Docker CLI using `docker container start --attach`. That host process is executed by `runGitEvidence`, so v1 candidate capture, process-group cleanup, output hashing, timeout, and exit classification remain authoritative. The adapter compares that CLI exit with the stopped container's inspected exit and then creates a host-runner sentinel bound to the challenge and v2 command digest. The sentinel is not guest-emitted proof.
+
+The container is created with no network or published ports, a read-only root and read-only bind mounts, a fixed non-root UID/GID, all capabilities dropped, `no-new-privileges`, no devices, no secrets, no socket mount, bounded CPU/memory/swap/PIDs, closed stdin, and no TTY. Exact entrypoint/interpreter, arguments, effective environment (including image defaults), mounts, workdir, hostname, labels, restart policy, image content ID, and limits are inspected before start. Interpreted candidate executables must map inside the sole candidate mount and their source bytes are rehashed before container creation, immediately before start, and after execution.
+
+Launcher bytes are copied before authority construction to a runner-owned content-addressed cache using no-follow regular-file operations, exclusive creation, fsync, mode `0500`, rehashing, and an integrity manifest. Cache entries are retained state and have no automatic garbage collection. A missing or changed entry blocks a run. A caller may remove a retained test entry only after proving no incomplete journal refers to it.
+
+Docker inherited configuration is not used. Every command receives only an exact local Unix endpoint and an empty runner-owned Docker config. Remote engines, contexts, credential helpers, CLI plugins, builds, pulls, loads, tags, and shell fallback are outside the contract.
+
+The daemon executable cannot be acquired into the runner cache. Repeated sanitized engine API/version/platform facts, the immutable local image ID, and a separately anchored guest-tool manifest are bound as an externally trusted local TCB. This package does not claim provenance against a hostile local engine, daemon replacement, or hostile same-user replacement of runner-owned roots.
+
+Runtime drift blocks evidence issuance. OOM, daemon error, dead, or restarting states are runner failures, not ordinary nonzero evidence. Cleanup sends TERM and observes bounded container exit; only a still-running resource returns control to the supervisor's separately journaled KILL path. Once a journaled resource may exist, cleanup remains available through only the configured local endpoint, the separately validated empty preparation config, and exact challenge ownership. A missing or corrupt per-run config therefore cannot strand the container, but remains no-touch residue and blocks cleanup confirmation. Drift never broadens cleanup to a foreign name or label.

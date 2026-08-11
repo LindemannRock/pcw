@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+import {resolve} from 'node:path';
+import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {
+  computeProfileDigest,
+  validateProfile,
+} from './contracts.mjs';
+import {asOrchestratorError, OrchestratorError} from './errors.mjs';
+import {readJsonFile, readSafeFile} from './files.mjs';
+
+const COMMANDS = new Map([
+  ['profile validate', {required: ['profile']}],
+  ['run start', {required: ['profile', 'workflow', 'target', 'authority', 'store']}],
+  ['run begin', {required: ['store', 'run', 'implementer']}],
+  ['run submit', {required: ['store', 'run', 'implementer', 'result']}],
+  ['run validate', {required: ['store', 'run', 'validator', 'decision', 'report']}],
+  ['run interrupt', {required: ['store', 'run', 'actor', 'reason']}],
+  ['run show', {required: ['store', 'run']}],
+  ['run verify', {required: ['store', 'run']}],
+]);
+
+function parse(argv) {
+  if (argv.length < 2 || argv[0].startsWith('-') || argv[1].startsWith('-')) throw new OrchestratorError('cli.command');
+  const command = `${argv[0]} ${argv[1]}`;
+  const definition = COMMANDS.get(command);
+  if (definition === undefined) throw new OrchestratorError('cli.command');
+  const flags = {};
+  for (let index = 2; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--json') {
+      if (flags.json === true) throw new OrchestratorError('cli.flag-duplicate');
+      flags.json = true;
+      continue;
+    }
+    if (!/^--[a-z][a-z-]*$/u.test(token)) throw new OrchestratorError('cli.flag');
+    const name = token.slice(2);
+    if (!definition.required.includes(name)) throw new OrchestratorError('cli.flag-unknown');
+    if (Object.hasOwn(flags, name)) throw new OrchestratorError('cli.flag-duplicate');
+    const value = argv[index + 1];
+    if (value === undefined || value.startsWith('--')) throw new OrchestratorError('cli.flag-value');
+    flags[name] = value;
+    index += 1;
+  }
+  for (const name of definition.required) if (!Object.hasOwn(flags, name)) throw new OrchestratorError('cli.flag-required');
+  return {command, flags};
+}
+
+function publicSummary(summary) {
+  return {
+    authorityId: summary.authorityId,
+    baselineSnapshot: summary.baselineSnapshot,
+    decision: summary.decision,
+    eventCount: summary.eventCount,
+    headEventDigest: summary.headEventDigest,
+    profileId: summary.profileId,
+    resultDigest: summary.resultDigest,
+    runId: summary.runId,
+    state: summary.state,
+    workflowId: summary.workflowId,
+  };
+}
+
+function human(command, value) {
+  if (command === 'profile validate') {
+    return `Profile valid: ${value.id}\nDigest: ${value.digest}\nWorkflows: ${value.workflows.join(', ')}\n`;
+  }
+  const decision = value.decision === null ? '' : `\nDecision: ${value.decision}`;
+  return `Run: ${value.runId}\nState: ${value.state}\nWorkflow: ${value.workflowId}\nEvents: ${value.eventCount}${decision}\n`;
+}
+
+async function execute(command, flags) {
+  if (command === 'profile validate') {
+    const profile = validateProfile(await readJsonFile(resolve(flags.profile), 'profile.file-invalid'));
+    return {id: profile.id, digest: computeProfileDigest(profile), workflows: profile.workflows.map(({id}) => id)};
+  }
+  const common = {storePath: resolve(flags.store), runId: flags.run};
+  if (command === 'run start') {
+    const {startRun} = await import('./lifecycle.mjs');
+    return publicSummary(await startRun({
+      profile: await readJsonFile(resolve(flags.profile), 'profile.file-invalid'),
+      workflowId: flags.workflow,
+      targetPath: resolve(flags.target),
+      authority: await readJsonFile(resolve(flags.authority), 'authority.file-invalid'),
+      storePath: resolve(flags.store),
+    }));
+  }
+  if (command === 'run show' || command === 'run verify') {
+    const {inspectRun, verifyStoredRun} = await import('./inspection.mjs');
+    return publicSummary(await (command === 'run show' ? inspectRun(common) : verifyStoredRun(common)));
+  }
+  const {beginRun, interruptRun, submitRun, validateRun} = await import('./lifecycle.mjs');
+  if (command === 'run begin') return publicSummary(await beginRun({...common, implementer: flags.implementer}));
+  if (command === 'run submit') return publicSummary(await submitRun({...common, implementer: flags.implementer, resultBytes: await readSafeFile(resolve(flags.result), 'run.result-file-invalid')}));
+  if (command === 'run validate') return publicSummary(await validateRun({...common, validator: flags.validator, decision: flags.decision, reportBytes: await readSafeFile(resolve(flags.report), 'run.report-file-invalid')}));
+  return publicSummary(await interruptRun({...common, actorId: flags.actor, reason: flags.reason}));
+}
+
+let json = process.argv.includes('--json');
+try {
+  const parsed = parse(process.argv.slice(2));
+  json = parsed.flags.json === true;
+  const result = await execute(parsed.command, parsed.flags);
+  process.stdout.write(json ? stableStringify({ok: true, result}) : human(parsed.command, result));
+} catch (error) {
+  const safe = asOrchestratorError(error);
+  if (json) process.stdout.write(stableStringify({error: {code: safe.code}, ok: false}));
+  else process.stderr.write(`pcw: ${safe.code}\n`);
+  process.exitCode = safe.exitCode;
+}

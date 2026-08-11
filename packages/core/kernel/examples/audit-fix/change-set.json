@@ -1,0 +1,27 @@
+{
+  "version": "1",
+  "baselineSnapshot": "git:8f4c2a1",
+  "resultSnapshot": "git:b73d901",
+  "changes": [
+    {
+      "path": "packages/example-plugin/src/services/Parser.mjs",
+      "action": "modify"
+    },
+    {
+      "path": "packages/example-plugin/test/parser.test.mjs",
+      "action": "add"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "quality-gate",
+      "result": "pass",
+      "resultSnapshot": "git:b73d901"
+    },
+    {
+      "id": "regression-tests",
+      "result": "pass",
+      "resultSnapshot": "git:b73d901"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+name: Verify existing PCW run
+
+on:
+  workflow_dispatch:
+    inputs:
+      store_path:
+        description: Existing PCW store path on the runner
+        required: true
+        type: string
+      pcw_run_id:
+        description: Existing PCW run ID
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    # Adapt these labels only to an approved runner where pcw is already installed.
+    runs-on: [self-hosted, pcw]
+    timeout-minutes: 5
+    env:
+      PCW_STORE_PATH: ${{ inputs.store_path }}
+      PCW_RUN_ID: ${{ inputs.pcw_run_id }}
+    steps:
+      - name: Verify stored run without changing it
+        shell: bash
+        run: |
+          set -o errexit
+          set -o nounset
+          set -o pipefail
+
+          temporary_summary="${RUNNER_TEMP}/pcw-verification.tmp"
+          canonical_summary="${RUNNER_TEMP}/pcw-verification.json"
+          rm -f -- "${temporary_summary}" "${canonical_summary}"
+          verification_status=0
+          pcw run verify --store "${PCW_STORE_PATH}" --run "${PCW_RUN_ID}" --json > "${temporary_summary}" || verification_status=$?
+          if [[ -s "${temporary_summary}" ]]; then
+            mv -- "${temporary_summary}" "${canonical_summary}"
+          else
+            rm -f -- "${temporary_summary}"
+          fi
+          exit "${verification_status}"
+
+      - name: Retain canonical verification summary
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pcw-verification
+          path: ${{ runner.temp }}/pcw-verification.json
+          if-no-files-found: ignore
+          retention-days: 7

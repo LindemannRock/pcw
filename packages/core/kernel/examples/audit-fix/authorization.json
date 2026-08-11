@@ -1,0 +1,20 @@
+{
+  "version": "1",
+  "id": "auth:audit-fix:PARSER-001",
+  "baselineSnapshot": "git:8f4c2a1",
+  "allowedPathSelectors": [
+    {"kind": "glob", "value": "packages/example-plugin/src/services/**"},
+    {"kind": "glob", "value": "packages/example-plugin/test/**"}
+  ],
+  "deniedPathSelectors": [
+    {"kind": "glob", "value": "packages/example-plugin/src/migrations/**"}
+  ],
+  "allowedActions": [
+    "add",
+    "modify"
+  ],
+  "requiredEvidence": [
+    "quality-gate",
+    "regression-tests"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@proof-carrying-workflows/orchestrator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src",
+    "contract.md",
+    "examples"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./contracts": "./src/contracts.mjs",
+    "./inspection": "./src/inspection.mjs",
+    "./verification": "./src/verification.mjs"
+  },
+  "bin": {
+    "pcw": "./src/cli.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/git-adapter": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

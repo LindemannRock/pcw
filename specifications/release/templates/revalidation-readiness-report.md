@@ -1,0 +1,66 @@
+# Release Revalidation and Readiness Report
+
+## Validator and scope
+
+- Validator identity/capability:
+- Independence from writer:
+- Release type/channel/destination scope:
+- Release-profile ID/digest:
+- Frozen candidate source identity:
+- Final release candidate identity:
+- Authority ID/digest/checkpoint:
+
+## Transition validation
+
+- Ordinary transition, or supplied `S0` to `S1` trigger:
+- Trigger authority/provenance status:
+- Invalidated release claims:
+- Separate `S1`-bound release authority:
+- `S1` to `S2` correction or coherent `S1` revalidation:
+- Complete actual change set:
+- Denied path preservation:
+- Upstream truth unchanged during correction:
+- Kernel result and limits:
+
+## Candidate and artifact validation
+
+- Candidate/source manifest digest:
+- Dependency resolution/lock digest:
+- Toolchain/build profile digest:
+- Artifact inventory and byte digests:
+- Source-to-artifact derivation result:
+- Post-build candidate recapture result:
+- Determinism or allowed variation result:
+- Package allow/deny result:
+
+## Truth and gate validation
+
+- Version/changelog/release-note/support consistency:
+- Dependency/effective-floor result:
+- Quality/security/license/secret result:
+- Compatibility matrix result:
+- Install/upgrade/migration/rollback/restore/downgrade/uninstall result:
+- Runtime/manual scenario result:
+- Documentation/localization/dependent claim result:
+- Distribution/listing result:
+- Cleanup/privacy result:
+
+## Holds and boundaries
+
+- Open HOLD items:
+- Deferred/N/A items and blocking policy:
+- Unchecked required scope:
+- Dynamic/external evidence limits:
+- Unauthenticated/unkeyed/unlinked provenance limits:
+
+## Decision
+
+- `release-ready: false`
+- Exact readiness scope:
+- Blockers:
+- New writer authority needed:
+- `publication-authorized-at-readiness: false`
+- `published-at-readiness: false`
+- `post-publication-verified-at-readiness: false`
+
+Kernel acceptance and passing automated evidence do not by themselves change this decision. Later publication and post-publication records reference the immutable readiness record one-way; this report is not backfilled.

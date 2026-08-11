@@ -1,0 +1,74 @@
+# Proof-Carrying Workflows
+
+This directory develops a standalone-oriented system for evidence-backed repository work. It is hosted here during early development, but its contracts and kernel are intentionally independent of this repository's domain, layout, private conventions, and agent or tool vendor.
+
+## Repository layout
+
+- [`packages/core/`](packages/core/) contains the dependency-free [kernel](packages/core/kernel/), the innermost portable contract and evaluator.
+- [`packages/runtime/`](packages/runtime/) contains the executable Git adapter, composition, evidence, linked-proof, authenticated-provenance, generic [external runtime](packages/runtime/external-runtime/), explicit [external-engine adapters](packages/runtime/external-adapters/), and product-facing orchestrator packages. These packages keep the existing inward dependency direction.
+- [`packages/profiles/`](packages/profiles/) is the single canonical extension point for product profiles. The [Craft plugin family](packages/profiles/craft-plugin/) keeps its strict, read-only [profile](packages/profiles/craft-plugin/profile/) and additive [evidence bridge](packages/profiles/craft-plugin/evidence/) as separate packages with package-local tests.
+- [`specifications/`](specifications/) contains the tool-independent [audit](specifications/audit/), [documentation](specifications/documentation/), [localization](specifications/localization/), and [release](specifications/release/) workflow contracts.
+- [`integrations/`](integrations/) contains optional transport adapters. The [agent and CI package](integrations/agent-ci/) provides one portable Agent Skill and one offline verification template without granting authority.
+- [`validation/`](validation/) contains private, optional cross-package [scenarios](validation/scenarios/) that consume product packages one-way. It is not a second profile registry or shipped runtime. Current scenarios include the assessment-only [Craft orchestration smoke](validation/scenarios/craft-plugin/orchestration/), [synthetic Craft evidence vertical](validation/scenarios/craft-plugin/evidence/), generic [audit container](validation/scenarios/audit-container/), and [external-runtime validation](validation/scenarios/external-runtime/) with injected-engine coverage plus a separately gated direct-Docker pilot.
+- [`product/`](product/) contains the standalone [requirements](product/requirements.md) and [architecture](product/architecture.md); [`scripts/`](scripts/) contains repository-development validation such as package isolation.
+
+The organization separates product code, adopter profiles, workflow policy, optional integrations, and validation without changing npm package names, public exports, commands, artifact formats, or contract meaning.
+
+## Workspace packages
+
+The executable prototypes and tested workflow specifications are wired as one private npm workspace. Runtime packages use the consistent `@proof-carrying-workflows/<directory-name>` namespace: `kernel`, `git-adapter`, `composition`, `evidence`, `linked-proof`, `authenticated-provenance`, `external-runtime`, and `orchestrator`. The adoption and integration packages are `@proof-carrying-workflows/craft-plugin-profile`, `@proof-carrying-workflows/craft-plugin-orchestration`, and the asset-only `@proof-carrying-workflows/agent-ci-integrations`. The documentation, localization, and release specifications use the same namespace. The audit specification has no JavaScript runtime or package manifest and is therefore not an npm workspace package. Validation-only packages remain private scenario consumers.
+
+From this directory, install the local workspace links and run every package test with:
+
+```sh
+npm install --offline
+npm test
+```
+
+Run the package-boundary check with `npm run test:packages`, or both test layers with `npm run test:all`. The boundary check packs every workspace, installs each package with its complete runtime dependency closure into a fresh temporary consumer without network access, imports every supported library entry point, checks every declared command link, and removes all temporary resources.
+
+Library consumers import supported entry points by package name:
+
+```js
+import {evaluate} from '@proof-carrying-workflows/kernel';
+import {captureGitTransition} from '@proof-carrying-workflows/git-adapter';
+```
+
+All workspace packages remain private unpublished prototypes. This wiring proves local package boundaries; it does not declare a license, registry availability, standalone product readiness, or publication approval.
+
+## Optional Agent and CI Adapters
+
+The portable PCW skill can be copied into an agent's supported skill location, including `.codex/skills/proof-carrying-workflows/` for Codex or `.claude/skills/proof-carrying-workflows/` for Claude Code. Repository policy files remain adopter-owned; PCW does not require or rewrite `AGENTS.md` or `CLAUDE.md`. The optional CI template verifies one explicitly named stored run with an already installed `pcw` command and retains canonical JSON output when emitted. Skill discovery and artifact retention are transport conveniences, not authority, actor authentication, signed or externally anchored history, or domain approval.
+
+## First Product Invocation
+
+The private orchestrator introduces one coherent command surface:
+
+```sh
+pcw profile validate --profile ./packages/runtime/orchestrator/examples/generic-profile.json
+pcw run start --profile <profile.json> --workflow <id> --target <git-worktree> --authority <authority.json> --store <outside-target-path>
+pcw run begin --store <path> --run <id> --implementer <declared-id>
+pcw run submit --store <path> --run <id> --implementer <same-id> --result <artifact-file>
+pcw run validate --store <path> --run <id> --validator <different-id> --decision valid --report <artifact-file>
+pcw run verify --store <path> --run <id>
+```
+
+The profile and authority are strict portable data. PCW records actor identifiers but does not authenticate them, infer authority, run evidence commands, mutate source, or convert a technical validation into workflow approval. The local event store is content-addressed and hash-linked but unkeyed; a malicious store owner able to replace and rehash a complete history is outside its integrity boundary unless a head digest is anchored externally.
+
+The Craft adoption package maps adopter-selected records, typed source/documentation/localization/metadata paths, locales, shared dependencies, and inert recipes into a sanitized inspection report and domain-authority input. The additive Craft evidence bridge can resolve explicit absolute launchers read-only, materialize a strict process-local plan and sanitized proposal, and bind it only against separately supplied execution-authority, linked-authority, and trust-policy digests. Its default contract graph is filesystem-free; executable inspection is a separate capability. The optional [synthetic evidence scenario](validation/scenarios/craft-plugin/evidence/) exercises only a disposable candidate-file check. DDEV and Act plans may be materialized with explicit in-container paths but are not executed or claimed as runtime provenance. Ignored lifecycle records remain separate from Git snapshot proof. See [`packages/runtime/orchestrator/contract.md`](packages/runtime/orchestrator/contract.md), the [Craft profile family](packages/profiles/craft-plugin/), and the bounded scenarios for exact limits.
+
+## Where This Fits
+
+Proof-Carrying Workflows complements agent methodology and memory systems; it addresses a separate control and verification problem.
+
+| Layer | Question answered |
+| --- | --- |
+| Skills and methodology, such as [Superpowers](https://github.com/obra/superpowers) | How should the agent work? |
+| Persistent agent memory, such as [Hermes memory](https://hermes-agent.nousresearch.com/docs/user-guide/features/memory/) | What should the agent remember across sessions? |
+| Proof-Carrying Workflows | What was authorized, what changed, what evidence supports the result, and which claims remain current? |
+
+These layers can integrate: skills guide execution and memory supplies useful context, while Proof-Carrying Workflows provides a vendor-independent proof, governance, and control layer built around immutable authority, snapshot-bound evidence, exact claim invalidation, and independent verification. Skills and memory may inform or propose actions, but they never grant authority or establish proof. The authentication limitations described below still apply.
+
+Workflow specifications remain the governing authorities for their own processes. They consume the kernel; the kernel does not depend on them. Executable components verify explicit records within a bounded versioned model. They do not grant approval, perform work, approve their own output, or replace independent review.
+
+The pure kernel, both bounded Git capture modes, composition and offline verification, bounded POSIX evidence runner, linked proofs, Ed25519 v1 evidence attestations, generic runtime-v2 contracts/supervisor/runtime-role attestation/offline verifier, direct local Docker Engine adapter, local `pcw` orchestrator, read-only Craft adoption package, additive Craft evidence bridge, assessment smoke, and synthetic evidence verticals are implemented prototypes. The Docker adapter adds a content-addressed launcher cache, exact local-engine/image/tool facts, hardened one-container execution, and an explicit opt-in synthetic pilot; its default entry remains pure and its filesystem, inspection, and side-effect capabilities are separate subpaths. The pilot requires an already-local immutable image and separately anchored guest-tool manifest and performs no acquisition. It does not prove a hostile daemon, daemon binary, host, durable external anchor, DDEV, or Act. Key custody, current-policy distribution and rollback prevention, signing time, HSM/KMS integration, multi-signature policy, authenticated run history, hostile-host isolation, and standalone distribution remain unimplemented. Working-tree capture observes but does not lock a checkout, and no component grants audit closure or approval. This is not a complete standalone product.

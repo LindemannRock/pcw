@@ -1,0 +1,31 @@
+{
+  "name": "@proof-carrying-workflows/linked-proof",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./verification": "./src/verify.mjs"
+  },
+  "bin": {
+    "pcw-build-linked-proof": "./src/build-cli.mjs",
+    "pcw-verify-linked-proof": "./src/verify-cli.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/composition": "0.1.0",
+    "@proof-carrying-workflows/evidence": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0"
+  },
+  "devDependencies": {
+    "@proof-carrying-workflows/git-adapter": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

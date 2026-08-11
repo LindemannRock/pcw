@@ -1,0 +1,28 @@
+{
+  "name": "@proof-carrying-workflows/audit-container",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "fixtures",
+    "src"
+  ],
+  "bin": {
+    "pcw-audit-container-determinism": "./src/check-determinism.mjs",
+    "pcw-audit-container-smoke": "./src/run-container.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/composition": "0.1.0",
+    "@proof-carrying-workflows/evidence": "0.1.0",
+    "@proof-carrying-workflows/git-adapter": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "smoke": "node src/run-container.mjs",
+    "smoke:determinism": "node src/check-determinism.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "displayName": "Generic repository work",
+  "format": "proof-carrying-workflows.profile",
+  "id": "generic-repository",
+  "version": "1",
+  "workflows": [
+    {
+      "displayName": "Repository review",
+      "id": "review"
+    }
+  ]
+}

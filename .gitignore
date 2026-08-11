@@ -1,0 +1,32 @@
+# Dependencies and package-manager state
+node_modules/
+.npm/
+
+# Test, coverage, and temporary output
+coverage/
+.nyc_output/
+test-results/
+.cache/
+.tmp/
+tmp/
+*.log
+npm-debug.log*
+
+# Local PCW stores, runtime residue, and private authority material
+.pcw/
+pcw-store/
+pilot-residue/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Packed or generated archives
+*.tar
+*.tgz
+
+# Local environment and operating-system files
+.env
+.env.*
+!.env.example
+.DS_Store

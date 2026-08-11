@@ -1,0 +1,4 @@
+interface:
+  display_name: "Proof-Carrying Workflows"
+  short_description: "Coordinate and inspect explicit PCW runs"
+  default_prompt: "Use $proof-carrying-workflows to inspect and explain this explicit PCW run without changing its lifecycle."

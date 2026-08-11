@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+
+import {stableStringify} from '@proof-carrying-workflows/kernel';
+
+import {GitAdapterError, asGitAdapterError} from './errors.mjs';
+import {captureGitWorktreeTransition} from './worktree.mjs';
+
+const OPTION_FIELDS = new Map([
+  ['--baseline', 'baselineRevision'],
+  ['--repository', 'repositoryPath'],
+]);
+
+function parseArguments(argumentsList) {
+  const parsed = {};
+  for (let index = 0; index < argumentsList.length; index += 2) {
+    const option = argumentsList[index];
+    const value = argumentsList[index + 1];
+    const field = OPTION_FIELDS.get(option);
+    if (field === undefined || value === undefined || Object.hasOwn(parsed, field)) {
+      throw new GitAdapterError('adapter.argument-invalid');
+    }
+    parsed[field] = value;
+  }
+  if (Object.keys(parsed).length !== OPTION_FIELDS.size) {
+    throw new GitAdapterError('adapter.argument-invalid');
+  }
+  return parsed;
+}
+
+try {
+  const capture = await captureGitWorktreeTransition(parseArguments(process.argv.slice(2)));
+  process.stdout.write(stableStringify(capture));
+} catch (error) {
+  const portableError = asGitAdapterError(error);
+  process.stdout.write(stableStringify({version: '1', error: portableError.toJSON()}));
+  process.exitCode = 2;
+}

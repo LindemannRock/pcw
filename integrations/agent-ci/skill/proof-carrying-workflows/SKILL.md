@@ -1,0 +1,50 @@
+---
+name: proof-carrying-workflows
+description: Coordinate, inspect, verify, and explain explicit Proof-Carrying Workflows (PCW) runs. Use when an agent is asked to show or verify an existing PCW run, perform an explicitly authorized PCW lifecycle transition, or explain PCW state, authority, evidence, validation, and trust boundaries.
+---
+
+# Proof-Carrying Workflows
+
+Treat PCW as a coordination and verification layer. It records supplied authority and artifacts; it does not create authority, perform domain work, or approve an outcome.
+
+## Choose the operation class
+
+First classify the request:
+
+- For read-only inspection, require the explicit store path and run ID. Use `pcw run show --store <path> --run <id>` or `pcw run verify --store <path> --run <id>`. Add `--json` only when canonical machine output is useful. Never repair or initialize a store during inspection.
+- For a lifecycle transition, require the user to supply every input applicable to that command. Never infer an actor, target, store, profile, workflow, authority, run ID, result, validation decision, report, or interruption reason. Explain the proposed transition before invoking it if the user has not already requested that exact action.
+
+Never issue, infer, expand, or reinterpret authority. Never manufacture a profile, authority envelope, implementer result, validation report, or validator artifact to make a run advance.
+
+Ask only for the exact inputs of the selected PCW command. Do not invent approver roles, evidence files, release candidates, or other domain artifacts as CLI prerequisites. If separate domain work needs them, describe that as a distinct workflow question rather than a PCW transition requirement.
+
+## Preserve lifecycle boundaries
+
+Use only the explicit command contracts:
+
+- Start requires user-supplied profile, workflow, target, authority, and store inputs.
+- Begin requires the store, run ID, and declared implementer.
+- Submit requires the store, run ID, same declared implementer, and supplied result artifact.
+- Validate requires the store, run ID, distinct declared validator, supplied `valid` or `invalid` decision, and supplied report artifact.
+- Interrupt requires the store, run ID, declared actor, and supplied reason.
+
+Keep the store outside the target with no path overlap. Preserve implementer and validator separation. Actor identifiers are declarations, not authenticated identities.
+
+Technical state `validated` means only that a distinct declared validator submitted the supplied `valid` decision and report bound to the stored result. PCW does not inspect the report or prove that its claims or evidence are true. Do not equate `validated` with checks passing, audit closure, documentation or localization currentness, release readiness, publication, owner approval, authenticated identity, signed provenance, or externally anchored history. Report those domain decisions only from their separate owning records and authority.
+
+## Respect implementation limits
+
+Do not execute inert domain-profile check recipes. Do not describe an assessment-only orchestration smoke as production audit execution, evidence-plan materialization, or domain completion.
+
+Treat local history verification as unkeyed unless the caller separately supplies and verifies the applicable authenticated or externally anchored provenance. Artifact retention alone is not such an anchor.
+
+## Report failures precisely
+
+Keep these outcomes distinct:
+
+- Invalid invocation or contract input: the request or supplied record is structurally invalid.
+- Transition conflict: the requested lifecycle move is not valid from the current state or conflicts with another writer.
+- Verification failure: stored content, linkage, or history failed verification.
+- Domain work incomplete: the PCW record may be structurally valid while the owning audit, documentation, localization, release, or other workflow remains incomplete.
+
+Do not claim a transition occurred after any failure. Provide the exact non-sensitive failure category and the missing or invalid caller input when known.

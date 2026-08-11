@@ -1,0 +1,28 @@
+{
+  "name": "@proof-carrying-workflows/external-runtime-validation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./docker-pilot": "./src/docker-pilot/pilot.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
+    "@proof-carrying-workflows/external-runtime": "0.1.0",
+    "@proof-carrying-workflows/docker-engine-adapter": "0.1.0",
+    "@proof-carrying-workflows/evidence": "0.1.0",
+    "@proof-carrying-workflows/git-adapter": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "pilot:docker": "node src/docker-pilot/cli.mjs"
+  }
+}
