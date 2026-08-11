@@ -2,6 +2,8 @@
 
 This directory develops a standalone-oriented system for evidence-backed repository work. It is hosted here during early development, but its contracts and kernel are intentionally independent of this repository's domain, layout, private conventions, and agent or tool vendor.
 
+PCW is an accountability and certification layer, not a containment layer. It can reject a submitted result, invalidate claims, or refuse certification when changes exceed supplied authority or proof is insufficient. It does not intercept general filesystem or tool operations and therefore cannot guarantee that an unauthorized change was never made. An adopter-owned harness may use the same policy selectors to prevent operations, but that mediation remains outside PCW and does not become PCW evidence unless it is independently acquired and verified under an authorized evidence contract.
+
 ## Repository layout
 
 - [`packages/core/`](packages/core/) contains the dependency-free [kernel](packages/core/kernel/), the innermost portable contract and evaluator.
@@ -9,7 +11,7 @@ This directory develops a standalone-oriented system for evidence-backed reposit
 - [`packages/profiles/`](packages/profiles/) is the single canonical extension point for product profiles. The [Craft plugin family](packages/profiles/craft-plugin/) keeps its strict, read-only [profile](packages/profiles/craft-plugin/profile/) and additive [evidence bridge](packages/profiles/craft-plugin/evidence/) as separate packages with package-local tests.
 - [`specifications/`](specifications/) contains the tool-independent [audit](specifications/audit/), [documentation](specifications/documentation/), [localization](specifications/localization/), and [release](specifications/release/) workflow contracts.
 - [`integrations/`](integrations/) contains optional transport adapters. The [agent and CI package](integrations/agent-ci/) provides one portable Agent Skill and one offline verification template without granting authority.
-- [`validation/`](validation/) contains private, optional cross-package [scenarios](validation/scenarios/) that consume product packages one-way. It is not a second profile registry or shipped runtime. Current scenarios include the assessment-only [Craft orchestration smoke](validation/scenarios/craft-plugin/orchestration/), [synthetic Craft evidence vertical](validation/scenarios/craft-plugin/evidence/), generic [audit container](validation/scenarios/audit-container/), and [external-runtime validation](validation/scenarios/external-runtime/) with injected-engine coverage plus a separately gated direct-Docker pilot.
+- [`validation/`](validation/) contains private, optional cross-package [scenarios](validation/scenarios/) that consume product packages one-way. It is not a second profile or adapter registry, an implementation tier, or a shipped runtime, and no product package may depend on it. Current scenarios include the assessment-only [Craft orchestration smoke](validation/scenarios/craft-plugin/orchestration/), [synthetic Craft evidence vertical](validation/scenarios/craft-plugin/evidence/), generic [audit container](validation/scenarios/audit-container/), and [external-runtime validation](validation/scenarios/external-runtime/) with injected-engine coverage plus a separately gated direct-Docker pilot.
 - [`product/`](product/) contains the standalone [requirements](product/requirements.md) and [architecture](product/architecture.md); [`scripts/`](scripts/) contains repository-development validation such as package isolation.
 
 The organization separates product code, adopter profiles, workflow policy, optional integrations, and validation without changing npm package names, public exports, commands, artifact formats, or contract meaning.
@@ -38,7 +40,7 @@ All workspace packages remain private unpublished prototypes. This wiring proves
 
 ## Optional Agent and CI Adapters
 
-The portable PCW skill can be copied into an agent's supported skill location, including `.codex/skills/proof-carrying-workflows/` for Codex or `.claude/skills/proof-carrying-workflows/` for Claude Code. Repository policy files remain adopter-owned; PCW does not require or rewrite `AGENTS.md` or `CLAUDE.md`. The optional CI template verifies one explicitly named stored run with an already installed `pcw` command and retains canonical JSON output when emitted. Skill discovery and artifact retention are transport conveniences, not authority, actor authentication, signed or externally anchored history, or domain approval.
+The portable PCW skill can be copied into an agent's supported skill location, including `.codex/skills/proof-carrying-workflows/` for Codex or `.claude/skills/proof-carrying-workflows/` for Claude Code. These named integrations are thin discovery and transport conveniences only. Repository policy and any preventive tool mediation remain adopter-owned; PCW does not require or rewrite `AGENTS.md` or `CLAUDE.md`. The optional CI template verifies one explicitly named stored run with an already installed `pcw` command and retains canonical JSON output when emitted. Skill discovery, tool-hook outcomes, and artifact retention are not authority, PCW evidence by themselves, actor authentication, signed or externally anchored history, or domain approval.
 
 ## First Product Invocation
 

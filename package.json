@@ -28,7 +28,8 @@
     "validation/scenarios/external-runtime"
   ],
   "scripts": {
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test:architecture && npm run test --workspaces --if-present",
+    "test:architecture": "node --test scripts/architecture-boundaries.test.mjs",
     "test:packages": "node scripts/package-isolation.mjs",
     "test:all": "npm test && npm run test:packages"
   }

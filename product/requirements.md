@@ -23,6 +23,8 @@ Proof-Carrying Workflows must help an agent or automated system know what work i
 
 The product does not replace human or workflow authority, decide whether work should be approved, guarantee that caller declarations are truthful, or make release and audit-closure decisions. The pure kernel does not inspect repositories, execute commands, modify files, authenticate owners, or sign artifacts.
 
+PCW provides accountability and a basis for certification, not preventive containment. It may reject a result or refuse certification when an unauthorized change or insufficient proof is presented, but it does not intercept general filesystem, editor, agent, or tool operations and cannot guarantee that such a change was never made. Adopter-owned tool mediation may consume the same policy selectors to block operations before they occur. That prevention layer remains outside PCW, and its decisions or logs are not PCW evidence unless they are independently acquired and verified under an authorized evidence contract.
+
 Optional agent skills and CI examples are discovery and transport adapters only. Installing a skill does not grant an agent authority, and retaining a CI verification summary does not authenticate an actor, anchor an unkeyed run history, sign provenance, or establish domain approval. Repository-level agent instruction files remain adopter-owned policy rather than part of the PCW contract.
 
 ## Implemented repository-state boundary

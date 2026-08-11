@@ -1,8 +1,8 @@
 # Validation scenarios
 
-This directory contains private, optional system scenarios that prove meaningful behavior across product-package boundaries. It is not a profile registry, shipped runtime, or required mirror of `packages/`.
+This directory contains private, optional system scenarios that prove meaningful behavior across product-package boundaries. It is not a profile or adapter registry, product implementation tier, shipped runtime, or required mirror of `packages/`. No product package may depend on it.
 
-New profiles are added once under [`packages/profiles/`](../packages/profiles/), and their required unit or contract tests stay with each package. Add a scenario here only when a cross-package integration boundary needs proof. Scenarios import product code one-way and never copy profile contracts or implementation.
+New profiles are added once under [`packages/profiles/`](../packages/profiles/), concrete external-engine adapters are added once under [`packages/runtime/external-adapters/`](../packages/runtime/external-adapters/), and required unit or contract tests stay with the owning package. Add a scenario here only when a cross-package integration boundary needs proof. Scenarios import product code one-way and never copy or export profile/adapter contracts, registries, or implementation. Scenario-local test doubles are private proof infrastructure, not product adapters.
 
 Current scenarios:
 

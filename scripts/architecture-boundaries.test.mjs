@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+
+const root = new URL('../', import.meta.url);
+
+async function readJson(path) {
+  return JSON.parse(await readFile(new URL(path, root), 'utf8'));
+}
+
+async function workspaceManifests() {
+  const repository = await readJson('package.json');
+  return Promise.all(repository.workspaces.map(async (directory) => ({
+    directory,
+    manifest: await readJson(`${directory}/package.json`),
+  })));
+}
+
+function dependencyNames(manifest) {
+  return Object.keys(manifest.dependencies ?? {});
+}
+
+test('external-engine adapters depend inward and core/runtime packages never depend back on them', async () => {
+  const workspaces = await workspaceManifests();
+  const byName = new Map(workspaces.map((entry) => [entry.manifest.name, entry]));
+  const adapters = workspaces.filter(({directory}) => directory.startsWith('packages/runtime/external-adapters/'));
+  assert.ok(adapters.length > 0);
+  const adapterNames = new Set(adapters.map(({manifest}) => manifest.name));
+
+  for (const {manifest} of adapters) {
+    for (const dependency of dependencyNames(manifest)) {
+      if (!dependency.startsWith('@proof-carrying-workflows/')) continue;
+      const target = byName.get(dependency);
+      assert.ok(target, `${manifest.name} has an unresolved PCW dependency: ${dependency}`);
+      assert.ok(
+        target.directory.startsWith('packages/core/') || target.directory.startsWith('packages/runtime/'),
+        `${manifest.name} depends outside the inward core/runtime layers: ${dependency}`,
+      );
+      assert.equal(target.directory.startsWith('packages/runtime/external-adapters/'), false);
+    }
+  }
+
+  for (const {directory, manifest} of workspaces) {
+    if (!directory.startsWith('packages/core/') && !directory.startsWith('packages/runtime/')) continue;
+    if (directory.startsWith('packages/runtime/external-adapters/')) continue;
+    for (const dependency of dependencyNames(manifest)) {
+      assert.equal(adapterNames.has(dependency), false, `${manifest.name} depends outward on ${dependency}`);
+    }
+  }
+});
+
+test('validation workspaces remain private one-way scenario consumers', async () => {
+  const workspaces = await workspaceManifests();
+  const validation = workspaces.filter(({directory}) => directory.startsWith('validation/'));
+  const validationNames = new Set(validation.map(({manifest}) => manifest.name));
+  assert.ok(validation.length > 0);
+
+  for (const {directory, manifest} of validation) {
+    assert.ok(directory.startsWith('validation/scenarios/'), `${directory} is outside the scenario-consumer tier`);
+    assert.equal(manifest.private, true, `${directory} must remain private`);
+  }
+
+  for (const {directory, manifest} of workspaces) {
+    if (directory.startsWith('validation/')) continue;
+    for (const dependency of dependencyNames(manifest)) {
+      assert.equal(validationNames.has(dependency), false, `${manifest.name} depends on validation package ${dependency}`);
+    }
+  }
+});
+
+test('the Docker adapter exposes pure and capability-specific entries explicitly', async () => {
+  const manifest = await readJson('packages/runtime/external-adapters/docker-engine/package.json');
+  assert.deepEqual(Object.keys(manifest.exports).sort(), [
+    '.',
+    './acquisition',
+    './adapter',
+    './contracts',
+    './inspection',
+  ]);
+});

@@ -11,12 +11,22 @@ workflow specifications       agent/editor integrations
                                |
                linked proof (offline cross-verification)
                                |
-               repository adapters   evidence/provenance producers
+     external-engine adapters   evidence/provenance producers
+               |                            |
+               +------ generic runtime ----+
+                               |
+                    repository adapters
                                |
                     versioned data contracts
                                |
                        pure evaluator kernel
 ```
+
+## Product enforcement boundary
+
+PCW is an accountability and certification layer, not a filesystem, editor, agent, or tool-containment layer. It can reject a submitted result, invalidate claims, or refuse certification when a change exceeds supplied authority or required proof is absent, stale, or invalid. It cannot guarantee that an agent or other tool did not make an unauthorized change, because PCW does not intercept general file or tool operations.
+
+An adopter-owned harness may use the same explicit policy selectors in a tool-mediation control that blocks an operation before it occurs. That preventive control remains outside PCW's trust and evidence boundaries. A hook decision, tool refusal, or harness log is not PCW evidence unless a separately authorized evidence contract acquires and verifies it. Agent-specific integrations remain optional discovery and transport layers; they do not turn PCW into an agent sandbox or preventive enforcement system.
 
 ## Component boundaries
 
@@ -25,6 +35,8 @@ workflow specifications       agent/editor integrations
 `packages/profiles/<family>/` is the only canonical extension point for a product profile. Each package in a family owns its implementation and required unit or contract tests. A family may add separate capability packages, such as the Craft plugin profile and evidence bridge, when their dependency and capability boundaries differ.
 
 Private cross-package proofs belong under `validation/scenarios/` only when a meaningful system integration boundary needs validation. Scenarios import product packages one-way and never copy profile contracts or implementation. They are optional development infrastructure, not another profile registry, runtime dependency, or shipped product surface.
+
+The same one-way rule applies to adapters. Validation scenarios may explicitly import a shipped adapter to prove a system boundary and may own scenario-local test doubles, but they cannot define a product adapter, export an adapter registry, or become a dependency of any product package. A concrete profile or adapter is implemented and tested under `packages/` exactly once.
 
 ### Pure kernel
 
@@ -69,6 +81,14 @@ The sanitized observation has unkeyed integrity and cannot expand authority. A s
 
 This layer authenticates an internally consistent subject, not the truth of command assertions or an honest host. Launcher acquisition closes ordinary path/substitution races for the Docker CLI, but Docker daemon bytes cannot be acquired by this layer. The sanitized repeated daemon identity is therefore an externally trusted local TCB, not hostile-daemon provenance. No-follow operations do not defeat an actively hostile host that can replace canonical parent directories or underlying storage. The layer does not establish hostile-host isolation, upstream provenance, immutable history, identity, approval, Base authority, DDEV/Act parity, or workflow closure. SIGKILL, power, host, or daemon loss requires a later recovery process; the journal cannot make cleanup instantaneous while its owner is not running.
 
+### External-engine adapter tier
+
+`packages/runtime/external-adapters/<engine>/` is the product tier for concrete mappings from the generic external-runtime contract to a specific execution engine. It is an explicit package family, not a registry, plugin loader, or discovery protocol. A caller selects and imports a concrete adapter package directly and supplies its exact authorized identity; neither the generic runtime nor a validation scenario discovers an adapter dynamically.
+
+Concrete adapters may depend inward on the generic external-runtime contract and on narrower stable kernel, evidence, serialization, or provenance contracts that are necessary to implement the mapping. The kernel, evidence, provenance, linked-proof, generic external-runtime, repository-adapter, and orchestrator packages must never depend on a concrete external-engine adapter. Product packages must never depend on validation scenarios. A top-level adopter composition may explicitly select an adapter, but that selection does not make the adapter an inward dependency or grant it authority.
+
+Each adapter package owns its engine mapping, provider-specific validation, capability boundaries, and package-local tests. Pure defaults and contracts stay available from the default and explicit contract entries. Launcher acquisition, provider inspection, and engine/filesystem side effects use separately imported capability entries so a pure consumer does not acquire them accidentally. The current Docker Engine package therefore owns `.` and `./contracts` as its pure surface, `./acquisition` for filesystem launcher acquisition, `./inspection` for bounded read-only engine inspection, and `./adapter` for Docker and filesystem side effects. Validation may exercise those public entries one-way, but it does not mirror their implementation or own another copy of the adapter.
+
 ### Thin CLIs and integrations
 
 CLIs, agent integrations, editors, and automation compose adapters, workflow records, runners, and the kernel. They translate user intent and transport data but must not redefine contract meaning or hide violations. Local absolute paths and private data must not enter portable results unless a future explicit contract requires them.
@@ -106,11 +126,13 @@ The audit specification is the authority for audit-specific decisions. The docum
 - The linked-proof package depends inward on the existing synchronous offline evidence and evaluation verifiers and stable kernel validation and serialization contracts. Its library path has no repository, filesystem, child-process, or network capability. No accepted inner package depends on linked proof.
 - The authenticated-provenance package depends inward on the evidence verifier, linked-proof verifier, and stable kernel serialization. No accepted inner package depends on authenticated provenance. Policy selection and expected policy-digest delivery are external authority inputs, not inward dependencies or artifact-derived defaults.
 - The generic external-runtime package depends inward on authenticated provenance, evidence verification, linked proof, and kernel serialization. External-engine adapters depend outward on that generic contract. Their default/contracts entries remain pure; filesystem acquisition, bounded process inspection, and engine side effects are explicit capability subpaths.
+- Concrete external-engine adapters live only under `packages/runtime/external-adapters/`, are imported explicitly, and may depend only inward on product runtime/core contracts needed for their mapping. Inner runtime/core packages never depend on a concrete adapter; no product package depends on validation; and validation cannot act as an adapter registry or implementation tier.
 - The orchestrator depends inward only on the public Git working-tree capture API and pure kernel serialization. Its pure history-verification entry point has no Git, repository, child-process, or network dependency. No inner package depends on the orchestrator, and declarative profiles cannot alter core lifecycle or authority semantics.
 - The Craft evidence bridge is an outer domain profile. No kernel or generic runtime package imports it. Its default contract entry has no filesystem, child-process, or network capability; its explicit inspection entry may read and hash executables but may not execute them or access a network.
 - Adapters and evidence producers may depend on external tools, but expose portable versioned records at their inward boundary.
 - Integrations may orchestrate components but may not weaken validation or elevate a kernel result into workflow approval.
 - Agent and CI integrations must remain optional transports around explicit PCW inputs. They may not infer authority, manufacture lifecycle artifacts, execute inert domain recipes, authenticate declared actors, or reinterpret technical validation as domain approval.
+- Tool mediation that prevents an operation is adopter-owned and outside PCW. It may consume the same explicit selectors, but its decisions are not PCW evidence unless independently acquired and verified under an authorized evidence contract.
 - Workflow packages may define policies and schemas above the kernel, but the kernel must remain domain-neutral.
 - No component may require network access for core local evaluation.
 
