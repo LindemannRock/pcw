@@ -277,6 +277,32 @@ const PACKAGES = Object.freeze([
     }],
   },
   {
+    directory: 'packages/profiles/craft-plugin/suite-store',
+    name: '@proof-carrying-workflows/craft-plugin-suite-store',
+    exports: [
+      'CraftSuiteStoreError',
+      'buildCraftDomainClaim',
+      'buildCraftSuiteProposal',
+      'buildCraftWorkflowExpectationSet',
+      'computeCraftDomainClaimDigest',
+      'computeCraftDomainResultReferenceDigest',
+      'computeCraftSuitePolicyDigest',
+      'computeCraftSuiteProposalDigest',
+      'deriveCraftPluginTargetIdentity',
+      'getCraftSuitePolicy',
+      'validateCraftCurrentAssertion',
+      'validateCraftSuitePolicy',
+      'validateCraftSuiteProposal',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/craft-plugin-suite-store/contracts',
+      exports: ['buildCraftDomainClaim', 'buildCraftSuiteProposal', 'validateCraftSuiteProposal'],
+    }, {
+      name: '@proof-carrying-workflows/craft-plugin-suite-store/inspection',
+      exports: ['compareCraftLifecycleRecords'],
+    }],
+  },
+  {
     directory: 'validation/scenarios/craft-plugin/orchestration',
     name: '@proof-carrying-workflows/craft-plugin-orchestration',
     exports: [

@@ -19,6 +19,7 @@
     "packages/runtime/suite-store",
     "packages/profiles/craft-plugin/profile",
     "packages/profiles/craft-plugin/evidence",
+    "packages/profiles/craft-plugin/suite-store",
     "validation/scenarios/craft-plugin/orchestration",
     "integrations/agent-ci",
     "specifications/documentation",

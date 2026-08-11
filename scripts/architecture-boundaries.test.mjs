@@ -98,3 +98,18 @@ test('the suite store keeps pure and capability-bearing entries explicit', async
     assert.equal(source.includes('@proof-carrying-workflows/git-adapter'), false, `${path} loads Git observation`);
   }
 });
+
+test('the Craft suite-store adapter is an outward profile with an explicit inspection capability', async () => {
+  const manifest = await readJson('packages/profiles/craft-plugin/suite-store/package.json');
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './inspection']);
+  assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
+    '@proof-carrying-workflows/craft-plugin-profile',
+    '@proof-carrying-workflows/suite-store',
+  ]);
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/constants.mjs', 'src/digests.mjs', 'src/errors.mjs']) {
+    const source = await readFile(new URL(`packages/profiles/craft-plugin/suite-store/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
+    assert.equal(source.includes('/inspection'), false, `${path} loads live inspection`);
+    assert.equal(source.includes('validation/'), false, `${path} imports validation`);
+  }
+});
