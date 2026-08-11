@@ -60,3 +60,23 @@ test('documentation contract excludes obsolete authority and human-only requirem
   }
   assert.deepEqual(failures, []);
 });
+
+test('portable documentation Markdown excludes private, vendor, framework, and agent leakage', async () => {
+  const prohibited = [
+    /\/users\//iu,
+    new RegExp(['cra', 'ftcms'].join(''), 'iu'),
+    new RegExp(['linde', 'mann'].join(''), 'iu'),
+    new RegExp(['co', 'dex'].join(''), 'iu'),
+    new RegExp(['open', 'ai'].join(''), 'iu'),
+    new RegExp(['clau', 'de'].join(''), 'iu'),
+    new RegExp(`\\.${['ph', 'p'].join('')}\\b`, 'iu'),
+  ];
+  const failures = [];
+  for (const file of await markdownFiles(PACKAGE_ROOT)) {
+    const source = await readFile(file, 'utf8');
+    for (const pattern of prohibited) {
+      if (pattern.test(source)) failures.push(`${file}: prohibited contract leakage: ${pattern}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
