@@ -4,6 +4,7 @@
 
 - Validator identity/capability:
 - Independence from writer:
+- Non-writing boundary for candidate, artifact, public metadata, listing, and preparation files:
 - Release type/channel/destination scope:
 - Release-profile ID/digest:
 - Frozen candidate source identity:
@@ -29,6 +30,7 @@
 - Toolchain/build profile digest:
 - Artifact inventory and byte digests:
 - Source-to-artifact derivation result:
+- Derived artifact contents and byte-digest recomputation:
 - Post-build candidate recapture result:
 - Determinism or allowed variation result:
 - Package allow/deny result:

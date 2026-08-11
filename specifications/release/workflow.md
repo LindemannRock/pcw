@@ -82,7 +82,7 @@ The authority issuer freezes [authorized-release-writer-handoff.md](templates/au
 
 1. reconfirms the exact baseline and immutable authority digest;
 2. preserves unrelated work;
-3. edits only frozen release-owned metadata, manifests, and checklists;
+3. edits only frozen release-owned metadata, manifests, and noncanonical preparation checklists, never the authority or canonical lifecycle/readiness record;
 4. generates artifacts only through authorized bounded tools and never hand-edits generated output;
 5. stops for runtime/product fixes, migration behavior, docs/localization corrections, policy/support-floor changes, shared infrastructure, listing/product voice, conflicting truth, or scope expansion;
 6. runs bounded checks and records exact outcomes without self-certifying readiness;

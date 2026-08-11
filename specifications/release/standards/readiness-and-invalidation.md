@@ -8,6 +8,8 @@ A package-only, metadata-only, one-channel, one-platform, prerelease, or reprodu
 
 The main validator alone writes the canonical readiness state after independent review. A qualified human or automated system may validate when its capability covers the declared evidence and semantic obligations. The writer, build, runner, and kernel do not close readiness.
 
+The accepted readiness record is immutable. The validator remains non-writing for candidate, artifact, public metadata, listing, and preparation files during revalidation; it records readiness only after accepting the exact unchanged result. Any later candidate mutation invalidates that readiness and requires a new identity, snapshot, evidence set, and readiness record rather than an edit to history.
+
 ## Separate lifecycle states
 
 Keep these fields independent:

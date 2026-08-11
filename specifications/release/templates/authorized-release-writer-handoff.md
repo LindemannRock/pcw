@@ -7,11 +7,12 @@
 - Immutable checkpoint:
 - Mode and release type:
 - Baseline snapshot (`S1` when trigger-driven):
-- Candidate/version/channel intent:
+- Exact target and candidate/version/channel intent:
+- Candidate-source identity inputs and identity scheme:
 - Release-profile digest:
 - Exact allowed typed selectors/actions:
 - Exact denied typed selectors/actions:
-- Authorized release-owned metadata/manifests/checklists:
+- Authorized release-owned metadata/manifests/noncanonical preparation checklists:
 - Authorized bounded generators and output paths:
 - Required evidence IDs and result bindings:
 - Preserved unrelated changes:
@@ -32,7 +33,9 @@ The writer must not modify this section. Expansion requires a new authority, bas
 
 - Result snapshot:
 - Complete changed paths/actions:
+- Candidate/public metadata/listing preparation completed before result snapshot:
 - Generated artifact logical IDs/digests:
+- Complete artifact and package-content inventories/digests:
 - Evidence records and runner status:
 - Candidate mutation check:
 - Upstream truth preservation:
@@ -40,6 +43,7 @@ The writer must not modify this section. Expansion requires a new authority, bas
 - Cleanup result:
 - Failed, skipped, deferred, N/A, or HOLD rows:
 - Exact revalidation request:
+- Proposed lifecycle/readiness record deltas (not canonical):
 - Scope expansion refused or needed:
 
 The writer does not set readiness, publication authorization, publication, or post-publication verification state.

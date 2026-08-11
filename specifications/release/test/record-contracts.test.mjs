@@ -15,6 +15,51 @@ async function tsvHeaders(path) {
   return source.trimEnd().split('\n', 1)[0].split('\t');
 }
 
+function markdownHeadings(source) {
+  return new Set(source.split('\n').flatMap((line) => {
+    const match = /^#{1,6}\s+(.+)$/u.exec(line);
+    return match === null ? [] : [match[1]];
+  }));
+}
+
+test('structured release contract binds modes, roles, operations, and real record headings', async () => {
+  const contract = JSON.parse(await text('contract.json'));
+  assert.deepEqual(Object.keys(contract), [
+    'format', 'version', 'modes', 'roles', 'operations', 'records',
+    'candidateIdentity', 'artifactDerivation', 'lifecycleStatus',
+    'publicationBoundary', 'accountabilityBoundary',
+  ]);
+  assert.equal(contract.format, 'proof-carrying-workflows.release-contract');
+  assert.equal(contract.version, '1');
+  assert.deepEqual(contract.modes, [
+    'report-only-readiness-audit',
+    'package-release-preparation',
+    'prerelease-candidate-preparation',
+    'first-public-distribution-preparation',
+    'metadata-only-update',
+    'post-publication-verification',
+  ]);
+  assert.deepEqual(contract.roles, [
+    'authority-issuer', 'discovery-session', 'release-preparation-writer',
+    'main-release-validator', 'publication-authority-issuer',
+    'authorized-publisher', 'post-publication-validator',
+  ]);
+  assert.deepEqual(contract.operations.map(({id}) => id), [
+    'audit', 'prepare-package', 'prepare-prerelease', 'prepare-first-public',
+    'prepare-metadata-only', 'prepare-change-triggered', 'write', 'revalidate',
+    'authorize-publication', 'publish', 'verify-post-publication',
+  ]);
+  for (const operation of contract.operations) {
+    assert.equal((await text(operation.prompt)).length > 0, true, operation.id);
+  }
+  for (const record of contract.records) {
+    const headings = markdownHeadings(await text(record.template));
+    for (const heading of record.requiredHeadings) {
+      assert.equal(headings.has(heading), true, `${record.id}: ${heading}`);
+    }
+  }
+});
+
 test('package-content ledger can inventory every entry and its rule disposition', async () => {
   const headers = await tsvHeaders('templates/package-content-entry-inventory.tsv');
   for (const required of [
@@ -54,19 +99,19 @@ test('dependency ledger exposes transitive derivation and minimum-floor proof', 
   }
 });
 
-test('two-stage identity avoids self-referential artifact derivation', async () => {
-  const terminology = await text('terminology.md');
-  const standard = await text('standards/candidate-and-artifacts.md');
-  const envelope = await text('templates/release-candidate-envelope.md');
+test('structured candidate identity keeps artifacts downstream and snapshot-bound', async () => {
+  const contract = JSON.parse(await text('contract.json'));
   const artifactHeaders = await tsvHeaders('templates/build-artifact-package-content-inventory.tsv');
   const supportHeaders = await tsvHeaders('templates/support-compatibility-matrix.tsv');
   const scenarioHeaders = await tsvHeaders('templates/lifecycle-scenario-matrix.tsv');
 
-  assert.match(terminology, /Candidate source identity/u);
-  assert.match(terminology, /Release candidate identity/u);
-  assert.match(standard, /This is not circular/u);
-  assert.match(standard, /independently frozen support\/compatibility requirement-profile digest/u);
-  assert.match(standard, /completed support\/compatibility and scenario matrices are downstream results/u);
+  assert.equal(contract.candidateIdentity.mutableNamesSufficient, false);
+  assert.ok(contract.candidateIdentity.sourceIdentityRequiredFields.includes('support-compatibility-requirement-profile-digest'));
+  assert.ok(contract.candidateIdentity.finalIdentityRequiredFields.includes('artifact-inventory-digest'));
+  assert.equal(contract.artifactDerivation.bindsToCandidateSourceIdentity, true);
+  assert.equal(contract.artifactDerivation.requiresCompleteInventoryAndByteDigests, true);
+  assert.equal(contract.artifactDerivation.requiresPostBuildSourceRecapture, true);
+  assert.equal(contract.artifactDerivation.candidateMutationMakesArtifactsStale, true);
   assert.equal(artifactHeaders.includes('candidate_source_identity'), true);
   assert.equal(artifactHeaders.includes('final_release_candidate_identity'), false);
   assert.equal(artifactHeaders.includes('candidate_identity'), false);
@@ -75,40 +120,23 @@ test('two-stage identity avoids self-referential artifact derivation', async () 
   assert.equal(supportHeaders.includes('final_release_candidate_identity'), false);
   assert.equal(scenarioHeaders.includes('candidate_source_identity'), true);
   assert.equal(scenarioHeaders.includes('final_release_candidate_identity'), false);
-  assert.match(envelope, /excludes the final identity field/u);
-  assert.match(envelope, /No artifact, matrix, evidence, lifecycle, or publication record/u);
 });
 
-test('lifecycle record retains explicit trigger and correction artifact references', async () => {
-  const lifecycle = await text('templates/lifecycle-readiness-record.md');
-
-  assert.match(lifecycle, /`S0` to `S1` authorization record ID\/digest/u);
-  assert.match(lifecycle, /`S0` to `S1` repository\/evaluation artifact ID\/digest/u);
-  assert.match(lifecycle, /`S0` to `S1` complete change-set artifact ID\/digest/u);
-  assert.match(lifecycle, /`S0` to `S1` provenance record ID\/digest and verification status/u);
-  assert.match(lifecycle, /`S1`-bound release authorization record ID\/digest/u);
-  assert.match(lifecycle, /`S1` to `S2` repository\/evaluation artifact ID\/digest/u);
-  assert.match(lifecycle, /Upstream truth unchanged during `S1` to `S2` evidence/u);
-});
-
-test('publication authorization and result remain separate from immutable readiness-time state', async () => {
-  const lifecycle = await text('templates/lifecycle-readiness-record.md');
-  const publication = await text('templates/publication-authorization-result-record.md');
-  const postPublication = await text('templates/post-publication-verification-incident-record.md');
-
-  assert.match(lifecycle, /publication-authorized-at-readiness: false/u);
-  assert.match(lifecycle, /These historical values are immutable/u);
-  assert.doesNotMatch(lifecycle, /Later separate publication authorization\/result record reference/u);
-  assert.doesNotMatch(lifecycle, /Later separate post-publication record reference/u);
-  assert.match(lifecycle, /records reference this readiness record one-way/u);
-  assert.match(publication, /## Immutable authorization/u);
-  assert.match(publication, /Readiness record ID\/digest/u);
-  assert.match(publication, /Final release candidate identity/u);
-  assert.match(publication, /This record does not modify the historical readiness decision/u);
-  assert.match(postPublication, /Readiness record ID\/digest/u);
-  assert.match(postPublication, /Final release candidate identity/u);
-  assert.match(postPublication, /Publication authority reference/u);
-  assert.match(postPublication, /Publication evidence reference/u);
+test('structured lifecycle contract makes readiness immutable and publication one-way', async () => {
+  const contract = JSON.parse(await text('contract.json'));
+  assert.deepEqual(contract.lifecycleStatus.separateStates, [
+    'release-ready', 'publication-authorized', 'published', 'post-publication-verified',
+  ]);
+  assert.equal(contract.lifecycleStatus.readinessAuthorityRole, 'main-release-validator');
+  assert.equal(contract.lifecycleStatus.immutableReadinessRecord, true);
+  assert.equal(contract.lifecycleStatus.candidateMutationInvalidatesReadiness, true);
+  assert.equal(contract.publicationBoundary.readinessAuthorizesPublication, false);
+  assert.equal(contract.publicationBoundary.requiresSeparateExplicitAuthority, true);
+  assert.equal(contract.publicationBoundary.publicationRecordReferencesReadinessOneWay, true);
+  assert.equal(contract.publicationBoundary.postPublicationRecordReferencesReadinessAndPublicationOneWay, true);
+  assert.equal(contract.publicationBoundary.laterRecordsMayRewriteReadiness, false);
+  assert.equal(contract.accountabilityBoundary.rolesAuthenticated, false);
+  assert.equal(contract.accountabilityBoundary.containsTools, false);
 });
 
 test('safe evidence contract distinguishes failed checks from broken runners', async () => {

@@ -16,5 +16,8 @@ Execution roles:
 
 - [run-authorized-release-writer.md](run-authorized-release-writer.md) is used only by the separate writer after authority is frozen.
 - [revalidate-release.md](revalidate-release.md) is used by the independent main validator after the writer returns.
+- [authorize-publication.md](authorize-publication.md) freezes separate publication authority only after immutable readiness exists.
+- [run-authorized-publication.md](run-authorized-publication.md) executes only that publication authority and writes a separate result.
+- [start-post-publication.md](start-post-publication.md) verifies published state separately and cannot rewrite readiness history.
 
-None of these prompts authorize staging, commit, tag, signing, push, publication, submission, deployment, promotion, installation into shared environments, or communication.
+The audit, preparation, writer, and readiness-revalidation prompts do not authorize staging, commit, tag, signing, push, publication, submission, deployment, promotion, installation into shared environments, or communication. The publication prompts are usable only after separate explicit authority is frozen; prompt text alone grants no capability.

@@ -1,6 +1,6 @@
 # Adopting the Release Workflow
 
-Complete the [adoption profile](templates/adoption-profile.md) before a run. Adoption maps this workflow to a real product without making repository, provider, package, channel, environment, dependency, or tool assumptions.
+Complete the [adoption profile](templates/adoption-profile.md) before a run and bind adopter routing to [contract.json](contract.json). Adoption maps this workflow to a real product without making repository, provider, package, channel, environment, dependency, or tool assumptions.
 
 ## 1. Declare repositories and ownership
 

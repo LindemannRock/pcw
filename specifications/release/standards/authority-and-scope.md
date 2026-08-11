@@ -10,7 +10,7 @@ Authority records and canonical lifecycle/readiness records are denied to the wr
 
 ## Release-owned write boundary
 
-Ordinary release preparation may authorize only explicitly frozen release-owned metadata, manifests, checklists, and outputs produced by bounded generators. The authority must deny product/runtime source, schema or migration behavior, documentation content, localization content, policy or support-floor decisions, shared infrastructure, product voice, and the owning records of other workflows.
+Ordinary release preparation may authorize only explicitly frozen release-owned metadata, manifests, noncanonical preparation checklists, and outputs produced by bounded generators. The authority and canonical lifecycle/readiness records remain denied. The authority must also deny product/runtime source, schema or migration behavior, documentation content, localization content, policy or support-floor decisions, shared infrastructure, product voice, and the owning records of other workflows.
 
 Generated output is regenerated from authoritative source through declared tools. It is not hand-edited.
 

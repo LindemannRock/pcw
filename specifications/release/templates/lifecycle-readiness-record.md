@@ -3,6 +3,7 @@
 ## Frozen run
 
 - Record ID:
+- Record digest and immutable checkpoint:
 - Mode:
 - Authority ID and digest:
 - Authority issuer capacity:
@@ -67,6 +68,8 @@
 - HOLD/deferred/N/A references:
 - Validator identity/capability:
 - Validation checkpoint:
+- Candidate/result snapshot revalidated without candidate-file writes:
+- Artifact derivation and byte-digest decision:
 
 ## Immutable publication state at readiness checkpoint
 
@@ -75,3 +78,5 @@
 - `post-publication-verified-at-readiness: false`
 
 These historical values are immutable. Later publication and post-publication records reference this readiness record one-way; this record is never backfilled with references to them. The writer does not edit canonical readiness or publication records.
+
+Any candidate, artifact, public promise, dependency, build input, required claim, or evidence mutation after this checkpoint invalidates readiness. Reopen under a new candidate identity and result snapshot; never rewrite this historical record.

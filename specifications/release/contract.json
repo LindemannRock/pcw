@@ -1,0 +1,92 @@
+{
+  "format": "proof-carrying-workflows.release-contract",
+  "version": "1",
+  "modes": [
+    "report-only-readiness-audit",
+    "package-release-preparation",
+    "prerelease-candidate-preparation",
+    "first-public-distribution-preparation",
+    "metadata-only-update",
+    "post-publication-verification"
+  ],
+  "roles": [
+    "authority-issuer",
+    "discovery-session",
+    "release-preparation-writer",
+    "main-release-validator",
+    "publication-authority-issuer",
+    "authorized-publisher",
+    "post-publication-validator"
+  ],
+  "operations": [
+    {"id": "audit", "prompt": "prompts/start-report-only-audit.md", "role": "discovery-session", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "prepare-package", "prompt": "prompts/start-package-release.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "prepare-prerelease", "prompt": "prompts/start-prerelease.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "prepare-first-public", "prompt": "prompts/start-first-public.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "prepare-metadata-only", "prompt": "prompts/start-metadata-only.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "prepare-change-triggered", "prompt": "prompts/start-change-triggered.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "write", "prompt": "prompts/run-authorized-release-writer.md", "role": "release-preparation-writer", "writesCandidate": true, "requiresSeparateAuthority": false},
+    {"id": "revalidate", "prompt": "prompts/revalidate-release.md", "role": "main-release-validator", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "authorize-publication", "prompt": "prompts/authorize-publication.md", "role": "publication-authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": true},
+    {"id": "publish", "prompt": "prompts/run-authorized-publication.md", "role": "authorized-publisher", "writesCandidate": false, "requiresSeparateAuthority": true},
+    {"id": "verify-post-publication", "prompt": "prompts/start-post-publication.md", "role": "post-publication-validator", "writesCandidate": false, "requiresSeparateAuthority": true}
+  ],
+  "records": [
+    {"id": "lifecycle-readiness", "template": "templates/lifecycle-readiness-record.md", "requiredHeadings": ["Frozen run", "Trigger and correction chain", "Candidate identities", "Final envelope components", "Readiness", "Immutable publication state at readiness checkpoint"]},
+    {"id": "writer-authority-and-return", "template": "templates/authorized-release-writer-handoff.md", "requiredHeadings": ["Frozen by authority issuer before delegation", "Writer reconfirmation", "Writer return"]},
+    {"id": "candidate-envelope", "template": "templates/release-candidate-envelope.md", "requiredHeadings": ["Canonical preimage", "Derived identity"]},
+    {"id": "independent-revalidation", "template": "templates/revalidation-readiness-report.md", "requiredHeadings": ["Validator and scope", "Transition validation", "Candidate and artifact validation", "Truth and gate validation", "Holds and boundaries", "Decision"]},
+    {"id": "publication-authorization-and-result", "template": "templates/publication-authorization-result-record.md", "requiredHeadings": ["Immutable authorization", "Result"]},
+    {"id": "post-publication-verification", "template": "templates/post-publication-verification-incident-record.md", "requiredHeadings": ["Published target", "Verification", "Incident or reproduction"]}
+  ],
+  "candidateIdentity": {
+    "sourceIdentityRequiredFields": [
+      "source-result-snapshot",
+      "candidate-source-manifest-digest",
+      "release-type-version-intent-channel-scope",
+      "release-profile-digest",
+      "dependency-resolution-lock-digest",
+      "toolchain-build-profile-digest",
+      "package-content-policy-digest",
+      "support-compatibility-requirement-profile-digest",
+      "required-input-claim-set-digest"
+    ],
+    "finalIdentityRequiredFields": [
+      "candidate-source-identity",
+      "artifact-inventory-digest",
+      "package-content-result-digest",
+      "support-compatibility-result-matrix-digest",
+      "lifecycle-scenario-result-matrix-digest",
+      "evidence-set-digest",
+      "post-build-source-recapture-identity"
+    ],
+    "mutableNamesSufficient": false
+  },
+  "artifactDerivation": {
+    "bindsToCandidateSourceIdentity": true,
+    "requiresCompleteInventoryAndByteDigests": true,
+    "requiresPostBuildSourceRecapture": true,
+    "candidateMutationMakesArtifactsStale": true
+  },
+  "lifecycleStatus": {
+    "readinessField": "release-ready",
+    "readinessValues": [true, false],
+    "rowStates": ["pass", "fail", "stale", "partial", "unchecked", "not-applicable", "deferred", "hold", "broken-runner"],
+    "readinessAuthorityRole": "main-release-validator",
+    "immutableReadinessRecord": true,
+    "candidateMutationInvalidatesReadiness": true,
+    "separateStates": ["release-ready", "publication-authorized", "published", "post-publication-verified"]
+  },
+  "publicationBoundary": {
+    "readinessAuthorizesPublication": false,
+    "requiresSeparateExplicitAuthority": true,
+    "publicationRecordReferencesReadinessOneWay": true,
+    "postPublicationRecordReferencesReadinessAndPublicationOneWay": true,
+    "laterRecordsMayRewriteReadiness": false
+  },
+  "accountabilityBoundary": {
+    "rolesAuthenticated": false,
+    "containsTools": false,
+    "refusesCertificationOutsideAuthority": true
+  }
+}
