@@ -5,6 +5,7 @@
   "type": "module",
   "files": [
     "*.md",
+    "contract.json",
     "examples",
     "prompts",
     "standards",

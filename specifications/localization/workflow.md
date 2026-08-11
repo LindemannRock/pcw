@@ -23,8 +23,8 @@ Create the [lifecycle record](templates/lifecycle-record.md) and freeze:
 
 - authority ID, issuer capacity, immutable checkpoint, baseline snapshot, and expected repository state;
 - mode: bootstrap, review-repair, authorized-update, change-triggered, or read-only audit;
-- adoption/profile digest and exact source, locale, resource, ownership, and analyzer scope;
-- typed allowed and denied selectors and allowed actions;
+- adoption/profile digest and exact source, locale, resource, key/message, call-site, ownership, and analyzer scope;
+- typed allowed and denied selectors, exact allowed paths, and allowed actions;
 - candidate classes permitted for correction;
 - structural and independent semantic evidence IDs;
 - blockers, exclusions, unrelated changes, resource budget, and stop conditions; and
@@ -105,7 +105,7 @@ An orphan deletion is a source-verified local fix only after zero supported call
 
 ## 8. Freeze and delegate the writer handoff
 
-The authority issuer completes and freezes the authority section of [authorized-writer-handoff.md](templates/authorized-writer-handoff.md) before a separate writer starts. The record includes exact baseline, profile digest, permitted candidate IDs/classes, allowed and denied selectors, actions, required evidence, semantic-review requests, preserved changes, and stop conditions.
+The authority issuer completes and freezes the authority section of [authorized-writer-handoff.md](templates/authorized-writer-handoff.md) before a separate writer starts. The record includes exact target, baseline, source snapshot, profile digest, locales, resources, keys/messages, call sites, permitted candidate IDs/classes, allowed and denied selectors, actions, required evidence, semantic-review requests, preserved changes, and stop conditions.
 
 The writer reconfirms the baseline and does not alter the authority portion. A material expansion creates a new authority record, baseline, and checkpoint.
 
@@ -115,12 +115,12 @@ The writer:
 
 1. preserves unrelated work and verifies the finite writable boundary;
 2. reads source truth and locked policy without editing them;
-3. changes only authorized locale resources and proposed non-canonical localization metadata;
+3. changes only authorized locale resources; every authorized public/candidate resource change must be complete before the result snapshot is captured;
 4. preserves keys, placeholders, tokens, plural syntax, escaping, ownership, and context unless the frozen correction explicitly governs them;
-5. records candidate and matrix deltas in its return rather than changing canonical disposition;
+5. records candidate, inventory, matrix, ledger, and lifecycle deltas only as proposals in its return rather than changing canonical records or disposition;
 6. runs bounded structural checks and requests required independent semantic review;
 7. cleans every owned temporary resource and process; and
-8. returns a handoff without self-certifying currentness.
+8. captures the exact result snapshot only after candidate resources are complete and returns a handoff without self-certifying currentness.
 
 The writer does not stage, commit, publish, deploy, release, call a network service, or edit product/source, authority, policy, shared-owned out-of-scope, or canonical lifecycle records without separate authority.
 
@@ -163,7 +163,7 @@ The main validator uses [revalidation-report.md](templates/revalidation-report.m
 - cleanup and privacy; and
 - source truth unchanged during a correction transition.
 
-The validator does not repair rejected output in the same revalidation session. It returns an exact new writer boundary.
+The validator is non-writing for candidate locale resources. It does not repair rejected output, mutate it after validation, or accept post-validation candidate changes in the same revalidation session. It may update canonical internal lifecycle or coordination records only after accepting the exact result snapshot; rejected output returns through an exact newly frozen writer boundary.
 
 ## 13. Advance binary lifecycle state
 

@@ -17,6 +17,8 @@ The main validator may record `localization-current: true` only when all of thes
 
 Any failure, stale evidence, unknown required row, unresolved authority conflict, unsupported required caller boundary, or open blocker makes the binary value false for that declared scope. Partial work is reported separately and never restated as current.
 
+The result snapshot is captured only after every authorized candidate locale-resource change is complete. Independent validation is non-writing for candidate resources. Canonical internal lifecycle or coordination records may be updated after acceptance, but candidate resource mutation after validation requires a new result snapshot and revalidation.
+
 ## Claim dependencies
 
 Claims name exact dependency selectors for applicable:

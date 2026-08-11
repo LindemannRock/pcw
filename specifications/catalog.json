@@ -27,7 +27,7 @@
       "version": "1",
       "entrypoint": "specifications/localization/workflow.md",
       "adoptionGuide": "specifications/localization/adopting-the-workflow.md",
-      "contentDigest": "sha256:8ce4c8f77743e2cec756faa62368df725a64c57a932b1d5dc04229e37bb9710e"
+      "contentDigest": "sha256:133629c81cc3b01b2862277f03a205812e9d1efa063691b05a1234fae2255264"
     },
     {
       "id": "release",

@@ -5,15 +5,15 @@
 Before writable work, an owner/system or main validator acting in a distinct pre-write capacity freezes an authority record with:
 
 - ID, issuer capacity, immutable checkpoint, baseline snapshot, and repository state;
-- mode and finite source-message, call-site, schema, locale, resource, ownership, policy, and analyzer scope;
+- target and finite source-message/key, call-site, schema, locale, resource, ownership, policy, and analyzer scope;
 - adoption/profile digest and declared authority order;
-- typed allowed and denied path selectors and allowed actions;
+- typed allowed and denied path selectors, exact writable paths, and allowed actions;
 - permitted candidate classes and IDs or a bounded correction class;
 - required structural evidence and independent semantic evidence;
 - explicit exclusions, unrelated work, budgets, stop conditions, and partial language; and
 - separate authorities for source, shared policy/resources, network, publication, stage, commit, and release.
 
-Authority is a capability external to writer execution, not necessarily to the validator identity. The writer is separate and cannot issue, change, expand, or validate its own authority. Neither writer nor validator may retroactively expand a started run. Material expansion requires a new record, baseline, and checkpoint.
+Authority is a capability external to writer execution, not necessarily to the validator identity. Role declarations do not authenticate identity or provenance, and this workflow is an accountability layer rather than tool containment. The writer is separate and cannot issue, change, expand, or validate its own authority. Neither writer nor validator may retroactively expand a started run. Material expansion requires a new record, baseline, and checkpoint.
 
 ## Modes
 

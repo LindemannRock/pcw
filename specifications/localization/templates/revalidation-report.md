@@ -1,5 +1,12 @@
 # Localization Revalidation Report
 
+## Validator boundary
+
+- Distinct from writer execution:
+- Role declaration is not authenticated identity or provenance:
+- Candidate locale resources are read-only during revalidation:
+- Canonical internal record updates occur only after acceptance:
+
 ## Authority and transitions
 
 - Independent validator capability:
@@ -42,3 +49,4 @@
 - Unchecked / blocked / partial scope:
 - Returned remediation boundary:
 - Policy/publication/stage/commit/release authorized by this report: no
+- Post-validation candidate mutation accepted: no
