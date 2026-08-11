@@ -16,6 +16,7 @@
     "packages/runtime/external-runtime",
     "packages/runtime/external-adapters/docker-engine",
     "packages/runtime/orchestrator",
+    "packages/runtime/suite-store",
     "packages/profiles/craft-plugin/profile",
     "packages/profiles/craft-plugin/evidence",
     "validation/scenarios/craft-plugin/orchestration",

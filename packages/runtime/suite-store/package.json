@@ -1,0 +1,32 @@
+{
+  "name": "@proof-carrying-workflows/suite-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src",
+    "README.md",
+    "contract.md"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./contracts": "./src/contracts.mjs",
+    "./evaluation": "./src/evaluation.mjs",
+    "./verification": "./src/verification.mjs",
+    "./inspection": "./src/inspection.mjs",
+    "./store": "./src/store.mjs",
+    "./observation": "./src/observation.mjs",
+    "./import-v1": "./src/import-v1.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/git-adapter": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0",
+    "@proof-carrying-workflows/orchestrator": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

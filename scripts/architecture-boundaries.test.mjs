@@ -78,3 +78,23 @@ test('the Docker adapter exposes pure and capability-specific entries explicitly
     './inspection',
   ]);
 });
+
+test('the suite store keeps pure and capability-bearing entries explicit', async () => {
+  const manifest = await readJson('packages/runtime/suite-store/package.json');
+  assert.deepEqual(Object.keys(manifest.exports).sort(), [
+    '.',
+    './contracts',
+    './evaluation',
+    './import-v1',
+    './inspection',
+    './observation',
+    './store',
+    './verification',
+  ]);
+  const pureFiles = ['src/index.mjs', 'src/contracts.mjs', 'src/digests.mjs', 'src/errors.mjs', 'src/evaluation.mjs', 'src/verification.mjs'];
+  for (const path of pureFiles) {
+    const source = await readFile(new URL(`packages/runtime/suite-store/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
+    assert.equal(source.includes('@proof-carrying-workflows/git-adapter'), false, `${path} loads Git observation`);
+  }
+});

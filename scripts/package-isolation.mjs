@@ -198,6 +198,43 @@ const PACKAGES = Object.freeze([
     bins: ['pcw'],
   },
   {
+    directory: 'packages/runtime/suite-store',
+    name: '@proof-carrying-workflows/suite-store',
+    exports: [
+      'SuiteStoreError',
+      'buildSuiteCheckpoint',
+      'computeCheckpointDigest',
+      'evaluateExpectationSet',
+      'validateClaim',
+      'validateExpectationSet',
+      'validateTransition',
+      'verifyExpectedCheckpoint',
+      'verifySuiteLedger',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/suite-store/contracts',
+      exports: ['validateClaim', 'validateExpectationSet', 'validateTransition', 'verifyExpectedCheckpoint'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store/evaluation',
+      exports: ['buildSuiteCheckpoint', 'evaluateExpectationSet'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store/verification',
+      exports: ['verifySuiteLedger'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store/inspection',
+      exports: ['createStoredSuiteCheckpoint', 'evaluateStoredExpectationSet', 'inspectSuiteStore'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store/store',
+      exports: ['initializeSuiteStore', 'registerSuiteClaim', 'registerSuiteTransition'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store/observation',
+      exports: ['observeCommittedTransition', 'registerCommittedTransition'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store/import-v1',
+      exports: ['importOrchestratorV1Run'],
+    }],
+  },
+  {
     directory: 'packages/profiles/craft-plugin/profile',
     name: '@proof-carrying-workflows/craft-plugin-profile',
     exports: [

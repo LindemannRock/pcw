@@ -1,0 +1,15 @@
+# Suite Store
+
+This private package provides the generic multi-repository claim store. It identifies state by `(targetId, snapshot)`, claims by `(targetId, workflowId, claimId)`, and runs by `(targetId, runId)`. It records explicit typed dependencies, evaluates expectation sets, preserves one global hash-linked ledger, and produces portable checkpoints whose digest can be retained externally. A caller-supplied portable `storeId` distinguishes store histories.
+
+The default entry and `./contracts`, `./evaluation`, and `./verification` are pure. Filesystem reading is available only from `./inspection`; initialization and record writes from `./store`; committed Git capture from `./observation`; and copy-only version-1 orchestrator migration from `./import-v1`. There is no CLI or profile registry in this milestone.
+
+A dependency serializes only `targetId`, `sourceSnapshot`, and sorted typed selectors. The evaluator derives `self` or `cross-target` from equality with the claim subject target. A unique complete chain with no selector match carries the claim forward as current. Matching paths invalidate it, unavailable proof is indeterminate, and missing claims are missing. The only stale condition implemented in this milestone is drift from the claim's exact supporting-run head.
+
+A claim explicitly asserts `state: "current"` and binds its workflow/target identity and source snapshot to a nested basis containing an authority digest, sorted record-input and evidence references, and an optional exact supporting run. At least one dependency must bind the subject target/snapshot, and a previous-claim digest must extend the current composite head. Revalidation may stay on the same known snapshot or move forward in that target's verified history. A claim does not require an imported technical run.
+
+Every expectation query carries the exact checkpoint digest it intends to evaluate. Expectations and results use bytewise `(targetId, workflowId, claimId)` order; evaluation rejects when the supplied verified state produces another checkpoint.
+
+Version-1 imports require a mapping authority. Verified event and referenced-object buffers are copied byte for byte into content-addressed objects; the added mapping object is separate and does not create domain claims.
+
+The current owner must own the exact-mode `0700` store and layout directories and `0600` portable files. Filesystem capabilities are POSIX-only in this version and fail closed when current-owner mode enforcement is unavailable; pure contracts, evaluation, and checkpoint verification remain platform-independent. The store rejects path overlap, symlink/alias substitution, metadata-to-open or post-open file replacement, permissive ownership/modes, malformed layouts, unreferenced objects, active locks, and temporary residue. File contents and their owning directories are synchronized in publication order. Caught failures clean files created before ledger publication. An uncatchable process death may leave a lock or temporary object, which makes subsequent inspection fail closed and requires explicit operator recovery. Automatic crash recovery is not claimed.
