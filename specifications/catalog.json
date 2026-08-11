@@ -13,7 +13,7 @@
       "version": "1",
       "entrypoint": "specifications/audit/workflow.md",
       "adoptionGuide": "specifications/audit/adopting-the-workflow.md",
-      "contentDigest": "sha256:db104c681e063a0663d095b67fa825504f28757553f0e4a283a6bfdfd660d6a9"
+      "contentDigest": "sha256:54ad80fcfa7ac33c2d1bbed49a76fdc0022222166686b3943fc318725fdaf75c"
     },
     {
       "id": "documentation",

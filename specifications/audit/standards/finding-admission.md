@@ -38,6 +38,8 @@ These are not formal findings unless the evidence above proves the product creat
 | Unresolved | Keep unnumbered in main-audit evidence and continue read-only validation |
 | Maintenance observation | Record outside the tracker only if useful; it does not affect closure |
 
+Once a candidate passes, keep it open and propose the smallest proportionate correction at owner review. Do not relabel an admitted finding N/A because it is inconvenient or low severity. Deferral or acceptance is an explicit owner disposition and records the reason, safeguards, and revisit or release consequence.
+
 ## Severity and category
 
 Severity combines demonstrated impact and realistic exposure. Do not rate only the worst imaginable terminal effect. Categories such as Architecture, Code Quality, Test Coverage, UX, or Feature require the same concrete product or material release-safety proof as a Bug or Security finding.

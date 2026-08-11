@@ -18,6 +18,7 @@ Start with [workflow.md](workflow.md). Teams adopting the package should then co
 | Path | Purpose |
 |---|---|
 | [workflow.md](workflow.md) | End-to-end lifecycle and closure contract |
+| [contract.json](contract.json) | Machine-readable operations, modes, record templates, and disposition vocabulary |
 | [adopting-the-workflow.md](adopting-the-workflow.md) | Repository, command, environment, and handoff mapping |
 | [terminology.md](terminology.md) | Stable role and state definitions |
 | [prompts/](prompts/README.md) | Copyable prompts for each session boundary |

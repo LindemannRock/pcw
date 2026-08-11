@@ -1,0 +1,22 @@
+{
+  "format": "proof-carrying-workflows.audit-contract",
+  "version": "1",
+  "requestTypes": ["complete", "targeted", "change-triggered"],
+  "modes": ["quick", "standard", "full"],
+  "roles": ["owner", "main-audit", "fix-session", "main-audit-revalidator"],
+  "operations": [
+    {"id": "start", "prompt": "prompts/start-audit.md", "role": "main-audit"},
+    {"id": "continue", "prompt": "prompts/continue-discovery.md", "role": "main-audit"},
+    {"id": "owner-review", "prompt": "prompts/owner-review.md", "role": "main-audit"},
+    {"id": "fix", "prompt": "prompts/run-approved-fix.md", "role": "fix-session"},
+    {"id": "revalidate", "prompt": "prompts/revalidate-fix.md", "role": "main-audit-revalidator"},
+    {"id": "commit-checkpoint", "prompt": "prompts/verify-owner-commit.md", "role": "main-audit"},
+    {"id": "close", "prompt": "prompts/final-seams-and-closure.md", "role": "main-audit"}
+  ],
+  "records": [
+    {"lifecycle": "pre-release", "template": "templates/pre-release-audit.md", "requiredHeadings": ["Audit summary", "Scope and time contract", "Tracker", "Finding details", "Area certificates and safety reports", "Final seams and closure"]},
+    {"lifecycle": "post-release", "template": "templates/post-release-audit.md", "requiredHeadings": ["Released baseline", "Current-cycle summary", "Current-cycle scope and time contract", "Tracker", "Finding details", "Area certificates and safety reports", "Final seams and cycle closure"]}
+  ],
+  "findingAdmissionOutcomes": ["pass", "fail", "unresolved", "maintenance-observation"],
+  "admittedFindingDispositions": ["todo", "approved-for-fix", "fix-reported", "done", "deferred", "accepted"]
+}

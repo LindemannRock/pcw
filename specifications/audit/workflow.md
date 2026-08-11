@@ -7,6 +7,8 @@ Read [terminology.md](terminology.md) and the five files under [standards/](stan
 - Before the first public release: [pre-release-audit.md](templates/pre-release-audit.md)
 - After the first public release: [post-release-audit.md](templates/post-release-audit.md)
 
+Tooling and adopter overlays may resolve the stable operation, mode, request-type, template, and disposition vocabulary from [contract.json](contract.json). The JSON record describes this workflow's topology; this document and the linked standards remain its normative behavioral authority.
+
 ## 1. Invariants
 
 1. Every audit has a finite scope, mode, and time budget.
@@ -99,7 +101,11 @@ For each area:
 
 Automation may enumerate files, search callers, run read-only static checks, build matrices, compare manifests, validate links, and collect non-secret environment facts. Automated confidence is not admission evidence. Human authorization remains required for scope, fixes, data mutation, shared-package changes, risk acceptance, commits, and release.
 
+Reviewer, agent, scanner, or pass count is not coverage evidence. Coverage comes from the reconciled inventory, completed lenses and capability rows, supported end-to-end traces, declared seams, and main-audit revalidation.
+
 An audit session may write only its declared audit record, source inventory, and evidence appendices. It must not launch a writable background process or subagent to implement work.
+
+Persist evidence in an indexed appendix when it spans sessions, revalidates several historical items, includes environment or downstream-consumer observations, analyzes compatibility/schema/migration/removal consequences, or would obscure canonical lifecycle state. The appendix records its source and applicable environment snapshot, scope, review state, canonical record, and supported items. It is evidence only: finding status, dispositions, owner decisions, approved batches, area state, current handoff, and closure remain in the canonical lifecycle record.
 
 ## 6. Apply the Finding Admission Gate
 
@@ -124,6 +130,8 @@ Outcomes:
 - **Maintenance observation:** optionally record outside the tracker as non-blocking backlog.
 
 Severity reflects impact and realistic exposure together. Architecture, code quality, test coverage, UX, and feature observations become findings only when they cause a concrete supported-product failure or material release-safety/verification failure.
+
+An admitted, real, fixable finding remains open and is proposed for owner review by default. Low severity, inconvenience, or fix effort does not turn it into N/A and does not by itself justify deferral or acceptance. Deferred and accepted dispositions require an explicit owner decision with the reason, safeguards, and revisit or release consequence recorded.
 
 ## 7. Present owner review and stop
 
@@ -152,6 +160,8 @@ Before editing, the fix session must:
 5. Present any materially changed implementation scope for renewed owner approval.
 
 Then it may implement only the exact approved boundary, add supported regression proof, run the applicable gates, and perform required documentation/localization/CI handoffs that the approved fix necessarily triggers.
+
+Where practical, preserve red/green sensitivity with the same supported reproduction or precise invariant failing before the correction and passing afterward. Do not destructively revert an owner worktree to manufacture it. If the proof is added after the source change, establish sensitivity through safe focused mutation, retained pre-fix evidence, or a justified structural/manual check that would fail if the defect returned.
 
 The fix must sweep:
 
