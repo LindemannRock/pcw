@@ -36,6 +36,8 @@ An adopter-owned harness may use the same explicit policy selectors in a tool-me
 
 Private cross-package proofs belong under `validation/scenarios/` only when a meaningful system integration boundary needs validation. Scenarios import product packages one-way and never copy profile contracts or implementation. They are optional development infrastructure, not another profile registry, runtime dependency, or shipped product surface.
 
+The suite-store governance scenario consumes the generic store through explicit capability subpaths. Its fixed PCW selectors and assertions are labelled historical mechanics fixtures, not workflow contracts or current domain claims. The self-smoke requires an explicitly named ancestral historical baseline and exact clean current HEAD, fingerprints the target before and after, writes only an external task-owned temporary store, performs checkpoint-bound offline evaluation, and reports that no certification was issued. Its separate disposable fanout fixture proves that an unrelated shared-target transition carries a consumer assertion while a matching shared-target transition invalidates it without a consumer change; final verification runs after both disposable targets are removed. Task-local checkpoint retention is simulated and supplies no durable external anchor or malicious-store resistance.
+
 The same one-way rule applies to adapters. Validation scenarios may explicitly import a shipped adapter to prove a system boundary and may own scenario-local test doubles, but they cannot define a product adapter, export an adapter registry, or become a dependency of any product package. A concrete profile or adapter is implemented and tested under `packages/` exactly once.
 
 ### Pure kernel

@@ -10,3 +10,4 @@ Current scenarios:
 - [`scenarios/craft-plugin/evidence/`](scenarios/craft-plugin/evidence/) exercises the synthetic local-process Craft evidence vertical.
 - [`scenarios/audit-container/`](scenarios/audit-container/) exercises a generic disposable containerized audit-evidence vertical.
 - [`scenarios/external-runtime/`](scenarios/external-runtime/) exercises the generic runtime-v2 authority, fake-engine supervisor, signed observation, cleanup recovery, pure offline verifier, and a separately gated direct-Docker synthetic pilot. It remains one scenario package, not an adapter registry.
+- [`scenarios/suite-store-governance/`](scenarios/suite-store-governance/) exercises historical PCW self-governance mechanics and cross-target Base fanout without issuing domain claims. Its actual-repository smoke is explicit, read-only, clean-HEAD-only, and uses an external temporary store.

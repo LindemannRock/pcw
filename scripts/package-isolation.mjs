@@ -372,6 +372,29 @@ const PACKAGES = Object.freeze([
     name: '@proof-carrying-workflows/audit-container',
     bins: ['pcw-audit-container-determinism', 'pcw-audit-container-smoke'],
   },
+  {
+    directory: 'validation/scenarios/suite-store-governance',
+    name: '@proof-carrying-workflows/suite-store-governance-validation',
+    exports: [
+      'SuiteGovernanceScenarioError',
+      'asSuiteGovernanceScenarioError',
+      'computeSelfGovernanceScenarioPolicyDigest',
+      'getSelfGovernanceScenarioPolicy',
+      'historicalExpectations',
+      'validateSelfGovernanceScenarioPolicy',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/suite-store-governance-validation/offline',
+      exports: ['buildHistoricalExpectationSet', 'verifyHistoricalScenarioStore'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store-governance-validation/self-smoke',
+      exports: ['runPcwSelfGovernanceScenario'],
+    }, {
+      name: '@proof-carrying-workflows/suite-store-governance-validation/fanout',
+      exports: ['runDisposableBaseFanoutScenario'],
+    }],
+    bins: ['pcw-suite-store-self-smoke'],
+  },
 ]);
 
 const IMPORT_PATTERN = /(?:import|export)\s+(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|import\s*\(\s*['"]([^'"]+)['"]\s*\)/gu;

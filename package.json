@@ -27,7 +27,8 @@
     "specifications/release",
     "validation/scenarios/audit-container",
     "validation/scenarios/craft-plugin/evidence",
-    "validation/scenarios/external-runtime"
+    "validation/scenarios/external-runtime",
+    "validation/scenarios/suite-store-governance"
   ],
   "scripts": {
     "test": "npm run test:architecture && npm run test --workspaces --if-present",
