@@ -22,7 +22,7 @@ Verification has two explicit caller contexts. `external-selection` means only t
 
 Offline verification requires the retained anchor, the exact retained portable checkpoint and separately retained expected checkpoint digest, the exact externally supplied policy and separately retained expected policy digest, and the explicit policy context. It validates complete records, reconstructs the subject, authorizes the exact active role key, and verifies the domain-separated Ed25519 signature. It does not open the suite store, inspect a target, use Git, launch a process, or access a network. A later valid checkpoint fails against an older expected checkpoint digest. The verifier never guesses a store head.
 
-The default, `./contracts`, and `./verification` entries accept only portable records and public verification material. In-memory private-key signing exists only at `./signing`. No entry serializes a private key, and this package has no filesystem, process-launch, Git, target, or network capability.
+The default, `./contracts`, and `./verification` entries accept only portable records and public verification material. In-memory private-key signing exists only at `./signing`. The separate `./external-signing` capability gives an asynchronous caller-owned signer only a copied exact domain-separated preimage and frozen public metadata. It requires an externally supplied expected signer key ID and verifies the returned 64-byte Ed25519 signature against that active policy key before emitting the unchanged version-1 anchor. Callback causes, stacks, paths, preimages, and arbitrary diagnostics never enter public errors. No entry serializes a private key, and this package has no filesystem, process-launch, Git, target, or network capability.
 
 ## Non-claims
 

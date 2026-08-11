@@ -1,0 +1,31 @@
+{
+  "name": "@proof-carrying-workflows/git-repository-custody-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src",
+    "README.md",
+    "contract.md"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./contracts": "./src/contracts.mjs",
+    "./publication": "./src/publication.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/kernel": "0.1.0",
+    "@proof-carrying-workflows/suite-anchor-custody": "0.1.0"
+  },
+  "devDependencies": {
+    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
+    "@proof-carrying-workflows/suite-checkpoint-anchor": "0.1.0",
+    "@proof-carrying-workflows/suite-store": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -13,6 +13,10 @@ import {POLICY_CONTEXTS, ROLE} from './constants.mjs';
 import {asSuiteCheckpointAnchorError} from './errors.mjs';
 import {canonicalEqual, requireExactRecord, requireValue} from './structure.mjs';
 
+export function canonicalSuiteCheckpointAnchorRecord(value) {
+  return canonicalSuiteCheckpointAnchor(value).anchor;
+}
+
 export function verifySuiteCheckpointAnchor(anchorValue, options) {
   try {
     requireExactRecord(options, [

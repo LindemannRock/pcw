@@ -26,6 +26,7 @@ import {
   verifySuiteCheckpointAnchor,
 } from '../src/index.mjs';
 import {createSuiteCheckpointAnchor} from '../src/signing.mjs';
+import {createSuiteCheckpointAnchorWithSigner} from '../src/external-signing.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = resolve(HERE, '..');
@@ -105,6 +106,70 @@ function fixture() {
 function clone(value) {
   return structuredClone(value);
 }
+
+function externalRequest(value, signer = async (preimage) => sign(null, preimage, value.first.privateKey)) {
+  const {privateKey: ignored, ...request} = value.request;
+  return {
+    ...request,
+    expectedSignerKeyId: keyIdFromPublicKey(value.first.publicKey),
+    signer,
+  };
+}
+
+test('external signer receives only a copied preimage and frozen public metadata while preserving v1 wire format', async () => {
+  const value = fixture();
+  let receivedMetadata;
+  const request = externalRequest(value, async (preimage, metadata) => {
+    receivedMetadata = metadata;
+    const signature = sign(null, Buffer.from(preimage), value.first.privateKey);
+    preimage.fill(0);
+    assert.equal(Object.isFrozen(metadata), true);
+    assert.equal(Object.isFrozen(metadata.trustPolicy), true);
+    assert.equal('checkpoint' in metadata, false);
+    assert.equal('privateKey' in metadata, false);
+    return signature;
+  });
+  const anchor = await createSuiteCheckpointAnchorWithSigner(request);
+  assert.deepEqual(anchor, value.anchor);
+  assert.equal(receivedMetadata.keyId, keyIdFromPublicKey(value.first.publicKey));
+  assert.doesNotThrow(() => verifySuiteCheckpointAnchor(anchor, value.options));
+});
+
+test('external signer rejects malformed, substituted, and unauthorized signatures', async () => {
+  const value = fixture();
+  await assert.rejects(
+    createSuiteCheckpointAnchorWithSigner(externalRequest(value, async () => new Uint8Array(63))),
+    {code: 'suite-checkpoint-anchor.signature-invalid'},
+  );
+  await assert.rejects(
+    createSuiteCheckpointAnchorWithSigner(externalRequest(value, async (preimage) => sign(null, preimage, value.second.privateKey))),
+    {code: 'suite-checkpoint-anchor.signature-invalid'},
+  );
+  const request = externalRequest(value);
+  request.expectedSignerKeyId = keyIdFromPublicKey(value.second.publicKey);
+  await assert.rejects(createSuiteCheckpointAnchorWithSigner(request), {
+    code: 'suite-checkpoint-anchor.key-unauthorized',
+  });
+});
+
+test('external signer failures are stable and do not leak callback diagnostics or preimages', async () => {
+  const value = fixture();
+  const secret = '/private/custody/key material and preimage';
+  await assert.rejects(
+    createSuiteCheckpointAnchorWithSigner(externalRequest(value, async () => {
+      const error = new Error(secret);
+      error.cause = {secret};
+      throw error;
+    })),
+    (error) => {
+      assert.equal(error.code, 'suite-checkpoint-anchor.signer-failed');
+      assert.equal(JSON.stringify(error).includes(secret), false);
+      assert.equal(String(error.stack).includes(secret), false);
+      assert.deepEqual(Object.keys(error).sort(), ['code', 'name'].sort());
+      return true;
+    },
+  );
+});
 
 function manuallySign(subject, trustPolicy, privateKey, publicKey) {
   const trustPolicyDigest = computeSuiteCheckpointTrustPolicyDigest(trustPolicy);

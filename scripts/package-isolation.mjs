@@ -246,6 +246,7 @@ const PACKAGES = Object.freeze([
       'SUITE_CHECKPOINT_TRUST_POLICY_FORMAT',
       'SuiteCheckpointAnchorError',
       'buildSuiteCheckpointAnchorSubject',
+      'canonicalSuiteCheckpointAnchorRecord',
       'canonicalSuiteCheckpointAnchorSubject',
       'canonicalSuiteCheckpointTrustPolicy',
       'computeSuiteCheckpointTrustPolicyDigest',
@@ -262,10 +263,70 @@ const PACKAGES = Object.freeze([
       ],
     }, {
       name: '@proof-carrying-workflows/suite-checkpoint-anchor/verification',
-      exports: ['verifySuiteCheckpointAnchor'],
+      exports: ['canonicalSuiteCheckpointAnchorRecord', 'verifySuiteCheckpointAnchor'],
     }, {
       name: '@proof-carrying-workflows/suite-checkpoint-anchor/signing',
       exports: ['createSuiteCheckpointAnchor'],
+    }, {
+      name: '@proof-carrying-workflows/suite-checkpoint-anchor/external-signing',
+      exports: ['createSuiteCheckpointAnchorWithSigner'],
+    }],
+  },
+  {
+    directory: 'packages/runtime/suite-anchor-custody',
+    name: '@proof-carrying-workflows/suite-anchor-custody',
+    exports: [
+      'SUITE_ANCHOR_PUBLICATION_FORMAT',
+      'SuiteAnchorCustodyError',
+      'canonicalSuiteAnchorProviderReceipt',
+      'canonicalSuiteAnchorPublication',
+      'computeSuiteAnchorPublicationDigest',
+      'computeSuiteCheckpointAnchorDigest',
+      'verifyHistoricalSuiteAnchorPublicationChain',
+      'verifySuiteAnchorPublication',
+      'verifySuiteAnchorPublicationChain',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/suite-anchor-custody/contracts',
+      exports: [
+        'SUITE_ANCHOR_PUBLICATION_FORMAT',
+        'buildSuiteAnchorPublication',
+        'canonicalSuiteAnchorProviderReceipt',
+        'canonicalSuiteAnchorPublication',
+        'computeSuiteAnchorPublicationDigest',
+        'computeSuiteCheckpointAnchorDigest',
+      ],
+    }, {
+      name: '@proof-carrying-workflows/suite-anchor-custody/verification',
+      exports: [
+        'verifyHistoricalSuiteAnchorPublicationChain',
+        'verifySuiteAnchorPublication',
+        'verifySuiteAnchorPublicationChain',
+      ],
+    }, {
+      name: '@proof-carrying-workflows/suite-anchor-custody/publication',
+      exports: ['createSuiteAnchorPublication', 'publishSuiteAnchorPublication'],
+    }],
+  },
+  {
+    directory: 'packages/runtime/custody-adapters/git-repository',
+    name: '@proof-carrying-workflows/git-repository-custody-adapter',
+    exports: [
+      'GIT_REPOSITORY_CUSTODY_PROVIDER_KIND',
+      'GIT_REPOSITORY_CUSTODY_PROVIDER_SCOPE',
+      'GitRepositoryCustodyError',
+      'canonicalGitRepositoryPublicationReceipt',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/git-repository-custody-adapter/contracts',
+      exports: [
+        'GIT_REPOSITORY_CUSTODY_PROVIDER_KIND',
+        'GIT_REPOSITORY_CUSTODY_PROVIDER_SCOPE',
+        'canonicalGitRepositoryPublicationReceipt',
+      ],
+    }, {
+      name: '@proof-carrying-workflows/git-repository-custody-adapter/publication',
+      exports: ['publishSuiteAnchorToGit'],
     }],
   },
   {
@@ -428,6 +489,21 @@ const PACKAGES = Object.freeze([
       exports: ['runDisposableBaseFanoutScenario'],
     }],
     bins: ['pcw-suite-store-self-smoke'],
+  },
+  {
+    directory: 'validation/scenarios/suite-anchor-custody',
+    name: '@proof-carrying-workflows/suite-anchor-custody-validation',
+    exports: [
+      'LOCAL_CUSTODY_PREFLIGHT_LIMITATIONS',
+      'SuiteAnchorCustodyScenarioError',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/suite-anchor-custody-validation/offline',
+      exports: ['verifyLocalCustodyPreflightOffline'],
+    }, {
+      name: '@proof-carrying-workflows/suite-anchor-custody-validation/preflight',
+      exports: ['runLocalSuiteAnchorCustodyPreflight'],
+    }],
   },
 ]);
 

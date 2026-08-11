@@ -18,6 +18,8 @@
     "packages/runtime/orchestrator",
     "packages/runtime/suite-store",
     "packages/runtime/suite-checkpoint-anchor",
+    "packages/runtime/suite-anchor-custody",
+    "packages/runtime/custody-adapters/git-repository",
     "packages/profiles/craft-plugin/profile",
     "packages/profiles/craft-plugin/evidence",
     "packages/profiles/craft-plugin/suite-store",
@@ -29,7 +31,8 @@
     "validation/scenarios/audit-container",
     "validation/scenarios/craft-plugin/evidence",
     "validation/scenarios/external-runtime",
-    "validation/scenarios/suite-store-governance"
+    "validation/scenarios/suite-store-governance",
+    "validation/scenarios/suite-anchor-custody"
   ],
   "scripts": {
     "test": "npm run test:architecture && npm run test --workspaces --if-present",

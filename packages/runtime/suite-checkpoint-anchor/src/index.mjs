@@ -9,4 +9,7 @@ export {
   validateAnchoredSuiteCheckpointTrustPolicy,
 } from './contracts.mjs';
 export {SuiteCheckpointAnchorError} from './errors.mjs';
-export {verifySuiteCheckpointAnchor} from './verification.mjs';
+export {
+  canonicalSuiteCheckpointAnchorRecord,
+  verifySuiteCheckpointAnchor,
+} from './verification.mjs';

@@ -12,7 +12,8 @@
     ".": "./src/index.mjs",
     "./contracts": "./src/contracts.mjs",
     "./verification": "./src/verification.mjs",
-    "./signing": "./src/signing.mjs"
+    "./signing": "./src/signing.mjs",
+    "./external-signing": "./src/external-signing.mjs"
   },
   "dependencies": {
     "@proof-carrying-workflows/authenticated-provenance": "0.1.0",

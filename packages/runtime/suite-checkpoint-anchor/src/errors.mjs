@@ -8,6 +8,7 @@ const MESSAGES = Object.freeze({
   'suite-checkpoint-anchor.policy-anchor-mismatch': 'The trust policy does not match the external policy anchor.',
   'suite-checkpoint-anchor.policy-invalid': 'The suite checkpoint trust policy is invalid.',
   'suite-checkpoint-anchor.signature-invalid': 'The suite checkpoint anchor signature is invalid.',
+  'suite-checkpoint-anchor.signer-failed': 'The external suite checkpoint signer failed.',
   'suite-checkpoint-anchor.subject-invalid': 'The suite checkpoint anchor subject is invalid.',
   'suite-checkpoint-anchor.subject-mismatch': 'The anchor does not describe the supplied suite checkpoint.',
 });

@@ -101,7 +101,7 @@ test('the suite store keeps pure and capability-bearing entries explicit', async
 
 test('the generic suite checkpoint anchor owns its contract and isolates signing capability', async () => {
   const manifest = await readJson('packages/runtime/suite-checkpoint-anchor/package.json');
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './signing', './verification']);
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './external-signing', './signing', './verification']);
   assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
     '@proof-carrying-workflows/authenticated-provenance',
     '@proof-carrying-workflows/kernel',
@@ -111,6 +111,7 @@ test('the generic suite checkpoint anchor owns its contract and isolates signing
     const source = await readFile(new URL(`packages/runtime/suite-checkpoint-anchor/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
     assert.equal(source.includes('./signing.mjs'), false, `${path} loads private-key signing`);
+    assert.equal(source.includes('./external-signing.mjs'), false, `${path} loads external signing`);
     assert.equal(source.includes('privateKey'), false, `${path} accepts a private key`);
   }
   async function sourceFiles(directory) {
@@ -134,6 +135,39 @@ test('the generic suite checkpoint anchor owns its contract and isolates signing
       const source = await readFile(new URL(path, root), 'utf8');
       for (const owner of owners) assert.equal(source.includes(owner), false, `${path} redefines ${owner}`);
     }
+  }
+});
+
+test('suite-anchor custody stays provider-neutral and concrete custody adapters depend one way', async () => {
+  const workspaces = await workspaceManifests();
+  const custody = await readJson('packages/runtime/suite-anchor-custody/package.json');
+  const adapter = await readJson('packages/runtime/custody-adapters/git-repository/package.json');
+  assert.deepEqual(Object.keys(custody.exports).sort(), ['.', './contracts', './publication', './verification']);
+  assert.deepEqual(Object.keys(adapter.exports).sort(), ['.', './contracts', './publication']);
+  assert.ok(dependencyNames(adapter).includes('@proof-carrying-workflows/suite-anchor-custody'));
+  assert.equal(dependencyNames(custody).includes(adapter.name), false);
+
+  const adapterNames = new Set(workspaces
+    .filter(({directory}) => directory.startsWith('packages/runtime/custody-adapters/'))
+    .map(({manifest}) => manifest.name));
+  for (const {directory, manifest} of workspaces) {
+    if (!directory.startsWith('packages/core/') && !directory.startsWith('packages/runtime/')) continue;
+    if (directory.startsWith('packages/runtime/custody-adapters/')) continue;
+    for (const dependency of dependencyNames(manifest)) {
+      assert.equal(adapterNames.has(dependency), false, `${manifest.name} depends outward on ${dependency}`);
+    }
+  }
+
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs']) {
+    const source = await readFile(new URL(`packages/runtime/suite-anchor-custody/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads provider capability`);
+    assert.equal(source.includes('/custody-adapters/'), false, `${path} loads a concrete provider`);
+    assert.equal(source.includes('./publication.mjs'), false, `${path} loads publication orchestration`);
+  }
+  for (const path of ['src/index.mjs', 'src/contracts.mjs']) {
+    const source = await readFile(new URL(`packages/runtime/custody-adapters/git-repository/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads Git capability`);
+    assert.equal(source.includes('./publication.mjs'), false, `${path} loads Git publication`);
   }
 });
 
