@@ -17,6 +17,7 @@
     "packages/runtime/external-adapters/docker-engine",
     "packages/runtime/orchestrator",
     "packages/runtime/suite-store",
+    "packages/runtime/suite-checkpoint-anchor",
     "packages/profiles/craft-plugin/profile",
     "packages/profiles/craft-plugin/evidence",
     "packages/profiles/craft-plugin/suite-store",

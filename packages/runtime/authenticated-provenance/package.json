@@ -8,6 +8,7 @@
   ],
   "exports": {
     ".": "./src/index.mjs",
+    "./keys": "./src/public-keys.mjs",
     "./runtime-v2": "./src/runtime-v2.mjs"
   },
   "bin": {

@@ -93,6 +93,9 @@ const PACKAGES = Object.freeze([
       'verifyLinkedProofWithEvidenceAttestation',
     ],
     subpaths: [{
+      name: '@proof-carrying-workflows/authenticated-provenance/keys',
+      exports: ['keyIdFromPublicKey', 'publicKeyFromRecord', 'publicKeyRecordFromKey'],
+    }, {
       name: '@proof-carrying-workflows/authenticated-provenance/runtime-v2',
       exports: [
         'EXTERNAL_RUNTIME_POLICY_FORMAT',
@@ -232,6 +235,37 @@ const PACKAGES = Object.freeze([
     }, {
       name: '@proof-carrying-workflows/suite-store/import-v1',
       exports: ['importOrchestratorV1Run'],
+    }],
+  },
+  {
+    directory: 'packages/runtime/suite-checkpoint-anchor',
+    name: '@proof-carrying-workflows/suite-checkpoint-anchor',
+    exports: [
+      'SUITE_CHECKPOINT_ANCHOR_ROLE',
+      'SUITE_CHECKPOINT_ANCHOR_SUBJECT_FORMAT',
+      'SUITE_CHECKPOINT_TRUST_POLICY_FORMAT',
+      'SuiteCheckpointAnchorError',
+      'buildSuiteCheckpointAnchorSubject',
+      'canonicalSuiteCheckpointAnchorSubject',
+      'canonicalSuiteCheckpointTrustPolicy',
+      'computeSuiteCheckpointTrustPolicyDigest',
+      'validateAnchoredSuiteCheckpointTrustPolicy',
+      'verifySuiteCheckpointAnchor',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/suite-checkpoint-anchor/contracts',
+      exports: [
+        'buildSuiteCheckpointAnchorSubject',
+        'canonicalSuiteCheckpointAnchorSubject',
+        'canonicalSuiteCheckpointTrustPolicy',
+        'computeSuiteCheckpointTrustPolicyDigest',
+      ],
+    }, {
+      name: '@proof-carrying-workflows/suite-checkpoint-anchor/verification',
+      exports: ['verifySuiteCheckpointAnchor'],
+    }, {
+      name: '@proof-carrying-workflows/suite-checkpoint-anchor/signing',
+      exports: ['createSuiteCheckpointAnchor'],
     }],
   },
   {

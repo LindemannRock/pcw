@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readdir, readFile} from 'node:fs/promises';
 import test from 'node:test';
 
 const root = new URL('../', import.meta.url);
@@ -96,6 +96,44 @@ test('the suite store keeps pure and capability-bearing entries explicit', async
     const source = await readFile(new URL(`packages/runtime/suite-store/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
     assert.equal(source.includes('@proof-carrying-workflows/git-adapter'), false, `${path} loads Git observation`);
+  }
+});
+
+test('the generic suite checkpoint anchor owns its contract and isolates signing capability', async () => {
+  const manifest = await readJson('packages/runtime/suite-checkpoint-anchor/package.json');
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './signing', './verification']);
+  assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
+    '@proof-carrying-workflows/authenticated-provenance',
+    '@proof-carrying-workflows/kernel',
+    '@proof-carrying-workflows/suite-store',
+  ]);
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs']) {
+    const source = await readFile(new URL(`packages/runtime/suite-checkpoint-anchor/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
+    assert.equal(source.includes('./signing.mjs'), false, `${path} loads private-key signing`);
+    assert.equal(source.includes('privateKey'), false, `${path} accepts a private key`);
+  }
+  async function sourceFiles(directory) {
+    const entries = await readdir(new URL(`${directory}/`, root), {withFileTypes: true});
+    const files = [];
+    for (const entry of entries) {
+      const path = `${directory}/${entry.name}`;
+      if (entry.isDirectory()) files.push(...await sourceFiles(path));
+      else if (entry.isFile() && entry.name.endsWith('.mjs')) files.push(path);
+    }
+    return files;
+  }
+  const owners = [
+    'export const SUITE_CHECKPOINT_ANCHOR_ROLE',
+    'export function canonicalSuiteCheckpointTrustPolicy',
+    'export function createSuiteCheckpointAnchor',
+    'export function verifySuiteCheckpointAnchor',
+  ];
+  for (const directory of ['packages/profiles', 'validation']) {
+    for (const path of await sourceFiles(directory)) {
+      const source = await readFile(new URL(path, root), 'utf8');
+      for (const owner of owners) assert.equal(source.includes(owner), false, `${path} redefines ${owner}`);
+    }
   }
 });
 

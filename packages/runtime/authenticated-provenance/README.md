@@ -4,6 +4,8 @@ This private Node.js 22+ prototype adds one Ed25519 evidence-runner attestation 
 
 The default export remains the unchanged version-1 evidence-runner contract. The additive `./runtime-v2` entry point defines a separate `external-runtime-runner` role, policy format, subject, attestation, and verifier for the generic [external-runtime package](../external-runtime/). Version-1 policies and `evidence-runner` keys cannot authorize that role, and the version-2 API does not reinterpret version-1 evidence fields.
 
+The additive `./keys` entry exposes only canonical Ed25519 public-key parsing, record, and derived-ID primitives for outer contracts with their own distinct roles. It does not accept private keys or grant evidence/runtime authority.
+
 The exact positive claim is deliberately narrow:
 
 > A holder of the private key corresponding to a key explicitly authorized as an `evidence-runner` by the externally anchored policy signed the exact internally valid evidence artifact, composite linked-authority digest, declared plan commitment, repository endpoints, and evidence-record set presented to verification.
