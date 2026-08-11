@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile, readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -79,22 +79,6 @@ function claimById(result, id) {
 
 function evidenceById(result, id) {
   return result.evidence.find((record) => record.id === id);
-}
-
-async function markdownFiles(directory) {
-  const files = [];
-  for (const entry of await readdir(directory, {withFileTypes: true})) {
-    const target = join(directory, entry.name);
-    if (entry.isDirectory()) files.push(...await markdownFiles(target));
-    else if (entry.isFile() && entry.name.endsWith('.md')) files.push(target);
-  }
-  return files;
-}
-
-async function packageMarkdown() {
-  return (await Promise.all(
-    (await markdownFiles(PACKAGE_ROOT)).map((file) => readFile(file, 'utf8')),
-  )).join('\n');
 }
 
 test('authorized release-metadata-only correction is eligible for independent revalidation', () => {
@@ -332,38 +316,40 @@ test('release types and channels are adopter-configurable without fixed provider
     channels: ['ember-ring', 'harbor-public'],
     provider: 'adopter-declared',
   };
-  const text = await packageMarkdown();
+  const {extensionModel} = JSON.parse(await readFile(join(PACKAGE_ROOT, 'contract.json'), 'utf8'));
 
   assert.deepEqual(profile.channels, ['ember-ring', 'harbor-public']);
-  assert.match(text, /Channels and destinations are arbitrary adopter data/u);
-  assert.match(text, /Add adopter-defined types without weakening/u);
+  assert.deepEqual(extensionModel, {
+    releaseTypesAdopterDefined: true,
+    channelsAdopterDefined: true,
+    destinationsAdopterDefined: true,
+    fixedProvider: false,
+    fixedCatalog: false,
+    extensionsMustPreserveInvariants: true,
+  });
 });
 
 test('candidate and artifact currentness require immutable snapshot-bound derivation', async () => {
-  const workflow = await readFile(join(PACKAGE_ROOT, 'workflow.md'), 'utf8');
-  const artifactStandard = await readFile(
-    join(PACKAGE_ROOT, 'standards/candidate-and-artifacts.md'),
-    'utf8',
+  const {candidateIdentity, artifactDerivation} = JSON.parse(
+    await readFile(join(PACKAGE_ROOT, 'contract.json'), 'utf8'),
   );
 
-  assert.match(workflow, /Artifact currentness requires proof/u);
-  assert.match(workflow, /those inputs did not mutate/u);
-  assert.match(artifactStandard, /This is not circular/u);
-  assert.match(artifactStandard, /final release candidate identity/u);
-  assert.match(artifactStandard, /Branch names, dates, semantic versions, mutable tags/u);
-  assert.match(artifactStandard, /Repository transition acceptance does not prove artifact derivation/u);
+  assert.equal(candidateIdentity.mutableNamesSufficient, false);
+  assert.equal(artifactDerivation.bindsToCandidateSourceIdentity, true);
+  assert.equal(artifactDerivation.derivedArtifactsIncludedInSourceIdentity, false);
+  assert.equal(artifactDerivation.requiresCompleteInventoryAndByteDigests, true);
+  assert.equal(artifactDerivation.requiresPostBuildSourceRecapture, true);
+  assert.equal(artifactDerivation.candidateMutationMakesArtifactsStale, true);
+  assert.equal(artifactDerivation.repositoryTransitionAcceptanceProvesDerivation, false);
 });
 
 test('portable contract requires two transitions and tool-neutral validation', async () => {
-  const workflow = await readFile(join(PACKAGE_ROOT, 'workflow.md'), 'utf8');
-  const readiness = await readFile(
-    join(PACKAGE_ROOT, 'standards/readiness-and-invalidation.md'),
-    'utf8',
-  );
+  const {transitionModel} = JSON.parse(await readFile(join(PACKAGE_ROOT, 'contract.json'), 'utf8'));
 
-  assert.match(workflow, /`S0` to `S1`/u);
-  assert.match(workflow, /`S1` to `S2`/u);
-  assert.match(workflow, /coherent empty `S1` to `S1`/u);
-  assert.match(workflow, /qualified human or automated system/u);
-  assert.match(readiness, /Kernel `accept` means only/u);
+  assert.deepEqual(transitionModel, {
+    changeTriggeredTransitions: ['owning:S0->S1', 'release-correction:S1->S2'],
+    emptyCorrectionTransition: 'S1->S1',
+    independentValidatorTypes: ['qualified-human', 'qualified-automated-system'],
+    kernelAcceptanceMeaning: 'eligible-for-independent-release-revalidation',
+  });
 });

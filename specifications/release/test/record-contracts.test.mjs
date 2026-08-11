@@ -26,8 +26,9 @@ test('structured release contract binds modes, roles, operations, and real recor
   const contract = JSON.parse(await text('contract.json'));
   assert.deepEqual(Object.keys(contract), [
     'format', 'version', 'modes', 'roles', 'operations', 'records',
-    'candidateIdentity', 'artifactDerivation', 'lifecycleStatus',
-    'publicationBoundary', 'accountabilityBoundary',
+    'candidateIdentity', 'artifactDerivation', 'extensionModel',
+    'transitionModel', 'evidenceExecution', 'lifecycleStatus',
+    'publicationBoundary', 'accountabilityBoundary', 'productBoundary',
   ]);
   assert.equal(contract.format, 'proof-carrying-workflows.release-contract');
   assert.equal(contract.version, '1');
@@ -140,12 +141,40 @@ test('structured lifecycle contract makes readiness immutable and publication on
 });
 
 test('safe evidence contract distinguishes failed checks from broken runners', async () => {
-  const evidence = await text('standards/evidence-and-safety.md');
+  const {evidenceExecution} = JSON.parse(await text('contract.json'));
 
-  assert.match(evidence, /externally supplied, finite, immutable, and hash-pinned/u);
-  assert.match(evidence, /No implicit shell is permitted/u);
-  assert.match(evidence, /closed stdin, timeout, combined-output limit/u);
-  assert.match(evidence, /creates a failed evidence record/u);
-  assert.match(evidence, /is broken and creates no check evidence record/u);
-  assert.match(evidence, /success, ordinary failure, infrastructure failure, timeout, and interruption/u);
+  assert.deepEqual(evidenceExecution.planRequirements, [
+    'externally-supplied',
+    'finite',
+    'immutable',
+    'hash-pinned-where-supported',
+    'exact-executable-identity',
+    'exact-argv',
+    'exact-environment',
+    'bounded-working-boundary',
+    'closed-stdin',
+    'timeout',
+    'combined-output-limit',
+    'expected-classification',
+    'candidate-result-snapshot',
+    'cleanup-ownership',
+  ]);
+  assert.equal(evidenceExecution.implicitShellAllowed, false);
+  assert.deepEqual(evidenceExecution.outcomes, {
+    'ordinary-nonzero-exit': 'failed-check-record',
+    'launch-failure': 'broken-runner-no-check-record',
+    'wrong-executable': 'broken-runner-no-check-record',
+    'timeout-without-declared-result': 'broken-runner-no-check-record',
+    'output-limit-exceeded': 'broken-runner-no-check-record',
+    interruption: 'broken-runner-no-check-record',
+    'candidate-mutation': 'broken-runner-no-check-record',
+    'cleanup-not-guaranteed': 'broken-runner-no-check-record',
+  });
+  assert.deepEqual(evidenceExecution.cleanupRequiredOutcomes, [
+    'success',
+    'ordinary-failure',
+    'infrastructure-failure',
+    'timeout',
+    'interruption',
+  ]);
 });

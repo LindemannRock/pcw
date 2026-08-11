@@ -64,9 +64,61 @@
   },
   "artifactDerivation": {
     "bindsToCandidateSourceIdentity": true,
+    "derivedArtifactsIncludedInSourceIdentity": false,
     "requiresCompleteInventoryAndByteDigests": true,
     "requiresPostBuildSourceRecapture": true,
-    "candidateMutationMakesArtifactsStale": true
+    "candidateMutationMakesArtifactsStale": true,
+    "repositoryTransitionAcceptanceProvesDerivation": false
+  },
+  "extensionModel": {
+    "releaseTypesAdopterDefined": true,
+    "channelsAdopterDefined": true,
+    "destinationsAdopterDefined": true,
+    "fixedProvider": false,
+    "fixedCatalog": false,
+    "extensionsMustPreserveInvariants": true
+  },
+  "transitionModel": {
+    "changeTriggeredTransitions": ["owning:S0->S1", "release-correction:S1->S2"],
+    "emptyCorrectionTransition": "S1->S1",
+    "independentValidatorTypes": ["qualified-human", "qualified-automated-system"],
+    "kernelAcceptanceMeaning": "eligible-for-independent-release-revalidation"
+  },
+  "evidenceExecution": {
+    "planRequirements": [
+      "externally-supplied",
+      "finite",
+      "immutable",
+      "hash-pinned-where-supported",
+      "exact-executable-identity",
+      "exact-argv",
+      "exact-environment",
+      "bounded-working-boundary",
+      "closed-stdin",
+      "timeout",
+      "combined-output-limit",
+      "expected-classification",
+      "candidate-result-snapshot",
+      "cleanup-ownership"
+    ],
+    "implicitShellAllowed": false,
+    "outcomes": {
+      "ordinary-nonzero-exit": "failed-check-record",
+      "launch-failure": "broken-runner-no-check-record",
+      "wrong-executable": "broken-runner-no-check-record",
+      "timeout-without-declared-result": "broken-runner-no-check-record",
+      "output-limit-exceeded": "broken-runner-no-check-record",
+      "interruption": "broken-runner-no-check-record",
+      "candidate-mutation": "broken-runner-no-check-record",
+      "cleanup-not-guaranteed": "broken-runner-no-check-record"
+    },
+    "cleanupRequiredOutcomes": [
+      "success",
+      "ordinary-failure",
+      "infrastructure-failure",
+      "timeout",
+      "interruption"
+    ]
   },
   "lifecycleStatus": {
     "readinessField": "release-ready",
@@ -88,5 +140,33 @@
     "rolesAuthenticated": false,
     "containsTools": false,
     "refusesCertificationOutsideAuthority": true
+  },
+  "productBoundary": {
+    "provides": [
+      "specification",
+      "record-set",
+      "prompts",
+      "example",
+      "executable-mapping-tests"
+    ],
+    "doesNotProvide": [
+      "hostile-code-sandbox",
+      "build-system",
+      "package-manager",
+      "test-harness",
+      "vulnerability-scanner",
+      "signer",
+      "attestor",
+      "publisher",
+      "deployment-system",
+      "catalog-client",
+      "semantic-or-product-oracle"
+    ],
+    "licenseDeclared": false,
+    "standaloneDistributionDeclared": false,
+    "publicationReadinessDeclared": false,
+    "productAvailabilityDeclared": false,
+    "version1EvidenceAndEvaluationIntegrity": "unkeyed",
+    "version1EvidenceAndEvaluationArtifactsCryptographicallyLinked": false
   }
 }

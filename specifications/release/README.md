@@ -18,7 +18,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 
 | Path | Purpose |
 |---|---|
-| [contract.json](contract.json) | Structured modes, roles, operations, records, candidate/artifact requirements, lifecycle vocabulary, and publication boundary |
+| [contract.json](contract.json) | Structured modes, roles, operations, records, candidate/artifact requirements, extension and transition models, evidence execution, lifecycle vocabulary, publication, accountability, and product boundaries |
 | [workflow.md](workflow.md) | Complete lifecycle, modes, candidate gates, two-transition maintenance, and readiness |
 | [adopting-the-workflow.md](adopting-the-workflow.md) | Maps portable concepts to an adopter's repositories, versions, channels, environments, and evidence |
 | [terminology.md](terminology.md) | Stable candidate, authority, artifact, compatibility, and lifecycle terms |

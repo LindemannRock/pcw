@@ -76,9 +76,36 @@ test('all portable package text excludes private paths and fixed vendor, framewo
 });
 
 test('portable contract states limitations and does not claim standalone readiness', async () => {
-  const readme = await readFile(join(PACKAGE_ROOT, 'README.md'), 'utf8');
-  assert.match(readme, /not a build system, package manager, test harness, vulnerability scanner/u);
-  assert.match(readme, /signer, attestor, publisher, deployment system, catalog client/u);
-  assert.match(readme, /No license, standalone distribution, publication readiness, or product availability claim/u);
-  assert.match(readme, /unkeyed integrity and are not cryptographically linked/u);
+  const {productBoundary} = JSON.parse(
+    await readFile(join(PACKAGE_ROOT, 'contract.json'), 'utf8'),
+  );
+  assert.deepEqual(productBoundary.provides, [
+    'specification',
+    'record-set',
+    'prompts',
+    'example',
+    'executable-mapping-tests',
+  ]);
+  assert.deepEqual(productBoundary.doesNotProvide, [
+    'hostile-code-sandbox',
+    'build-system',
+    'package-manager',
+    'test-harness',
+    'vulnerability-scanner',
+    'signer',
+    'attestor',
+    'publisher',
+    'deployment-system',
+    'catalog-client',
+    'semantic-or-product-oracle',
+  ]);
+  assert.equal(productBoundary.licenseDeclared, false);
+  assert.equal(productBoundary.standaloneDistributionDeclared, false);
+  assert.equal(productBoundary.publicationReadinessDeclared, false);
+  assert.equal(productBoundary.productAvailabilityDeclared, false);
+  assert.equal(productBoundary.version1EvidenceAndEvaluationIntegrity, 'unkeyed');
+  assert.equal(
+    productBoundary.version1EvidenceAndEvaluationArtifactsCryptographicallyLinked,
+    false,
+  );
 });
