@@ -15,6 +15,7 @@ import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evalua
 
 import {asScenarioError, SuiteAnchorCustodyScenarioError} from './errors.mjs';
 import {verifyLocalCustodyPreflightOffline} from './offline.mjs';
+import {publishWithOneExactRecovery} from './recovery.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -116,7 +117,7 @@ export async function runLocalSuiteAnchorCustodyPreflight(request) {
       expectedSequence: 1,
       expectedPreviousPublicationDigest: null,
       policyContext: 'external-selection',
-      publisher: ({publication, publicationDigest, expectedProviderHead}) => publishSuiteAnchorToGit({
+      publisher: ({publication, publicationDigest, expectedProviderHead}) => publishWithOneExactRecovery({
         version: '1',
         gitExecutable,
         repositoryPath,
@@ -130,7 +131,7 @@ export async function runLocalSuiteAnchorCustodyPreflight(request) {
         expectedSequence: 1,
         expectedPreviousPublicationDigest: null,
         policyContext: 'external-selection',
-      }),
+      }, publishSuiteAnchorToGit),
     });
     if (firstPublished.providerReceipt.outcome !== 'published') {
       throw new SuiteAnchorCustodyScenarioError('scenario.publication-incomplete');
@@ -161,7 +162,7 @@ export async function runLocalSuiteAnchorCustodyPreflight(request) {
       expectedSequence: 2,
       expectedPreviousPublicationDigest: firstDigest,
       policyContext: 'external-selection',
-      publisher: ({publication, publicationDigest, expectedProviderHead}) => publishSuiteAnchorToGit({
+      publisher: ({publication, publicationDigest, expectedProviderHead}) => publishWithOneExactRecovery({
         version: '1',
         gitExecutable,
         repositoryPath,
@@ -175,7 +176,7 @@ export async function runLocalSuiteAnchorCustodyPreflight(request) {
         expectedSequence: 2,
         expectedPreviousPublicationDigest: firstDigest,
         policyContext: 'external-selection',
-      }),
+      }, publishSuiteAnchorToGit),
     });
     if (secondPublished.providerReceipt.outcome !== 'published') {
       throw new SuiteAnchorCustodyScenarioError('scenario.publication-incomplete');

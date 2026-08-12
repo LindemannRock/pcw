@@ -9,6 +9,7 @@ import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workfl
 import {computeSuiteCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
 
 import {runLocalSuiteAnchorCustodyPreflight} from '../src/preflight.mjs';
+import {publishWithOneExactRecovery} from '../src/recovery.mjs';
 
 async function findGit() {
   for (const directory of (process.env.PATH ?? '').split(delimiter)) {
@@ -70,4 +71,25 @@ test('local preflight composes signing, custody, Git publication, deletion, and 
   } finally {
     await rm(root, {recursive: true, force: true});
   }
+});
+
+test('local preflight retries one ambiguous pending append exactly once', async () => {
+  const calls = [];
+  const request = Object.freeze({publication: 'exact'});
+  const result = await publishWithOneExactRecovery(request, async (received) => {
+    calls.push(received);
+    return calls.length === 1 ? {outcome: 'pending'} : {outcome: 'published'};
+  });
+  assert.deepEqual(result, {outcome: 'published'});
+  assert.deepEqual(calls, [request, request]);
+});
+
+test('local preflight does not broaden recovery beyond one exact retry', async () => {
+  let calls = 0;
+  const result = await publishWithOneExactRecovery({publication: 'exact'}, async () => {
+    calls += 1;
+    return {outcome: 'pending'};
+  });
+  assert.deepEqual(result, {outcome: 'pending'});
+  assert.equal(calls, 2);
 });
