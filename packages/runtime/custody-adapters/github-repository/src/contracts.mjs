@@ -7,6 +7,7 @@ import {
   OUTCOMES,
   PROTECTION_STATES,
   PROVIDER_KIND,
+  PUBLIC_PROVIDER_SCOPE,
   PROVIDER_SCOPE,
   RECOVERIES,
   REPOSITORY_ID_PATTERN,
@@ -71,6 +72,17 @@ export function canonicalGitHubRepositoryPublicationReceipt(value) {
   return canonicalize(value);
 }
 
+export function canonicalGitHubPublicRepositoryPublicationReceipt(value) {
+  const canonical = canonicalGitHubRepositoryPublicationReceipt({
+    ...value,
+    version: VERSION,
+    providerScope: PROVIDER_SCOPE,
+  });
+  requireValue(value.version === '2' && value.providerScope === PUBLIC_PROVIDER_SCOPE,
+    'github-custody.receipt-invalid');
+  return canonicalize({...canonical, version: '2', providerScope: PUBLIC_PROVIDER_SCOPE});
+}
+
 export function canonicalGitHubRepositoryProtectionObservation(value) {
   const code = 'github-custody.protection-observation-invalid';
   exactRecord(value, [
@@ -91,6 +103,18 @@ export function canonicalGitHubRepositoryProtectionObservation(value) {
   return canonicalize({...value, repositoryId: String(value.repositoryId)});
 }
 
+export function canonicalGitHubPublicRepositoryProtectionObservation(value) {
+  const canonical = canonicalGitHubRepositoryProtectionObservation({
+    ...value,
+    version: VERSION,
+    providerScope: PROVIDER_SCOPE,
+  });
+  requireValue(value.version === '2' && value.providerScope === PUBLIC_PROVIDER_SCOPE,
+    'github-custody.protection-observation-invalid');
+  return canonicalize({...canonical, version: '2', providerScope: PUBLIC_PROVIDER_SCOPE});
+}
+
 export const GITHUB_REPOSITORY_CUSTODY_PROVIDER_KIND = PROVIDER_KIND;
 export const GITHUB_REPOSITORY_CUSTODY_PROVIDER_SCOPE = PROVIDER_SCOPE;
+export const GITHUB_PUBLIC_REPOSITORY_CUSTODY_PROVIDER_SCOPE = PUBLIC_PROVIDER_SCOPE;
 export const GITHUB_REPOSITORY_CUSTODY_BRANCH = BRANCH;

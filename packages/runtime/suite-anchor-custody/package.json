@@ -12,7 +12,10 @@
     ".": "./src/index.mjs",
     "./contracts": "./src/contracts.mjs",
     "./verification": "./src/verification.mjs",
-    "./publication": "./src/publication.mjs"
+    "./publication": "./src/publication.mjs",
+    "./public-contracts-v2": "./src/public-contracts-v2.mjs",
+    "./public-publication-v2": "./src/public-publication-v2.mjs",
+    "./public-verification-v2": "./src/public-verification-v2.mjs"
   },
   "dependencies": {
     "@proof-carrying-workflows/kernel": "0.1.0",

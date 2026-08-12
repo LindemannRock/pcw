@@ -18,5 +18,23 @@
     {"lifecycle": "post-release", "template": "templates/post-release-audit.md", "requiredHeadings": ["Released baseline", "Current-cycle summary", "Current-cycle scope and time contract", "Tracker", "Finding details", "Area certificates and safety reports", "Final seams and cycle closure"]}
   ],
   "findingAdmissionOutcomes": ["pass", "fail", "unresolved", "maintenance-observation"],
-  "admittedFindingDispositions": ["todo", "approved-for-fix", "fix-reported", "done", "deferred", "accepted"]
+  "admittedFindingDispositions": ["todo", "approved-for-fix", "fix-reported", "done", "deferred", "accepted"],
+  "kernelMapping": {
+    "transition": "owner-approved-bounded-fix-result",
+    "acceptMeans": "eligible-for-main-audit-revalidation",
+    "authorityBaselineMustMatch": true,
+    "establishesFindingDone": false,
+    "establishesAreaClosure": false,
+    "establishesAuditClosure": false,
+    "establishesReleaseApproval": false,
+    "authenticatesOwnerOrActor": false
+  },
+  "outerWorkflowSemantics": [
+    "request-type",
+    "quick-standard-full-mode",
+    "finding-admission",
+    "severity",
+    "owner-decision",
+    "area-and-seam-closure"
+  ]
 }

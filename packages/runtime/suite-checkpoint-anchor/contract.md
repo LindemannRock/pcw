@@ -1,5 +1,19 @@
 # Suite Checkpoint Anchor Contract
 
+## Additive public commitment, version 2
+
+Version 1 below remains unchanged and retains the complete checkpoint. The separate version-2 public entries never accept a version-1 policy, subject, attestation, or signature as version 2.
+
+Version 2 deliberately uses a per-target Merkle commitment rather than a flat digest as its selective-disclosure structure. The required use case is proving one plugin's audit or release state to an outside party without revealing every other suite target. A flat digest would make verification require the whole checkpoint. Replacing this structure is a future version boundary, not an in-place reinterpretation.
+
+The version-2 signed subject contains only an opaque store commitment, the exact complete private checkpoint digest, a target-tree commitment, and the exact trust-policy reference. The store commitment hashes a domain-separated record containing the complete suite-store manifest digest; the raw `storeId` is not public. Full verification separately receives the store ID, complete private checkpoint, expected checkpoint digest, policy, and expected policy digest and reconstructs every commitment. The separately named public-signature verifier checks the public commitment and signature only and returns `checkpointPayloadMatched: "not-asserted"`.
+
+The target tree uses `pcw-rfc6962-sha256-v1`: the empty root is SHA-256 of empty bytes, a leaf is SHA-256 of byte `0x00` followed by canonical UTF-8 leaf JSON, and an interior node is SHA-256 of byte `0x01` followed by its two raw 32-byte child hashes. A non-power-of-two tree splits at the largest power of two smaller than its size, exactly as RFC 6962 history trees do. A single leaf is its leaf hash. Leaves are sorted by target ID, and one leaf groups that target's optional target head plus every sorted claim and run head. The union of target IDs across those three checkpoint collections must be unique and bounded.
+
+An inclusion proof binds the exact tree algorithm, tree size, leaf index, selected canonical leaf, and bounded sibling path. Unknown fields, alternate orders, extra or missing siblings, index/size changes, duplicate identities, leaf substitution, and root substitution reject. The proof reveals the selected target ID, snapshot, transition, workflow/claim IDs and digests, and run IDs and digests. It reveals no other target leaf. It proves inclusion only; it does not prove absence or non-inclusion. The signed full checkpoint digest commits ledger state and every private checkpoint byte even though the ledger is not part of the selectively disclosed tree.
+
+The version-2 policy accepts Ed25519 only, with the distinct `suite-store-public-checkpoint-anchor` role, exact purpose `non-production-pilot`, and mandatory canonical UTC-seconds `notAfter`. Signing and both verification modes require the expected purpose and expiry through separate caller inputs and require a separate canonical evaluation time strictly before expiry. This is policy-authorized, digest-bound lifecycle data, not a signer self-assertion. PCW provides no clock, trusted timestamp, signing-time proof, or historical proof that a key was unexpired when a signature was created. P-256 and production purpose are rejected and deferred to a new versioned contract.
+
 ## Exact trust boundary
 
 This additive version-1 contract authenticates one exact portable suite-store version-2 checkpoint. It does not change the suite-store format or ledger semantics.

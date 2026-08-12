@@ -170,6 +170,12 @@ The fix must sweep:
 
 New siblings outside the approved batch are returned as candidates. The fix session does not assign IDs or edit canonical audit statuses. It returns a structured Fix Handoff and proposed safety report, then stops.
 
+### Kernel mapping for an approved fix
+
+An adopter may submit the exact owner-approved fix transition to the shared kernel. The authorization must bind the audited baseline, exact allowed and denied path selectors, allowed actions, and result-bound evidence requirements. The change set runs from that same audited baseline to the returned fix result. Baseline finding and area claims declare their path dependencies so a changed dependency is invalidated while an unaffected claim can carry forward to the coherent result snapshot.
+
+Kernel acceptance means only that the submitted transition stayed within the supplied bounded authority and carried passing result-bound evidence. It makes the result eligible for main-audit revalidation. It does not authenticate the owner, actor, approval, or execution provenance; mark a finding Done; close an area, seam, or audit; approve a release; apply finding admission or severity; or select Quick, Standard, or Full mode. Those decisions remain exclusively in this audit workflow.
+
 ## 9. Mandatory infrastructure expansion stop
 
 Stop before editing when the correction or verification would materially expand into any of these:

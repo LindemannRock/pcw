@@ -10,8 +10,11 @@ import {generateKeyPairSync, sign} from 'node:crypto';
 
 import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
 import {computeSuiteCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
+import {computeSuitePublicCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-contracts-v2';
 import {createSuiteAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/publication';
 import {computeSuiteAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/contracts';
+import {createSuitePublicAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/public-publication-v2';
+import {computeSuitePublicAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/public-contracts-v2';
 import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
 import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
@@ -457,6 +460,89 @@ test('pre-commit failure restores exact clean state and distinguishes cleanup fa
     {executeGit: failCleanup},
   );
   assert.equal(cleanupFailed.outcome, 'cleanup-failed');
+}));
+
+test('publishes exact v2 compact public artifacts and fixes branch format at genesis', async () => withFixture(async (fixture) => {
+  const keys = generateKeyPairSync('ed25519');
+  const keyId = keyIdFromPublicKey(keys.publicKey);
+  const notAfter = '2026-09-01T00:00:00Z';
+  const trustPolicy = {
+    version: '2',
+    format: 'proof-carrying-workflows.suite-public-checkpoint-anchor-trust-policy',
+    id: 'git-public-pilot-policy',
+    generation: 1,
+    keys: [{
+      keyId,
+      algorithm: 'ed25519',
+      publicKey: publicKeyRecordFromKey(keys.publicKey),
+      roles: ['suite-store-public-checkpoint-anchor'],
+      status: 'active',
+      purpose: 'non-production-pilot',
+      notAfter,
+    }],
+  };
+  const expectedTrustPolicyDigest = computeSuitePublicCheckpointTrustPolicyDigest(trustPolicy);
+  const targetId = 'public-plugin-target';
+  const checkpoint = buildSuiteCheckpoint({
+    manifest: createStoreManifest('private-publication-store'),
+    eventCount: 3,
+    ledgerHeadDigest: `sha256:${'a'.repeat(64)}`,
+    targetHeads: new Map([[targetId, {
+      targetId,
+      snapshot: 'private-snapshot',
+      transitionDigest: `sha256:${'b'.repeat(64)}`,
+    }]]),
+    claimHeads: new Map([[`${targetId}\u0000release\u0000ready`, {
+      targetId, workflowId: 'release', claimId: 'ready', claimDigest: `sha256:${'c'.repeat(64)}`,
+    }]]),
+    runHeads: new Map([[`${targetId}\u0000private-run`, {
+      targetId, runId: 'private-run', runDigest: `sha256:${'d'.repeat(64)}`,
+    }]]),
+  });
+  const publication = await createSuitePublicAnchorPublication({
+    version: '2', sequence: 1, expectedPreviousPublicationDigest: null,
+    storeId: 'private-publication-store', checkpoint: checkpoint.checkpoint,
+    expectedCheckpointDigest: checkpoint.digest, trustPolicy, expectedTrustPolicyDigest,
+    expectedSignerKeyId: keyId, expectedKeyPurpose: 'non-production-pilot',
+    expectedKeyNotAfter: notAfter, evaluationTime: '2026-08-15T00:00:00Z',
+    signer: async (preimage) => sign(null, preimage, keys.privateKey),
+  });
+  const publicationDigest = computeSuitePublicAnchorPublicationDigest(publication);
+  const result = await publishSuiteAnchorToGit({
+    version: '2', gitExecutable: fixture.gitExecutable, repositoryPath: fixture.local,
+    remotePath: fixture.remote, publication, expectedPublicationDigest: publicationDigest,
+    expectedProviderHead: null, expectedStoreCommitment: publication.storeCommitment,
+    expectedCheckpointCommitment: publication.checkpointCommitment,
+    storeId: 'private-publication-store', checkpoint: checkpoint.checkpoint,
+    expectedCheckpointDigest: checkpoint.digest, trustPolicy, expectedTrustPolicyDigest,
+    expectedKeyPurpose: 'non-production-pilot', expectedKeyNotAfter: notAfter,
+    evaluationTime: '2026-08-15T00:00:00Z', expectedSequence: 1,
+    expectedPreviousPublicationDigest: null, policyContext: 'external-selection',
+  });
+  assert.equal(result.outcome, 'published');
+  const path = `publications/0000000000000001-${publicationDigest.slice('sha256:'.length)}.json`;
+  const publicationBytes = await git(fixture.gitExecutable, [
+    '--git-dir', fixture.remote, 'show', `pcw-suite-anchor:${path}`,
+  ], fixture.root);
+  const policyBytes = await git(fixture.gitExecutable, [
+    '--git-dir', fixture.remote, 'show',
+    `pcw-suite-anchor:policies/${expectedTrustPolicyDigest.slice('sha256:'.length)}.json`,
+  ], fixture.root);
+  const headBytes = await git(fixture.gitExecutable, [
+    '--git-dir', fixture.remote, 'show', 'pcw-suite-anchor:publication-head.json',
+  ], fixture.root);
+  assert.equal(publicationBytes.toString('utf8'), `${stableStringify(publication)}\n`);
+  assert.equal(policyBytes.toString('utf8'), `${stableStringify(trustPolicy)}\n`);
+  assert.equal(JSON.parse(headBytes).version, '2');
+  for (const hidden of [
+    'private-publication-store', 'private-snapshot', 'private-run', 'public-plugin-target',
+    'workflowId', 'claimId', 'runId', 'eventCount', 'headDigest',
+  ]) assert.equal(publicationBytes.toString('utf8').includes(hidden), false, hidden);
+
+  const mixed = await publishSuiteAnchorToGit(
+    request(fixture, fixture.second, fixture.secondDigest, result.publishedProviderHead),
+  );
+  assert.equal(mixed.outcome, 'diverged');
 }));
 
 test('default and contract entries have no filesystem, process, network, or credential capability', async () => {

@@ -5,16 +5,28 @@ import {
 } from '@proof-carrying-workflows/suite-anchor-custody/contracts';
 import {verifySuiteAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/verification';
 import {
+  canonicalSuitePublicAnchorPublication,
+  computeSuitePublicAnchorPublicationDigest,
+} from '@proof-carrying-workflows/suite-anchor-custody/public-contracts-v2';
+import {verifySuitePublicAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/public-verification-v2';
+import {
   canonicalSuiteCheckpointTrustPolicy,
   computeSuiteCheckpointTrustPolicyDigest,
 } from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
+import {
+  canonicalSuitePublicCheckpointTrustPolicy,
+  computeSuitePublicCheckpointTrustPolicyDigest,
+} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-contracts-v2';
 
 import {
   callGitHubApi,
   canonicalGhExecutable,
   createGitHubApiContext,
 } from './api.mjs';
-import {canonicalGitHubRepositoryPublicationReceipt} from './contracts.mjs';
+import {
+  canonicalGitHubPublicRepositoryPublicationReceipt,
+  canonicalGitHubRepositoryPublicationReceipt,
+} from './contracts.mjs';
 import {
   BRANCH,
   DIGEST_PATTERN,
@@ -22,6 +34,7 @@ import {
   OWNER_PATTERN,
   PROVIDER_KIND,
   PROVIDER_SCOPE,
+  PUBLIC_PROVIDER_SCOPE,
   REF,
   REPOSITORY_ID_PATTERN,
   REPOSITORY_PATTERN,
@@ -31,6 +44,26 @@ import {asGitHubRepositoryCustodyError, GitHubRepositoryCustodyError} from './er
 
 const MAX_TREE_ENTRIES = 100_000;
 const MAX_BLOB_BYTES = 4 * 1024 * 1024;
+const PUBLIC_VERSION = '2';
+
+function publicationContract(version) {
+  requireValue(version === VERSION || version === PUBLIC_VERSION);
+  return version === VERSION
+    ? {
+      canonicalPublication: canonicalSuiteAnchorPublication,
+      publicationDigest: computeSuiteAnchorPublicationDigest,
+      canonicalPolicy: canonicalSuiteCheckpointTrustPolicy,
+      policyDigest: computeSuiteCheckpointTrustPolicyDigest,
+      storeIdentity: (publication) => publication.store,
+    }
+    : {
+      canonicalPublication: canonicalSuitePublicAnchorPublication,
+      publicationDigest: computeSuitePublicAnchorPublicationDigest,
+      canonicalPolicy: canonicalSuitePublicCheckpointTrustPolicy,
+      policyDigest: computeSuitePublicCheckpointTrustPolicyDigest,
+      storeIdentity: (publication) => publication.storeCommitment,
+    };
+}
 
 function requireValue(condition, code = 'github-custody.input-invalid') {
   if (!condition) throw new GitHubRepositoryCustodyError(code);
@@ -63,13 +96,16 @@ function publicationPaths(publication, publicationDigest) {
   };
 }
 
-function receipt({outcome, publicationDigest, expectedProviderHead, observedProviderHead, publishedProviderHead = null, recovery = 'none'}) {
-  return canonicalGitHubRepositoryPublicationReceipt({
-    version: VERSION,
+function receipt({version = VERSION, outcome, publicationDigest, expectedProviderHead, observedProviderHead, publishedProviderHead = null, recovery = 'none'}) {
+  const canonical = version === PUBLIC_VERSION
+    ? canonicalGitHubPublicRepositoryPublicationReceipt
+    : canonicalGitHubRepositoryPublicationReceipt;
+  return canonical({
+    version,
     outcome,
     publicationDigest,
     providerKind: PROVIDER_KIND,
-    providerScope: PROVIDER_SCOPE,
+    providerScope: version === PUBLIC_VERSION ? PUBLIC_PROVIDER_SCOPE : PROVIDER_SCOPE,
     expectedProviderHead,
     observedProviderHead,
     publishedProviderHead,
@@ -95,7 +131,8 @@ async function inspectRepository(context, request) {
   requireValue(
     observedIds.has(request.expectedRepositoryId) &&
     value.full_name === `${request.owner}/${request.repository}` &&
-    value.private === true && value.visibility === 'private',
+    value.private === (request.expectedRepositoryVisibility === 'private') &&
+    value.visibility === request.expectedRepositoryVisibility,
     'github-custody.repository-mismatch',
   );
   return {available: true};
@@ -230,21 +267,24 @@ async function predecessorMatches(context, base, head, publication) {
     if (headBytes === null) return false;
     const headRecord = JSON.parse(headBytes.toString('utf8'));
     exactRecord(headRecord, ['version', 'publicationDigest', 'sequence']);
-    if (headRecord.version !== VERSION || headRecord.sequence !== publication.sequence - 1 ||
+    if (headRecord.version !== publication.version || headRecord.sequence !== publication.sequence - 1 ||
       headRecord.publicationDigest !== publication.previousPublicationDigest) return false;
     const predecessorPath = `publications/${String(headRecord.sequence).padStart(16, '0')}-${headRecord.publicationDigest.slice('sha256:'.length)}.json`;
     const publicationBytes = await fileAtHead(context, base, head, predecessorPath);
     if (publicationBytes === null) return false;
-    const predecessor = canonicalSuiteAnchorPublication(JSON.parse(publicationBytes.toString('utf8')));
+    const contract = publicationContract(publication.version);
+    const predecessor = contract.canonicalPublication(JSON.parse(publicationBytes.toString('utf8')));
     if (!publicationBytes.equals(canonicalJsonBytes(predecessor)) ||
-      computeSuiteAnchorPublicationDigest(predecessor) !== headRecord.publicationDigest ||
-      stableStringify(predecessor.store) !== stableStringify(publication.store)) return false;
+      contract.publicationDigest(predecessor) !== headRecord.publicationDigest ||
+      stableStringify(contract.storeIdentity(predecessor)) !==
+        stableStringify(contract.storeIdentity(publication))) return false;
     const policyPath = `policies/${predecessor.trustPolicy.digest.slice('sha256:'.length)}.json`;
     const policyBytes = await fileAtHead(context, base, head, policyPath);
     if (policyBytes === null) return false;
-    const policy = canonicalSuiteCheckpointTrustPolicy(JSON.parse(policyBytes.toString('utf8')));
+    const policy = contract.canonicalPolicy(JSON.parse(policyBytes.toString('utf8')));
     if (!policyBytes.equals(canonicalJsonBytes(policy)) ||
-      computeSuiteCheckpointTrustPolicyDigest(policy) !== predecessor.trustPolicy.digest) return false;
+      contract.policyDigest(policy) !== predecessor.trustPolicy.digest) return false;
+    if (publication.version === PUBLIC_VERSION) return true;
     const previousCount = predecessor.checkpoint.value.ledger.eventCount;
     const currentCount = publication.checkpoint.value.ledger.eventCount;
     return currentCount > previousCount ||
@@ -308,7 +348,30 @@ async function moveRef(context, base, expectedHead, commit) {
 
 export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
   try {
-    exactRecord(request, [
+    const publicPublication = request?.version === PUBLIC_VERSION;
+    exactRecord(request, publicPublication ? [
+      'version',
+      'ghExecutable',
+      'owner',
+      'repository',
+      'expectedRepositoryId',
+      'publication',
+      'expectedPublicationDigest',
+      'expectedProviderHead',
+      'expectedStoreCommitment',
+      'expectedCheckpointCommitment',
+      'storeId',
+      'checkpoint',
+      'expectedCheckpointDigest',
+      'trustPolicy',
+      'expectedTrustPolicyDigest',
+      'expectedKeyPurpose',
+      'expectedKeyNotAfter',
+      'evaluationTime',
+      'expectedSequence',
+      'expectedPreviousPublicationDigest',
+      'policyContext',
+    ] : [
       'version',
       'ghExecutable',
       'owner',
@@ -325,7 +388,8 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
       'policyContext',
     ]);
     requireValue(
-      request.version === VERSION && typeof request.owner === 'string' && OWNER_PATTERN.test(request.owner) &&
+      (request.version === VERSION || request.version === PUBLIC_VERSION) &&
+      typeof request.owner === 'string' && OWNER_PATTERN.test(request.owner) &&
       typeof request.repository === 'string' && REPOSITORY_PATTERN.test(request.repository) &&
       typeof request.expectedPublicationDigest === 'string' && DIGEST_PATTERN.test(request.expectedPublicationDigest) &&
       (request.expectedProviderHead === null || (typeof request.expectedProviderHead === 'string' &&
@@ -333,31 +397,57 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
     );
     const expectedRepositoryId = normalizeRepositoryId(request.expectedRepositoryId);
     const ghExecutable = await canonicalGhExecutable(request.ghExecutable);
-    const publication = canonicalSuiteAnchorPublication(request.publication);
-    const publicationDigest = computeSuiteAnchorPublicationDigest(publication);
+    const contract = publicationContract(request.version);
+    const publication = contract.canonicalPublication(request.publication);
+    requireValue(publication.version === request.version);
+    const publicationDigest = contract.publicationDigest(publication);
     requireValue(publicationDigest === request.expectedPublicationDigest);
-    verifySuiteAnchorPublication(publication, {
-      expectedPublicationDigest: request.expectedPublicationDigest,
-      storeId: publication.store.storeId,
-      checkpoint: publication.checkpoint.value,
-      expectedCheckpointDigest: request.expectedCheckpointDigest,
-      trustPolicy: request.trustPolicy,
-      expectedTrustPolicyDigest: request.expectedTrustPolicyDigest,
-      expectedSequence: request.expectedSequence,
-      expectedPreviousPublicationDigest: request.expectedPreviousPublicationDigest,
-      policyContext: request.policyContext,
-    });
+    const providerReceipt = (values) => receipt({version: request.version, ...values});
+    if (publicPublication) {
+      verifySuitePublicAnchorPublication(publication, {
+        expectedPublicationDigest: request.expectedPublicationDigest,
+        expectedSequence: request.expectedSequence,
+        expectedPreviousPublicationDigest: request.expectedPreviousPublicationDigest,
+        expectedStoreCommitment: request.expectedStoreCommitment,
+        expectedCheckpointCommitment: request.expectedCheckpointCommitment,
+        storeId: request.storeId,
+        checkpoint: request.checkpoint,
+        expectedCheckpointDigest: request.expectedCheckpointDigest,
+        trustPolicy: request.trustPolicy,
+        expectedTrustPolicyDigest: request.expectedTrustPolicyDigest,
+        expectedKeyPurpose: request.expectedKeyPurpose,
+        expectedKeyNotAfter: request.expectedKeyNotAfter,
+        evaluationTime: request.evaluationTime,
+        policyContext: request.policyContext,
+      });
+    } else {
+      verifySuiteAnchorPublication(publication, {
+        expectedPublicationDigest: request.expectedPublicationDigest,
+        storeId: publication.store.storeId,
+        checkpoint: publication.checkpoint.value,
+        expectedCheckpointDigest: request.expectedCheckpointDigest,
+        trustPolicy: request.trustPolicy,
+        expectedTrustPolicyDigest: request.expectedTrustPolicyDigest,
+        expectedSequence: request.expectedSequence,
+        expectedPreviousPublicationDigest: request.expectedPreviousPublicationDigest,
+        policyContext: request.policyContext,
+      });
+    }
     requireValue(
       (publication.sequence === 1 && request.expectedProviderHead === null) ||
       (publication.sequence > 1 && request.expectedProviderHead !== null),
     );
-    const policy = canonicalSuiteCheckpointTrustPolicy(request.trustPolicy);
-    requireValue(computeSuiteCheckpointTrustPolicyDigest(policy) === request.expectedTrustPolicyDigest);
+    const policy = contract.canonicalPolicy(request.trustPolicy);
+    requireValue(contract.policyDigest(policy) === request.expectedTrustPolicyDigest);
     const context = createGitHubApiContext(ghExecutable, capabilities);
-    const normalizedRequest = {...request, expectedRepositoryId};
+    const normalizedRequest = {
+      ...request,
+      expectedRepositoryId,
+      expectedRepositoryVisibility: publicPublication ? 'public' : 'private',
+    };
     const repositoryInspection = await inspectRepository(context, normalizedRequest);
     if (!repositoryInspection.available) {
-      return receipt({
+      return providerReceipt({
         outcome: 'unavailable', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: null,
       });
@@ -366,12 +456,12 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
     const paths = publicationPaths(publication, publicationDigest);
     const expectedBytes = {
       publication: canonicalJsonBytes(publication),
-      head: canonicalJsonBytes({version: VERSION, publicationDigest, sequence: publication.sequence}),
+      head: canonicalJsonBytes({version: publication.version, publicationDigest, sequence: publication.sequence}),
       policy: canonicalJsonBytes(policy),
     };
     const initial = await resolveHead(context, base);
     if (!initial.available) {
-      return receipt({
+      return providerReceipt({
         outcome: 'unavailable', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: null,
       });
@@ -380,7 +470,7 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
       if (await exactCommitMatches(
         context, base, initial.head, request.expectedProviderHead, paths, expectedBytes,
       )) {
-        return receipt({
+        return providerReceipt({
           outcome: 'published', publicationDigest,
           expectedProviderHead: request.expectedProviderHead,
           observedProviderHead: initial.head,
@@ -388,20 +478,20 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
           recovery: 'lost-response-confirmed',
         });
       }
-      return receipt({
+      return providerReceipt({
         outcome: 'diverged', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: initial.head,
       });
     }
     if (!await predecessorMatches(context, base, initial.head, publication)) {
-      return receipt({
+      return providerReceipt({
         outcome: 'diverged', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: initial.head,
       });
     }
     const parentCommit = initial.head === null ? null : await getCommit(context, base, initial.head);
     if (initial.head !== null && parentCommit === null) {
-      return receipt({
+      return providerReceipt({
         outcome: 'unavailable', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: initial.head,
       });
@@ -414,7 +504,7 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
     ]) {
       const sha = await createBlob(context, base, bytes);
       if (sha === null) {
-        return receipt({
+        return providerReceipt({
           outcome: 'unavailable', publicationDigest,
           expectedProviderHead: request.expectedProviderHead, observedProviderHead: initial.head,
         });
@@ -423,7 +513,7 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
     }
     const tree = await createTree(context, base, parentCommit?.tree ?? null, blobs);
     if (tree === null) {
-      return receipt({
+      return providerReceipt({
         outcome: 'unavailable', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: initial.head,
       });
@@ -432,7 +522,7 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
     if (commit === null || !await exactCommitMatches(
       context, base, commit, initial.head, paths, expectedBytes,
     )) {
-      return receipt({
+      return providerReceipt({
         outcome: 'unavailable', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: initial.head,
       });
@@ -440,7 +530,7 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
     const mutation = await moveRef(context, base, initial.head, commit);
     const final = await resolveHead(context, base);
     if (!final.available) {
-      return receipt({
+      return providerReceipt({
         outcome: 'pending', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: null,
       });
@@ -448,7 +538,7 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
     if (final.head === commit && await exactCommitMatches(
       context, base, final.head, initial.head, paths, expectedBytes,
     )) {
-      return receipt({
+      return providerReceipt({
         outcome: 'published', publicationDigest,
         expectedProviderHead: request.expectedProviderHead,
         observedProviderHead: final.head,
@@ -457,12 +547,12 @@ export async function publishSuiteAnchorToGitHub(request, capabilities = {}) {
       });
     }
     if (final.head === initial.head) {
-      return receipt({
+      return providerReceipt({
         outcome: mutation.available ? 'pending' : 'unavailable', publicationDigest,
         expectedProviderHead: request.expectedProviderHead, observedProviderHead: final.head,
       });
     }
-    return receipt({
+    return providerReceipt({
       outcome: 'diverged', publicationDigest,
       expectedProviderHead: request.expectedProviderHead, observedProviderHead: final.head,
     });

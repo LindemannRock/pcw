@@ -26,6 +26,8 @@ Start with [workflow.md](workflow.md). Teams adopting the package should then co
 | [standards/](standards/finding-admission.md) | Admission, scope, safety, repository, and release standards |
 | [examples/minimal-sanitized-example.md](examples/minimal-sanitized-example.md) | Small fictional end-to-end example |
 
+The package includes executable mapping tests for the shared kernel. They prove that a separately owner-approved, baseline-bound fix result can be checked for exact change authority, result-bound evidence, and claim invalidation before main-audit revalidation. Kernel acceptance is not an audit disposition, closure decision, release approval, owner authentication, or execution-provenance claim.
+
 ## Core guarantees
 
 - No agent or reviewer approves its own work.

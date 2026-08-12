@@ -101,13 +101,27 @@ test('the suite store keeps pure and capability-bearing entries explicit', async
 
 test('the generic suite checkpoint anchor owns its contract and isolates signing capability', async () => {
   const manifest = await readJson('packages/runtime/suite-checkpoint-anchor/package.json');
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './external-signing', './signing', './verification']);
+  assert.deepEqual(Object.keys(manifest.exports).sort(), [
+    '.',
+    './contracts',
+    './external-signing',
+    './public-contracts-v2',
+    './public-external-signing-v2',
+    './public-merkle-v2',
+    './public-signing-v2',
+    './public-verification-v2',
+    './signing',
+    './verification',
+  ]);
   assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
     '@proof-carrying-workflows/authenticated-provenance',
     '@proof-carrying-workflows/kernel',
     '@proof-carrying-workflows/suite-store',
   ]);
-  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs']) {
+  for (const path of [
+    'src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs',
+    'src/public-contracts-v2.mjs', 'src/public-merkle-v2.mjs', 'src/public-verification-v2.mjs',
+  ]) {
     const source = await readFile(new URL(`packages/runtime/suite-checkpoint-anchor/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
     assert.equal(source.includes('./signing.mjs'), false, `${path} loads private-key signing`);
@@ -143,7 +157,10 @@ test('suite-anchor custody stays provider-neutral and concrete custody adapters 
   const custody = await readJson('packages/runtime/suite-anchor-custody/package.json');
   const gitAdapter = await readJson('packages/runtime/custody-adapters/git-repository/package.json');
   const githubAdapter = await readJson('packages/runtime/custody-adapters/github-repository/package.json');
-  assert.deepEqual(Object.keys(custody.exports).sort(), ['.', './contracts', './publication', './verification']);
+  assert.deepEqual(Object.keys(custody.exports).sort(), [
+    '.', './contracts', './public-contracts-v2', './public-publication-v2',
+    './public-verification-v2', './publication', './verification',
+  ]);
   assert.deepEqual(Object.keys(gitAdapter.exports).sort(), ['.', './contracts', './publication']);
   assert.deepEqual(Object.keys(githubAdapter.exports).sort(), ['.', './contracts', './inspection', './publication']);
   for (const adapter of [gitAdapter, githubAdapter]) {
@@ -162,7 +179,10 @@ test('suite-anchor custody stays provider-neutral and concrete custody adapters 
     }
   }
 
-  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs']) {
+  for (const path of [
+    'src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs',
+    'src/public-contracts-v2.mjs', 'src/public-verification-v2.mjs',
+  ]) {
     const source = await readFile(new URL(`packages/runtime/suite-anchor-custody/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads provider capability`);
     assert.equal(source.includes('/custody-adapters/'), false, `${path} loads a concrete provider`);

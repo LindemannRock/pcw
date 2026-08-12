@@ -13,7 +13,12 @@
     "./contracts": "./src/contracts.mjs",
     "./verification": "./src/verification.mjs",
     "./signing": "./src/signing.mjs",
-    "./external-signing": "./src/external-signing.mjs"
+    "./external-signing": "./src/external-signing.mjs",
+    "./public-contracts-v2": "./src/public-contracts-v2.mjs",
+    "./public-merkle-v2": "./src/public-merkle-v2.mjs",
+    "./public-signing-v2": "./src/public-signing-v2.mjs",
+    "./public-external-signing-v2": "./src/public-external-signing-v2.mjs",
+    "./public-verification-v2": "./src/public-verification-v2.mjs"
   },
   "dependencies": {
     "@proof-carrying-workflows/authenticated-provenance": "0.1.0",

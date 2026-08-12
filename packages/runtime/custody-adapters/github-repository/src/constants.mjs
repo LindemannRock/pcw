@@ -1,6 +1,7 @@
 export const VERSION = '1';
 export const PROVIDER_KIND = 'github-repository';
 export const PROVIDER_SCOPE = 'github-private-repository';
+export const PUBLIC_PROVIDER_SCOPE = 'github-public-repository';
 export const HOSTNAME = 'github.com';
 export const BRANCH = 'pcw-suite-anchor';
 export const REF = `refs/heads/${BRANCH}`;

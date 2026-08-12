@@ -10,10 +10,16 @@ import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {createSuiteAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/publication';
 import {computeSuiteAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/contracts';
 import {computeSuiteCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
+import {computeSuitePublicCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-contracts-v2';
+import {createSuitePublicAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/public-publication-v2';
+import {computeSuitePublicAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/public-contracts-v2';
 import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
 import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
 
-import {inspectGitHubRepositoryProtection} from '../src/inspection.mjs';
+import {
+  inspectGitHubPublicRepositoryProtection,
+  inspectGitHubRepositoryProtection,
+} from '../src/inspection.mjs';
 import {publishSuiteAnchorToGitHub} from '../src/publication.mjs';
 
 const OWNER = 'pcw-owner';
@@ -485,6 +491,104 @@ test('all GitHub API request bodies use stdin and receipts never contain provide
     if (call.body === null) assert.equal(call.stdin.byteLength, 0);
     else assert.equal(call.stdin.toString('utf8'), `${stableStringify(call.body)}\n`);
   }
+});
+
+test('public repository adapter publishes only exact v2 compact artifacts and refuses private substitution', async () => {
+  const state = await fixture();
+  const keys = generateKeyPairSync('ed25519');
+  const keyId = keyIdFromPublicKey(keys.publicKey);
+  const notAfter = '2026-09-01T00:00:00Z';
+  const trustPolicy = {
+    version: '2',
+    format: 'proof-carrying-workflows.suite-public-checkpoint-anchor-trust-policy',
+    id: 'github-public-pilot-policy',
+    generation: 1,
+    keys: [{
+      keyId,
+      algorithm: 'ed25519',
+      publicKey: publicKeyRecordFromKey(keys.publicKey),
+      roles: ['suite-store-public-checkpoint-anchor'],
+      status: 'active',
+      purpose: 'non-production-pilot',
+      notAfter,
+    }],
+  };
+  const expectedTrustPolicyDigest = computeSuitePublicCheckpointTrustPolicyDigest(trustPolicy);
+  const targetId = 'public-plugin-target';
+  const checkpoint = buildSuiteCheckpoint({
+    manifest: createStoreManifest('private-github-store'),
+    eventCount: 3,
+    ledgerHeadDigest: `sha256:${'a'.repeat(64)}`,
+    targetHeads: new Map([[targetId, {
+      targetId,
+      snapshot: 'private-snapshot',
+      transitionDigest: `sha256:${'b'.repeat(64)}`,
+    }]]),
+    claimHeads: new Map([[`${targetId}\u0000audit\u0000current`, {
+      targetId, workflowId: 'audit', claimId: 'current', claimDigest: `sha256:${'c'.repeat(64)}`,
+    }]]),
+    runHeads: new Map([[`${targetId}\u0000private-run`, {
+      targetId, runId: 'private-run', runDigest: `sha256:${'d'.repeat(64)}`,
+    }]]),
+  });
+  const publication = await createSuitePublicAnchorPublication({
+    version: '2', sequence: 1, expectedPreviousPublicationDigest: null,
+    storeId: 'private-github-store', checkpoint: checkpoint.checkpoint,
+    expectedCheckpointDigest: checkpoint.digest, trustPolicy, expectedTrustPolicyDigest,
+    expectedSignerKeyId: keyId, expectedKeyPurpose: 'non-production-pilot',
+    expectedKeyNotAfter: notAfter, evaluationTime: '2026-08-15T00:00:00Z',
+    signer: async (preimage) => sign(null, preimage, keys.privateKey),
+  });
+  const publicationDigest = computeSuitePublicAnchorPublicationDigest(publication);
+  const publicRequest = {
+    version: '2', ghExecutable: state.ghExecutable, owner: OWNER, repository: REPOSITORY,
+    expectedRepositoryId: REPOSITORY_ID, publication,
+    expectedPublicationDigest: publicationDigest, expectedProviderHead: null,
+    expectedStoreCommitment: publication.storeCommitment,
+    expectedCheckpointCommitment: publication.checkpointCommitment,
+    storeId: 'private-github-store', checkpoint: checkpoint.checkpoint,
+    expectedCheckpointDigest: checkpoint.digest, trustPolicy, expectedTrustPolicyDigest,
+    expectedKeyPurpose: 'non-production-pilot', expectedKeyNotAfter: notAfter,
+    evaluationTime: '2026-08-15T00:00:00Z', expectedSequence: 1,
+    expectedPreviousPublicationDigest: null, policyContext: 'external-selection',
+  };
+
+  const privateProvider = new FakeGitHub();
+  await assert.rejects(
+    publishSuiteAnchorToGitHub(publicRequest, capabilities(privateProvider)),
+    {code: 'github-custody.repository-mismatch'},
+  );
+  assert.equal(privateProvider.calls.some(({method}) => method === 'POST' || method === 'PATCH'), false);
+
+  const provider = new FakeGitHub();
+  provider.private = false;
+  provider.visibility = 'public';
+  const result = await publishSuiteAnchorToGitHub(publicRequest, capabilities(provider));
+  assert.equal(result.outcome, 'published');
+  assert.equal(result.version, '2');
+  assert.equal(result.providerScope, 'github-public-repository');
+  const tree = provider.trees.get(provider.commits.get(provider.ref).tree);
+  const publicationPath = `publications/0000000000000001-${publicationDigest.slice('sha256:'.length)}.json`;
+  const publicationBytes = provider.blobs.get(tree.get(publicationPath).sha);
+  const policyPath = `policies/${expectedTrustPolicyDigest.slice('sha256:'.length)}.json`;
+  const policyBytes = provider.blobs.get(tree.get(policyPath).sha);
+  const headBytes = provider.blobs.get(tree.get('publication-head.json').sha);
+  assert.equal(publicationBytes.toString('utf8'), `${stableStringify(publication)}\n`);
+  assert.equal(policyBytes.toString('utf8'), `${stableStringify(trustPolicy)}\n`);
+  assert.equal(JSON.parse(headBytes).version, '2');
+  for (const hidden of [
+    'private-github-store', 'private-snapshot', 'private-run', 'public-plugin-target',
+    'workflowId', 'claimId', 'runId', 'eventCount', 'headDigest',
+  ]) assert.equal(publicationBytes.toString('utf8').includes(hidden), false, hidden);
+
+  const protection = await inspectGitHubPublicRepositoryProtection({
+    version: '2', ghExecutable: state.ghExecutable, owner: OWNER,
+    repository: REPOSITORY, expectedRepositoryId: REPOSITORY_ID,
+  }, capabilities(provider));
+  assert.deepEqual(protection, {
+    version: '2', providerKind: 'github-repository', providerScope: 'github-public-repository',
+    repositoryId: REPOSITORY_ID, branch: BRANCH, state: 'protected',
+  });
 });
 
 test('default and contract entries have no filesystem, process, network, or credential capability', async () => {

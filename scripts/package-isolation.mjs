@@ -505,6 +505,11 @@ const PACKAGES = Object.freeze([
     ],
   },
   {
+    directory: 'specifications/audit',
+    name: '@proof-carrying-workflows/audit',
+    specification: true,
+  },
+  {
     directory: 'specifications/documentation',
     name: '@proof-carrying-workflows/documentation',
     specification: true,

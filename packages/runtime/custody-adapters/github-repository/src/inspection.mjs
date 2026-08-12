@@ -3,13 +3,17 @@ import {
   canonicalGhExecutable,
   createGitHubApiContext,
 } from './api.mjs';
-import {canonicalGitHubRepositoryProtectionObservation} from './contracts.mjs';
+import {
+  canonicalGitHubPublicRepositoryProtectionObservation,
+  canonicalGitHubRepositoryProtectionObservation,
+} from './contracts.mjs';
 import {
   BRANCH,
   HEAD_PATTERN,
   OWNER_PATTERN,
   PROVIDER_KIND,
   PROVIDER_SCOPE,
+  PUBLIC_PROVIDER_SCOPE,
   REF,
   REPOSITORY_ID_PATTERN,
   REPOSITORY_PATTERN,
@@ -36,11 +40,14 @@ function normalizeRepositoryId(value) {
   return normalized;
 }
 
-function observation(repositoryId, state) {
-  return canonicalGitHubRepositoryProtectionObservation({
-    version: VERSION,
+function observation(version, repositoryId, state) {
+  const canonical = version === '2'
+    ? canonicalGitHubPublicRepositoryProtectionObservation
+    : canonicalGitHubRepositoryProtectionObservation;
+  return canonical({
+    version,
     providerKind: PROVIDER_KIND,
-    providerScope: PROVIDER_SCOPE,
+    providerScope: version === '2' ? PUBLIC_PROVIDER_SCOPE : PROVIDER_SCOPE,
     repositoryId,
     branch: BRANCH,
     state,
@@ -67,7 +74,7 @@ function protectionState(value) {
     : 'unprotected';
 }
 
-export async function inspectGitHubRepositoryProtection(request, capabilities = {}) {
+async function inspectProtection(request, capabilities, version, visibility) {
   try {
     exactRecord(request, [
       'version',
@@ -77,7 +84,7 @@ export async function inspectGitHubRepositoryProtection(request, capabilities = 
       'expectedRepositoryId',
     ]);
     requireValue(
-      request.version === VERSION && typeof request.owner === 'string' && OWNER_PATTERN.test(request.owner) &&
+      request.version === version && typeof request.owner === 'string' && OWNER_PATTERN.test(request.owner) &&
       typeof request.repository === 'string' && REPOSITORY_PATTERN.test(request.repository),
     );
     const repositoryId = normalizeRepositoryId(request.expectedRepositoryId);
@@ -85,7 +92,7 @@ export async function inspectGitHubRepositoryProtection(request, capabilities = 
     const context = createGitHubApiContext(ghExecutable, capabilities);
     const base = `repos/${request.owner}/${request.repository}`;
     const repositoryResult = await callGitHubApi(context, {method: 'GET', path: base});
-    if (!repositoryResult.available) return observation(repositoryId, 'unavailable');
+    if (!repositoryResult.available) return observation(version, repositoryId, 'unavailable');
     const value = repositoryResult.value;
     const observedIds = new Set();
     if (typeof value.id === 'number' && Number.isSafeInteger(value.id) && value.id > 0) {
@@ -98,7 +105,7 @@ export async function inspectGitHubRepositoryProtection(request, capabilities = 
     }
     requireValue(
       observedIds.has(repositoryId) && value.full_name === `${request.owner}/${request.repository}` &&
-      value.private === true && value.visibility === 'private',
+      value.private === (visibility === 'private') && value.visibility === visibility,
       'github-custody.repository-mismatch',
     );
     const refResult = await callGitHubApi(context, {
@@ -108,15 +115,23 @@ export async function inspectGitHubRepositoryProtection(request, capabilities = 
     if (!refResult.available || refResult.value.ref !== REF ||
       refResult.value.object === null || typeof refResult.value.object !== 'object' ||
       refResult.value.object.type !== 'commit' || typeof refResult.value.object.sha !== 'string' ||
-      !HEAD_PATTERN.test(refResult.value.object.sha)) return observation(repositoryId, 'unavailable');
+      !HEAD_PATTERN.test(refResult.value.object.sha)) return observation(version, repositoryId, 'unavailable');
     const protection = await callGitHubApi(context, {
       method: 'GET',
       path: `${base}/branches/${BRANCH}/protection`,
     });
-    if (protection.available) return observation(repositoryId, protectionState(protection.value));
-    if (protection.status === 404) return observation(repositoryId, 'unprotected');
-    return observation(repositoryId, 'unavailable');
+    if (protection.available) return observation(version, repositoryId, protectionState(protection.value));
+    if (protection.status === 404) return observation(version, repositoryId, 'unprotected');
+    return observation(version, repositoryId, 'unavailable');
   } catch (error) {
     throw asGitHubRepositoryCustodyError(error);
   }
+}
+
+export async function inspectGitHubRepositoryProtection(request, capabilities = {}) {
+  return inspectProtection(request, capabilities, VERSION, 'private');
+}
+
+export async function inspectGitHubPublicRepositoryProtection(request, capabilities = {}) {
+  return inspectProtection(request, capabilities, '2', 'public');
 }

@@ -2,6 +2,10 @@
 
 This private Node.js 22+ package adds a vendor-neutral Ed25519 external anchor for one exact portable suite-store checkpoint. It preserves all existing suite-store and authenticated-provenance formats and uses a distinct role and policy domain.
 
+The additive public version-2 entries provide a privacy-safe commitment for public witnessing without changing or reinterpreting version 1. They sign the exact private checkpoint digest, an opaque store commitment, and an RFC-6962-style Merkle root over deterministic per-target leaves. A target inclusion proof can reveal one target's head, claims, and runs without revealing other targets. The public subject and publication never embed the store ID, ledger state, target/workflow/claim/run IDs, snapshots, or the full checkpoint.
+
+Version 2 is deliberately limited to an Ed25519 `non-production-pilot` key. Its full public trust-policy key record carries a mandatory `notAfter`, and signing or verification requires independently supplied expected purpose, expected expiry, and evaluation time. PCW compares that caller time but does not supply or authenticate trusted time. P-256 is not accepted and requires a future versioned algorithm contract.
+
 Pure contracts and offline verification are exported from the default entry. In-memory signing is available only from `@proof-carrying-workflows/suite-checkpoint-anchor/signing`. The explicit `./external-signing` capability accepts an asynchronous caller-owned signer without exposing private-key loading or provider behavior. There is no CLI or filesystem integration.
 
 ```js

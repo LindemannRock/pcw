@@ -19,9 +19,18 @@ import {
 } from '@proof-carrying-workflows/suite-anchor-custody/contracts';
 import {verifySuiteAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/verification';
 import {
+  canonicalSuitePublicAnchorPublication,
+  computeSuitePublicAnchorPublicationDigest,
+} from '@proof-carrying-workflows/suite-anchor-custody/public-contracts-v2';
+import {verifySuitePublicAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/public-verification-v2';
+import {
   canonicalSuiteCheckpointTrustPolicy,
   computeSuiteCheckpointTrustPolicyDigest,
 } from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
+import {
+  canonicalSuitePublicCheckpointTrustPolicy,
+  computeSuitePublicCheckpointTrustPolicyDigest,
+} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-contracts-v2';
 
 import {canonicalGitRepositoryPublicationReceipt} from './contracts.mjs';
 import {
@@ -39,6 +48,26 @@ const execFileAsync = promisify(execFile);
 const NULL_DEVICE = '/dev/null';
 const MAX_OUTPUT = 4 * 1024 * 1024;
 const MAX_ADMIN_ENTRIES = 100_000;
+const PUBLIC_VERSION = '2';
+
+function publicationContract(version) {
+  requireValue(version === VERSION || version === PUBLIC_VERSION);
+  return version === VERSION
+    ? {
+      canonicalPublication: canonicalSuiteAnchorPublication,
+      publicationDigest: computeSuiteAnchorPublicationDigest,
+      canonicalPolicy: canonicalSuiteCheckpointTrustPolicy,
+      policyDigest: computeSuiteCheckpointTrustPolicyDigest,
+      storeIdentity: (publication) => publication.store,
+    }
+    : {
+      canonicalPublication: canonicalSuitePublicAnchorPublication,
+      publicationDigest: computeSuitePublicAnchorPublicationDigest,
+      canonicalPolicy: canonicalSuitePublicCheckpointTrustPolicy,
+      policyDigest: computeSuitePublicCheckpointTrustPolicyDigest,
+      storeIdentity: (publication) => publication.storeCommitment,
+    };
+}
 
 function requireValue(condition, code = 'git-custody.input-invalid') {
   if (!condition) throw new GitRepositoryCustodyError(code);
@@ -331,12 +360,12 @@ async function exactCommittedPublication(context, repository, bare, head, paths,
     storedPolicy.equals(policyBytes);
 }
 
-function parseHeadRecord(bytes) {
+function parseHeadRecord(bytes, expectedVersion) {
   try {
     const value = JSON.parse(bytes.toString('utf8'));
     exactRecord(value, ['version', 'publicationDigest', 'sequence']);
     requireValue(
-      value.version === VERSION && typeof value.publicationDigest === 'string' &&
+      value.version === expectedVersion && typeof value.publicationDigest === 'string' &&
       DIGEST_PATTERN.test(value.publicationDigest) &&
       Number.isSafeInteger(value.sequence) && value.sequence > 0,
     );
@@ -353,25 +382,28 @@ async function predecessorMatches(context, repository, bare, head, publication) 
   if (head === null || publication.previousPublicationDigest === null) return false;
   const bytes = await showFile(context, repository, bare, head, 'publication-head.json');
   if (bytes === null) return false;
-  const value = parseHeadRecord(bytes);
+  const value = parseHeadRecord(bytes, publication.version);
   if (value === null || value.sequence !== publication.sequence - 1 ||
     value.publicationDigest !== publication.previousPublicationDigest) return false;
   const predecessorPath = `publications/${String(value.sequence).padStart(16, '0')}-${value.publicationDigest.slice('sha256:'.length)}.json`;
   const predecessorBytes = await showFile(context, repository, bare, head, predecessorPath);
   if (predecessorBytes === null) return false;
   try {
-    const predecessor = canonicalSuiteAnchorPublication(JSON.parse(predecessorBytes.toString('utf8')));
+    const contract = publicationContract(publication.version);
+    const predecessor = contract.canonicalPublication(JSON.parse(predecessorBytes.toString('utf8')));
     if (!predecessorBytes.equals(Buffer.from(`${stableStringify(predecessor)}\n`, 'utf8')) ||
-      computeSuiteAnchorPublicationDigest(predecessor) !== value.publicationDigest ||
-      stableStringify(predecessor.store) !== stableStringify(publication.store)) return false;
+      contract.publicationDigest(predecessor) !== value.publicationDigest ||
+      stableStringify(contract.storeIdentity(predecessor)) !==
+        stableStringify(contract.storeIdentity(publication))) return false;
     const predecessorPolicyPath = `policies/${predecessor.trustPolicy.digest.slice('sha256:'.length)}.json`;
     const predecessorPolicyBytes = await showFile(context, repository, bare, head, predecessorPolicyPath);
     if (predecessorPolicyBytes === null) return false;
-    const predecessorPolicy = canonicalSuiteCheckpointTrustPolicy(
+    const predecessorPolicy = contract.canonicalPolicy(
       JSON.parse(predecessorPolicyBytes.toString('utf8')),
     );
     if (!predecessorPolicyBytes.equals(Buffer.from(`${stableStringify(predecessorPolicy)}\n`, 'utf8')) ||
-      computeSuiteCheckpointTrustPolicyDigest(predecessorPolicy) !== predecessor.trustPolicy.digest) return false;
+      contract.policyDigest(predecessorPolicy) !== predecessor.trustPolicy.digest) return false;
+    if (publication.version === PUBLIC_VERSION) return true;
     const previousCount = predecessor.checkpoint.value.ledger.eventCount;
     const currentCount = publication.checkpoint.value.ledger.eventCount;
     return currentCount > previousCount ||
@@ -528,7 +560,29 @@ async function restorePrecommit(context, repository, paths, oldHeadBytes, oldPol
 
 export async function publishSuiteAnchorToGit(request, capabilities = {}) {
   try {
-    exactRecord(request, [
+    const publicPublication = request?.version === PUBLIC_VERSION;
+    exactRecord(request, publicPublication ? [
+      'version',
+      'gitExecutable',
+      'repositoryPath',
+      'remotePath',
+      'publication',
+      'expectedPublicationDigest',
+      'expectedProviderHead',
+      'expectedStoreCommitment',
+      'expectedCheckpointCommitment',
+      'storeId',
+      'checkpoint',
+      'expectedCheckpointDigest',
+      'trustPolicy',
+      'expectedTrustPolicyDigest',
+      'expectedKeyPurpose',
+      'expectedKeyNotAfter',
+      'evaluationTime',
+      'expectedSequence',
+      'expectedPreviousPublicationDigest',
+      'policyContext',
+    ] : [
       'version',
       'gitExecutable',
       'repositoryPath',
@@ -544,7 +598,8 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
       'policyContext',
     ]);
     requireValue(
-      request.version === VERSION && typeof request.gitExecutable === 'string' &&
+      (request.version === VERSION || request.version === PUBLIC_VERSION) &&
+      typeof request.gitExecutable === 'string' &&
       isAbsolute(request.gitExecutable) && resolve(request.gitExecutable) === request.gitExecutable &&
       typeof request.expectedPublicationDigest === 'string' && DIGEST_PATTERN.test(request.expectedPublicationDigest) &&
       (request.expectedProviderHead === null || (
@@ -558,20 +613,41 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
     const remote = await canonicalExistingPath(request.remotePath, 'git-custody.path-invalid');
     requireValue(!pathsOverlap(repository, remote), 'git-custody.repository-overlap');
     await requireSafeAdminPair(repository, remote);
-    const publication = canonicalSuiteAnchorPublication(request.publication);
-    const publicationDigest = computeSuiteAnchorPublicationDigest(publication);
+    const contract = publicationContract(request.version);
+    const publication = contract.canonicalPublication(request.publication);
+    requireValue(publication.version === request.version);
+    const publicationDigest = contract.publicationDigest(publication);
     requireValue(publicationDigest === request.expectedPublicationDigest);
-    verifySuiteAnchorPublication(publication, {
-      expectedPublicationDigest: request.expectedPublicationDigest,
-      storeId: publication.store.storeId,
-      checkpoint: publication.checkpoint.value,
-      expectedCheckpointDigest: request.expectedCheckpointDigest,
-      trustPolicy: request.trustPolicy,
-      expectedTrustPolicyDigest: request.expectedTrustPolicyDigest,
-      expectedSequence: request.expectedSequence,
-      expectedPreviousPublicationDigest: request.expectedPreviousPublicationDigest,
-      policyContext: request.policyContext,
-    });
+    if (publicPublication) {
+      verifySuitePublicAnchorPublication(publication, {
+        expectedPublicationDigest: request.expectedPublicationDigest,
+        expectedSequence: request.expectedSequence,
+        expectedPreviousPublicationDigest: request.expectedPreviousPublicationDigest,
+        expectedStoreCommitment: request.expectedStoreCommitment,
+        expectedCheckpointCommitment: request.expectedCheckpointCommitment,
+        storeId: request.storeId,
+        checkpoint: request.checkpoint,
+        expectedCheckpointDigest: request.expectedCheckpointDigest,
+        trustPolicy: request.trustPolicy,
+        expectedTrustPolicyDigest: request.expectedTrustPolicyDigest,
+        expectedKeyPurpose: request.expectedKeyPurpose,
+        expectedKeyNotAfter: request.expectedKeyNotAfter,
+        evaluationTime: request.evaluationTime,
+        policyContext: request.policyContext,
+      });
+    } else {
+      verifySuiteAnchorPublication(publication, {
+        expectedPublicationDigest: request.expectedPublicationDigest,
+        storeId: publication.store.storeId,
+        checkpoint: publication.checkpoint.value,
+        expectedCheckpointDigest: request.expectedCheckpointDigest,
+        trustPolicy: request.trustPolicy,
+        expectedTrustPolicyDigest: request.expectedTrustPolicyDigest,
+        expectedSequence: request.expectedSequence,
+        expectedPreviousPublicationDigest: request.expectedPreviousPublicationDigest,
+        policyContext: request.policyContext,
+      });
+    }
     requireValue(
       (publication.sequence === 1 && request.expectedProviderHead === null) ||
       (publication.sequence > 1 && request.expectedProviderHead !== null),
@@ -592,10 +668,11 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
       'git-custody.repository-unsafe',
     );
     const publicationBytes = Buffer.from(`${stableStringify(publication)}\n`, 'utf8');
-    const canonicalTrustPolicy = canonicalSuiteCheckpointTrustPolicy(request.trustPolicy);
+    const canonicalTrustPolicy = contract.canonicalPolicy(request.trustPolicy);
+    requireValue(contract.policyDigest(canonicalTrustPolicy) === request.expectedTrustPolicyDigest);
     const policyBytes = Buffer.from(`${stableStringify(canonicalTrustPolicy)}\n`, 'utf8');
     const headBytes = Buffer.from(`${stableStringify({
-      version: VERSION,
+      version: publication.version,
       publicationDigest,
       sequence: publication.sequence,
     })}\n`, 'utf8');

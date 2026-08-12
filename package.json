@@ -27,6 +27,7 @@
     "packages/profiles/craft-plugin/suite-store",
     "validation/scenarios/craft-plugin/orchestration",
     "integrations/agent-ci",
+    "specifications/audit",
     "specifications/documentation",
     "specifications/localization",
     "specifications/release",
