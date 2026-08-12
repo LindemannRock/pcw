@@ -69,6 +69,7 @@ class FakeGitHub {
     this.tamperPolicyAfterRef = false;
     this.private = true;
     this.visibility = 'private';
+    this.emptyRefStatus = 404;
   }
 
   response(value, status = 200) {
@@ -115,7 +116,7 @@ class FakeGitHub {
     }
     if (method === 'GET' && path === `${base}/git/ref/heads/${BRANCH}`) {
       return this.ref === null
-        ? this.failure(404)
+        ? this.failure(this.emptyRefStatus)
         : this.response({ref: REF, object: {type: 'commit', sha: this.ref}});
     }
     if (method === 'GET' && path.startsWith(`${base}/git/commits/`)) {
@@ -293,6 +294,7 @@ function capabilities(provider) {
 test('publishes genesis and successor through Git data APIs and re-reads exact publication, head, and full policy bytes', async () => {
   const state = await fixture();
   const provider = new FakeGitHub();
+  provider.emptyRefStatus = 409;
   const first = await publishSuiteAnchorToGitHub(
     request(state, state.first, state.firstDigest, null), capabilities(provider),
   );
@@ -315,6 +317,20 @@ test('publishes genesis and successor through Git data APIs and re-reads exact p
   assert.equal(provider.calls.some((call) => call.path.includes('/contents/')), false);
   assert.equal(provider.calls.some((call) => call.body?.force === true), false);
   assert.equal(provider.calls.some((call) => Array.isArray(call.body?.parents) && call.body.parents.length > 1), false);
+});
+
+test('empty-repository 409 is null genesis only and cannot satisfy a successor expected head', async () => {
+  const state = await fixture();
+  const provider = new FakeGitHub();
+  provider.emptyRefStatus = 409;
+  const expectedHead = objectSha(999);
+  const result = await publishSuiteAnchorToGitHub(
+    request(state, state.second, state.secondDigest, expectedHead), capabilities(provider),
+  );
+  assert.equal(result.outcome, 'diverged');
+  assert.equal(result.expectedProviderHead, expectedHead);
+  assert.equal(result.observedProviderHead, null);
+  assert.equal(provider.calls.some(({method}) => method === 'POST' || method === 'PATCH'), false);
 });
 
 test('a lost ref-update response is recovered by exact ref, parent, tree, blob, and policy re-read', async () => {

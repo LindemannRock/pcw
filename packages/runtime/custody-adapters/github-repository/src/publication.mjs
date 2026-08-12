@@ -144,7 +144,7 @@ async function resolveHead(context, base) {
     path: `${base}/git/ref/heads/${BRANCH}`,
   });
   if (!result.available) {
-    return result.status === 404
+    return [404, 409].includes(result.status)
       ? {available: true, head: null}
       : {available: false, head: null};
   }
