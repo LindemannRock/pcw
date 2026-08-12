@@ -333,6 +333,27 @@ test('empty-repository 409 is null genesis only and cannot satisfy a successor e
   assert.equal(provider.calls.some(({method}) => method === 'POST' || method === 'PATCH'), false);
 });
 
+test('uninitialized object storage rejects genesis without fallback or ref mutation', async () => {
+  const state = await fixture();
+  const provider = new FakeGitHub();
+  provider.emptyRefStatus = 409;
+  const original = provider.execute.bind(provider);
+  provider.execute = async (call) => {
+    if (call.argumentsList[4] === 'POST' && call.argumentsList[5].endsWith('/git/blobs')) {
+      provider.calls.push({method: 'POST', path: call.argumentsList[5], body: null, stdin: Buffer.from(call.stdin)});
+      return provider.failure(409);
+    }
+    return original(call);
+  };
+  const result = await publishSuiteAnchorToGitHub(
+    request(state, state.first, state.firstDigest, null), capabilities(provider),
+  );
+  assert.equal(result.outcome, 'unavailable');
+  assert.equal(provider.ref, null);
+  assert.equal(provider.calls.some(({path}) => path.includes('/contents/')), false);
+  assert.equal(provider.calls.some(({path}) => path.endsWith('/git/refs')), false);
+});
+
 test('a lost ref-update response is recovered by exact ref, parent, tree, blob, and policy re-read', async () => {
   const state = await fixture();
   const provider = new FakeGitHub();
