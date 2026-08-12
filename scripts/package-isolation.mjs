@@ -330,6 +330,63 @@ const PACKAGES = Object.freeze([
     }],
   },
   {
+    directory: 'packages/runtime/custody-adapters/github-repository',
+    name: '@proof-carrying-workflows/github-repository-custody-adapter',
+    exports: [
+      'GITHUB_REPOSITORY_CUSTODY_BRANCH',
+      'GITHUB_REPOSITORY_CUSTODY_PROVIDER_KIND',
+      'GITHUB_REPOSITORY_CUSTODY_PROVIDER_SCOPE',
+      'GitHubRepositoryCustodyError',
+      'canonicalGitHubRepositoryProtectionObservation',
+      'canonicalGitHubRepositoryPublicationReceipt',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/github-repository-custody-adapter/contracts',
+      exports: [
+        'GITHUB_REPOSITORY_CUSTODY_BRANCH',
+        'GITHUB_REPOSITORY_CUSTODY_PROVIDER_KIND',
+        'GITHUB_REPOSITORY_CUSTODY_PROVIDER_SCOPE',
+        'canonicalGitHubRepositoryProtectionObservation',
+        'canonicalGitHubRepositoryPublicationReceipt',
+      ],
+    }, {
+      name: '@proof-carrying-workflows/github-repository-custody-adapter/inspection',
+      exports: ['inspectGitHubRepositoryProtection'],
+    }, {
+      name: '@proof-carrying-workflows/github-repository-custody-adapter/publication',
+      exports: ['publishSuiteAnchorToGitHub'],
+    }],
+  },
+  {
+    directory: 'packages/runtime/signer-adapters/macos-keychain',
+    name: '@proof-carrying-workflows/macos-keychain-signer-adapter',
+    exports: [
+      'MACOS_KEYCHAIN_CUSTODY_MODEL',
+      'MacosKeychainSignerError',
+      'buildMacosKeychainKeyReference',
+      'canonicalMacosKeychainKeyReference',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/macos-keychain-signer-adapter/contracts',
+      exports: [
+        'MACOS_KEYCHAIN_CUSTODY_MODEL',
+        'buildMacosKeychainKeyReference',
+        'canonicalMacosKeychainKeyReference',
+      ],
+    }, {
+      name: '@proof-carrying-workflows/macos-keychain-signer-adapter/key-lifecycle',
+      exports: [
+        'createMacosKeychainKey',
+        'deleteMacosKeychainKey',
+        'importMacosKeychainKey',
+        'inspectMacosKeychainKey',
+      ],
+    }, {
+      name: '@proof-carrying-workflows/macos-keychain-signer-adapter/signing',
+      exports: ['createMacosKeychainSigner'],
+    }],
+  },
+  {
     directory: 'packages/profiles/craft-plugin/profile',
     name: '@proof-carrying-workflows/craft-plugin-profile',
     exports: [
@@ -503,6 +560,18 @@ const PACKAGES = Object.freeze([
     }, {
       name: '@proof-carrying-workflows/suite-anchor-custody-validation/preflight',
       exports: ['runLocalSuiteAnchorCustodyPreflight'],
+    }],
+  },
+  {
+    directory: 'validation/scenarios/remote-anchor-custody',
+    name: '@proof-carrying-workflows/remote-anchor-custody-validation',
+    exports: [
+      'REMOTE_ANCHOR_CUSTODY_LIMITATIONS',
+      'runInjectedRemoteAnchorCustodyScenario',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/remote-anchor-custody-validation/scenario',
+      exports: ['runInjectedRemoteAnchorCustodyScenario'],
     }],
   },
 ]);

@@ -18,6 +18,10 @@ import {
   computeSuiteAnchorPublicationDigest,
 } from '@proof-carrying-workflows/suite-anchor-custody/contracts';
 import {verifySuiteAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/verification';
+import {
+  canonicalSuiteCheckpointTrustPolicy,
+  computeSuiteCheckpointTrustPolicyDigest,
+} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
 
 import {canonicalGitRepositoryPublicationReceipt} from './contracts.mjs';
 import {
@@ -292,9 +296,12 @@ async function showFile(context, repository, bare, head, path) {
 function publicationPaths(publication, publicationDigest) {
   const sequence = String(publication.sequence).padStart(16, '0');
   const digest = publicationDigest.slice('sha256:'.length);
+  const policyDigest = publication.trustPolicy.digest.slice('sha256:'.length);
   return {
-    directory: 'publications',
+    publicationDirectory: 'publications',
+    policyDirectory: 'policies',
     publication: `publications/${sequence}-${digest}.json`,
+    policy: `policies/${policyDigest}.json`,
     head: 'publication-head.json',
   };
 }
@@ -315,11 +322,13 @@ function receipt({outcome, publicationDigest, expectedProviderHead, observedProv
   });
 }
 
-async function exactCommittedPublication(context, repository, bare, head, paths, publicationBytes, headBytes) {
+async function exactCommittedPublication(context, repository, bare, head, paths, publicationBytes, headBytes, policyBytes) {
   const storedPublication = await showFile(context, repository, bare, head, paths.publication);
   const storedHead = await showFile(context, repository, bare, head, paths.head);
-  return storedPublication !== null && storedHead !== null &&
-    storedPublication.equals(publicationBytes) && storedHead.equals(headBytes);
+  const storedPolicy = await showFile(context, repository, bare, head, paths.policy);
+  return storedPublication !== null && storedHead !== null && storedPolicy !== null &&
+    storedPublication.equals(publicationBytes) && storedHead.equals(headBytes) &&
+    storedPolicy.equals(policyBytes);
 }
 
 function parseHeadRecord(bytes) {
@@ -355,6 +364,14 @@ async function predecessorMatches(context, repository, bare, head, publication) 
     if (!predecessorBytes.equals(Buffer.from(`${stableStringify(predecessor)}\n`, 'utf8')) ||
       computeSuiteAnchorPublicationDigest(predecessor) !== value.publicationDigest ||
       stableStringify(predecessor.store) !== stableStringify(publication.store)) return false;
+    const predecessorPolicyPath = `policies/${predecessor.trustPolicy.digest.slice('sha256:'.length)}.json`;
+    const predecessorPolicyBytes = await showFile(context, repository, bare, head, predecessorPolicyPath);
+    if (predecessorPolicyBytes === null) return false;
+    const predecessorPolicy = canonicalSuiteCheckpointTrustPolicy(
+      JSON.parse(predecessorPolicyBytes.toString('utf8')),
+    );
+    if (!predecessorPolicyBytes.equals(Buffer.from(`${stableStringify(predecessorPolicy)}\n`, 'utf8')) ||
+      computeSuiteCheckpointTrustPolicyDigest(predecessorPolicy) !== predecessor.trustPolicy.digest) return false;
     const previousCount = predecessor.checkpoint.value.ledger.eventCount;
     const currentCount = publication.checkpoint.value.ledger.eventCount;
     return currentCount > previousCount ||
@@ -364,7 +381,7 @@ async function predecessorMatches(context, repository, bare, head, publication) 
   }
 }
 
-async function currentCommitMatches(context, repository, bare, head, expectedParent, publication, paths, publicationBytes, headBytes) {
+async function currentCommitMatches(context, repository, bare, head, expectedParent, publication, paths, publicationBytes, headBytes, policyBytes) {
   if (head === null || !await exactCommittedPublication(
     context,
     repository,
@@ -373,6 +390,7 @@ async function currentCommitMatches(context, repository, bare, head, expectedPar
     paths,
     publicationBytes,
     headBytes,
+    policyBytes,
   )) return false;
   const parent = await parentOf(context, repository, head, bare);
   if (!parent.available || parent.parent !== expectedParent) return false;
@@ -459,12 +477,19 @@ async function changedWorktreePaths(context, repository) {
   return {available: true, paths};
 }
 
-async function exactInterruptedPrecommit(repository, changedPaths, paths, publicationState, headState, publicationBytes, headBytes, committedHeadBytes) {
-  const allowed = new Set([paths.publication, paths.head]);
+async function exactInterruptedPrecommit(repository, changedPaths, paths, publicationState, headState, policyState, publicationBytes, headBytes, policyBytes, committedHeadBytes, committedPolicyBytes) {
+  const allowed = new Set([paths.publication, paths.head, paths.policy]);
   if (changedPaths.size === 0 || [...changedPaths].some((path) => !allowed.has(path))) return false;
   if (publicationState !== 'regular') return false;
   try {
     if (!(await readFile(join(repository, paths.publication))).equals(publicationBytes)) return false;
+    if (policyState === 'regular') {
+      const observedPolicyBytes = await readFile(join(repository, paths.policy));
+      const expected = observedPolicyBytes.equals(policyBytes);
+      const unchangedCommitted = !changedPaths.has(paths.policy) && committedPolicyBytes !== null &&
+        observedPolicyBytes.equals(committedPolicyBytes);
+      if (!expected && !unchangedCommitted) return false;
+    } else if (changedPaths.has(paths.policy)) return false;
     if (headState === 'regular') {
       const observedHeadBytes = await readFile(join(repository, paths.head));
       const expected = observedHeadBytes.equals(headBytes);
@@ -478,20 +503,23 @@ async function exactInterruptedPrecommit(repository, changedPaths, paths, public
   }
 }
 
-async function restorePrecommit(context, repository, paths, oldHeadBytes, removeDirectory) {
+async function restorePrecommit(context, repository, paths, oldHeadBytes, oldPolicyBytes, removePublicationDirectory, removePolicyDirectory) {
   let ok = true;
   try {
     await rm(join(repository, paths.publication), {force: true});
+    if (oldPolicyBytes === null) await rm(join(repository, paths.policy), {force: true});
+    else await writeFile(join(repository, paths.policy), oldPolicyBytes, {flag: 'w', mode: 0o600});
     if (oldHeadBytes === null) await rm(join(repository, paths.head), {force: true});
     else await writeFile(join(repository, paths.head), oldHeadBytes, {flag: 'w', mode: 0o600});
-    if (removeDirectory) await rmdir(join(repository, paths.directory));
+    if (removePublicationDirectory) await rmdir(join(repository, paths.publicationDirectory));
+    if (removePolicyDirectory) await rmdir(join(repository, paths.policyDirectory));
   } catch {
     ok = false;
   }
   if (!await safeGitAdminState(repository, false)) return false;
-  const unstage = await execute(context, ['-C', repository, 'reset', '--quiet', '--', paths.publication, paths.head]);
+  const unstage = await execute(context, ['-C', repository, 'reset', '--quiet', '--', paths.publication, paths.head, paths.policy]);
   if (unstage.code !== 0) {
-    const removeIndex = await execute(context, ['-C', repository, 'rm', '--cached', '--quiet', '--ignore-unmatch', '--', paths.publication, paths.head]);
+    const removeIndex = await execute(context, ['-C', repository, 'rm', '--cached', '--quiet', '--ignore-unmatch', '--', paths.publication, paths.head, paths.policy]);
     if (removeIndex.code !== 0) ok = false;
   }
   const status = await execute(context, ['-C', repository, 'status', '--porcelain=v1', '-z', '--untracked-files=all']);
@@ -553,14 +581,19 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
       throw new GitRepositoryCustodyError('git-custody.repository-unsafe');
     }
     const paths = publicationPaths(publication, publicationDigest);
-    const directoryState = await directoryOrMissing(join(repository, paths.directory));
+    const publicationDirectoryState = await directoryOrMissing(join(repository, paths.publicationDirectory));
+    const policyDirectoryState = await directoryOrMissing(join(repository, paths.policyDirectory));
     const publicationState = await regularOrMissing(join(repository, paths.publication));
     const headState = await regularOrMissing(join(repository, paths.head));
+    const policyState = await regularOrMissing(join(repository, paths.policy));
     requireValue(
-      directoryState !== 'unsafe' && publicationState !== 'unsafe' && headState !== 'unsafe',
+      publicationDirectoryState !== 'unsafe' && policyDirectoryState !== 'unsafe' &&
+      publicationState !== 'unsafe' && headState !== 'unsafe' && policyState !== 'unsafe',
       'git-custody.repository-unsafe',
     );
     const publicationBytes = Buffer.from(`${stableStringify(publication)}\n`, 'utf8');
+    const canonicalTrustPolicy = canonicalSuiteCheckpointTrustPolicy(request.trustPolicy);
+    const policyBytes = Buffer.from(`${stableStringify(canonicalTrustPolicy)}\n`, 'utf8');
     const headBytes = Buffer.from(`${stableStringify({
       version: VERSION,
       publicationDigest,
@@ -574,6 +607,15 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
     const committedHeadBytes = initialLocal.head === null
       ? null
       : await showFile(context, repository, false, initialLocal.head, paths.head);
+    const committedPolicyBytes = initialLocal.head === null
+      ? null
+      : await showFile(context, repository, false, initialLocal.head, paths.policy);
+    if (policyState === 'regular') {
+      requireValue(
+        (await readFile(join(repository, paths.policy))).equals(policyBytes),
+        'git-custody.repository-unsafe',
+      );
+    }
     const worktreeChanges = await changedWorktreePaths(context, repository);
     const interruptedPrecommit = worktreeChanges.available && await exactInterruptedPrecommit(
       repository,
@@ -581,9 +623,12 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
       paths,
       publicationState,
       headState,
+      policyState,
       publicationBytes,
       headBytes,
+      policyBytes,
       committedHeadBytes,
+      committedPolicyBytes,
     );
     if (!worktreeChanges.available || (worktreeChanges.paths.size > 0 && !interruptedPrecommit)) {
       throw new GitRepositoryCustodyError('git-custody.repository-unsafe');
@@ -601,6 +646,7 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
         paths,
         publicationBytes,
         headBytes,
+        policyBytes,
       ) && await currentCommitMatches(
         context,
         remote,
@@ -611,6 +657,7 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
         paths,
         publicationBytes,
         headBytes,
+        policyBytes,
       )) {
       return receipt({
         outcome: 'published',
@@ -642,6 +689,7 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
           paths,
           publicationBytes,
           headBytes,
+          policyBytes,
         );
       if (!exactPending) {
         return receipt({outcome: 'diverged', publicationDigest, expectedProviderHead: request.expectedProviderHead, observedProviderHead: initialRemote.head});
@@ -655,7 +703,12 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
       let committed = false;
       try {
         await requireSafeAdminPair(repository, remote);
-        if (directoryState === 'missing') await mkdir(join(repository, paths.directory), {mode: 0o700});
+        if (publicationDirectoryState === 'missing') {
+          await mkdir(join(repository, paths.publicationDirectory), {mode: 0o700});
+        }
+        if (policyDirectoryState === 'missing') {
+          await mkdir(join(repository, paths.policyDirectory), {mode: 0o700});
+        }
         requireValue(
           publicationState === 'missing' || interruptedPrecommit,
           'git-custody.repository-unsafe',
@@ -663,13 +716,18 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
         if (publicationState === 'missing') {
           await writeFile(join(repository, paths.publication), publicationBytes, {flag: 'wx', mode: 0o600});
         }
+        if (policyState === 'missing') {
+          await writeFile(join(repository, paths.policy), policyBytes, {flag: 'wx', mode: 0o600});
+        }
         await writeFile(join(repository, paths.head), headBytes, {flag: 'w', mode: 0o600});
         await requireSafeAdminPair(repository, remote);
-        const add = await execute(context, ['-C', repository, 'add', '--', paths.publication, paths.head]);
+        const add = await execute(context, ['-C', repository, 'add', '--', paths.publication, paths.head, paths.policy]);
         if (add.code !== 0) throw new Error('add');
         const staged = await execute(context, ['-C', repository, 'diff', '--cached', '--name-only', '-z']);
         const stagedPaths = staged.stdout.toString('utf8').split('\0').filter(Boolean).sort();
-        if (staged.code !== 0 || JSON.stringify(stagedPaths) !== JSON.stringify([paths.head, paths.publication].sort())) {
+        const expectedStagedPaths = [paths.head, paths.publication];
+        if (committedPolicyBytes === null) expectedStagedPaths.push(paths.policy);
+        if (staged.code !== 0 || JSON.stringify(stagedPaths) !== JSON.stringify(expectedStagedPaths.sort())) {
           throw new Error('staged');
         }
         await requireSafeAdminPair(repository, remote);
@@ -687,7 +745,7 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
         const postCommitChanges = await changedWorktreePaths(context, repository);
         if (!parent.available || parent.parent !== request.expectedProviderHead ||
           !postCommitChanges.available || postCommitChanges.paths.size !== 0 ||
-          !await exactCommittedPublication(context, repository, false, localHead, paths, publicationBytes, headBytes)) {
+          !await exactCommittedPublication(context, repository, false, localHead, paths, publicationBytes, headBytes, policyBytes)) {
           return receipt({outcome: 'pending', publicationDigest, expectedProviderHead: request.expectedProviderHead, observedProviderHead: initialRemote.head});
         }
       } catch {
@@ -703,6 +761,7 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
             paths,
             publicationBytes,
             headBytes,
+            policyBytes,
           )) {
           return receipt({outcome: 'pending', publicationDigest, expectedProviderHead: request.expectedProviderHead, observedProviderHead: initialRemote.head, recovery: 'local-pending'});
         }
@@ -714,7 +773,9 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
           repository,
           paths,
           oldHeadBytes,
-          initialLocal.head === null,
+          committedPolicyBytes,
+          publicationDirectoryState === 'missing',
+          policyDirectoryState === 'missing',
         );
         return receipt({outcome: cleaned ? 'unavailable' : 'cleanup-failed', publicationDigest, expectedProviderHead: request.expectedProviderHead, observedProviderHead: initialRemote.head});
       }
@@ -738,6 +799,7 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
         paths,
         publicationBytes,
         headBytes,
+        policyBytes,
       );
       if (!exactRemote) {
         return receipt({outcome: 'diverged', publicationDigest, expectedProviderHead: request.expectedProviderHead, observedProviderHead: finalRemote.head});

@@ -170,6 +170,13 @@ test('publishes genesis and successor by exact fast-forward and re-reads exact b
   assert.equal(first.providerScope, 'local-bare-repository');
   assert.equal(first.remoteDurability, 'not-asserted');
   assert.equal(first.rollbackResistance, 'not-asserted');
+  const policyPath = `policies/${fixture.expectedTrustPolicyDigest.slice('sha256:'.length)}.json`;
+  const storedPolicy = await git(
+    fixture.gitExecutable,
+    ['--git-dir', fixture.remote, 'show', `${first.publishedProviderHead}:${policyPath}`],
+    fixture.root,
+  );
+  assert.equal(storedPolicy.toString('utf8'), `${stableStringify(fixture.trustPolicy)}\n`);
   const foreignHead = first.publishedProviderHead;
   await git(fixture.gitExecutable, ['--git-dir', fixture.remote, 'update-ref', 'refs/heads/foreign', foreignHead], fixture.root);
 
@@ -242,11 +249,16 @@ test('an ambiguous local commit response becomes exact pending state rather than
   assert.equal(recovered.recovery, 'local-pending');
 }));
 
-test('exact challenge-owned pre-commit crash residue resumes while any foreign residue still rejects', async () => withFixture(async (fixture) => {
+test('exact challenge-owned pre-commit crash residue, including full policy bytes, resumes while foreign residue rejects', async () => withFixture(async (fixture) => {
   const digest = fixture.firstDigest.slice('sha256:'.length);
   const publicationPath = join(fixture.local, 'publications', `0000000000000001-${digest}.json`);
   await mkdir(join(fixture.local, 'publications'));
+  await mkdir(join(fixture.local, 'policies'));
   await writeFile(publicationPath, `${stableStringify(fixture.first)}\n`);
+  await writeFile(
+    join(fixture.local, 'policies', `${fixture.expectedTrustPolicyDigest.slice('sha256:'.length)}.json`),
+    `${stableStringify(fixture.trustPolicy)}\n`,
+  );
   const recovered = await publishSuiteAnchorToGit(request(fixture, fixture.first, fixture.firstDigest, null));
   assert.equal(recovered.outcome, 'published');
 
@@ -432,6 +444,7 @@ test('pre-commit failure restores exact clean state and distinguishes cleanup fa
   assert.equal(unavailable.outcome, 'unavailable');
   assert.equal((await git(fixture.gitExecutable, ['-C', fixture.local, 'status', '--porcelain'], fixture.root)).length, 0);
   await assert.rejects(lstat(join(fixture.local, 'publication-head.json')), {code: 'ENOENT'});
+  await assert.rejects(lstat(join(fixture.local, 'policies')), {code: 'ENOENT'});
 
   const failCleanup = async ({gitExecutable, argumentsList, environment}) => {
     if (argumentsList.includes('commit') || argumentsList.includes('reset') || argumentsList.includes('rm')) {

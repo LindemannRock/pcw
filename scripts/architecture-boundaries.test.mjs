@@ -141,11 +141,15 @@ test('the generic suite checkpoint anchor owns its contract and isolates signing
 test('suite-anchor custody stays provider-neutral and concrete custody adapters depend one way', async () => {
   const workspaces = await workspaceManifests();
   const custody = await readJson('packages/runtime/suite-anchor-custody/package.json');
-  const adapter = await readJson('packages/runtime/custody-adapters/git-repository/package.json');
+  const gitAdapter = await readJson('packages/runtime/custody-adapters/git-repository/package.json');
+  const githubAdapter = await readJson('packages/runtime/custody-adapters/github-repository/package.json');
   assert.deepEqual(Object.keys(custody.exports).sort(), ['.', './contracts', './publication', './verification']);
-  assert.deepEqual(Object.keys(adapter.exports).sort(), ['.', './contracts', './publication']);
-  assert.ok(dependencyNames(adapter).includes('@proof-carrying-workflows/suite-anchor-custody'));
-  assert.equal(dependencyNames(custody).includes(adapter.name), false);
+  assert.deepEqual(Object.keys(gitAdapter.exports).sort(), ['.', './contracts', './publication']);
+  assert.deepEqual(Object.keys(githubAdapter.exports).sort(), ['.', './contracts', './inspection', './publication']);
+  for (const adapter of [gitAdapter, githubAdapter]) {
+    assert.ok(dependencyNames(adapter).includes('@proof-carrying-workflows/suite-anchor-custody'));
+    assert.equal(dependencyNames(custody).includes(adapter.name), false);
+  }
 
   const adapterNames = new Set(workspaces
     .filter(({directory}) => directory.startsWith('packages/runtime/custody-adapters/'))
@@ -164,10 +168,38 @@ test('suite-anchor custody stays provider-neutral and concrete custody adapters 
     assert.equal(source.includes('/custody-adapters/'), false, `${path} loads a concrete provider`);
     assert.equal(source.includes('./publication.mjs'), false, `${path} loads publication orchestration`);
   }
+  for (const directory of [
+    'packages/runtime/custody-adapters/git-repository',
+    'packages/runtime/custody-adapters/github-repository',
+  ]) {
+    for (const path of ['src/index.mjs', 'src/contracts.mjs']) {
+      const source = await readFile(new URL(`${directory}/${path}`, root), 'utf8');
+      assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${directory}/${path} loads provider capability`);
+      assert.equal(source.includes('./publication.mjs'), false, `${directory}/${path} loads publication`);
+      assert.equal(source.includes('./inspection.mjs'), false, `${directory}/${path} loads inspection`);
+    }
+  }
+});
+
+test('signer adapters are explicit one-way capabilities with a pure default contract entry', async () => {
+  const workspaces = await workspaceManifests();
+  const adapter = await readJson('packages/runtime/signer-adapters/macos-keychain/package.json');
+  assert.deepEqual(Object.keys(adapter.exports).sort(), ['.', './contracts', './key-lifecycle', './signing']);
+  const signerNames = new Set(workspaces
+    .filter(({directory}) => directory.startsWith('packages/runtime/signer-adapters/'))
+    .map(({manifest}) => manifest.name));
+  for (const {directory, manifest} of workspaces) {
+    if (!directory.startsWith('packages/core/') && !directory.startsWith('packages/runtime/')) continue;
+    if (directory.startsWith('packages/runtime/signer-adapters/')) continue;
+    for (const dependency of dependencyNames(manifest)) {
+      assert.equal(signerNames.has(dependency), false, `${manifest.name} depends outward on ${dependency}`);
+    }
+  }
   for (const path of ['src/index.mjs', 'src/contracts.mjs']) {
-    const source = await readFile(new URL(`packages/runtime/custody-adapters/git-repository/${path}`, root), 'utf8');
-    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads Git capability`);
-    assert.equal(source.includes('./publication.mjs'), false, `${path} loads Git publication`);
+    const source = await readFile(new URL(`packages/runtime/signer-adapters/macos-keychain/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads signer capability`);
+    assert.equal(source.includes('./key-lifecycle.mjs'), false, `${path} loads key lifecycle`);
+    assert.equal(source.includes('./signing.mjs'), false, `${path} loads signing`);
   }
 });
 

@@ -20,6 +20,8 @@
     "packages/runtime/suite-checkpoint-anchor",
     "packages/runtime/suite-anchor-custody",
     "packages/runtime/custody-adapters/git-repository",
+    "packages/runtime/custody-adapters/github-repository",
+    "packages/runtime/signer-adapters/macos-keychain",
     "packages/profiles/craft-plugin/profile",
     "packages/profiles/craft-plugin/evidence",
     "packages/profiles/craft-plugin/suite-store",
@@ -32,7 +34,8 @@
     "validation/scenarios/craft-plugin/evidence",
     "validation/scenarios/external-runtime",
     "validation/scenarios/suite-store-governance",
-    "validation/scenarios/suite-anchor-custody"
+    "validation/scenarios/suite-anchor-custody",
+    "validation/scenarios/remote-anchor-custody"
   ],
   "scripts": {
     "test": "npm run test:architecture && npm run test --workspaces --if-present",

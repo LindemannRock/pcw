@@ -1,0 +1,29 @@
+{
+  "name": "@proof-carrying-workflows/remote-anchor-custody-validation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./scenario": "./src/scenario.mjs"
+  },
+  "dependencies": {
+    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
+    "@proof-carrying-workflows/github-repository-custody-adapter": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0",
+    "@proof-carrying-workflows/macos-keychain-signer-adapter": "0.1.0",
+    "@proof-carrying-workflows/suite-anchor-custody": "0.1.0",
+    "@proof-carrying-workflows/suite-checkpoint-anchor": "0.1.0",
+    "@proof-carrying-workflows/suite-store": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

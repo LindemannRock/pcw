@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/suite-anchor-custody": "0.1.0"
+    "@proof-carrying-workflows/suite-anchor-custody": "0.1.0",
+    "@proof-carrying-workflows/suite-checkpoint-anchor": "0.1.0"
   },
   "devDependencies": {
     "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
