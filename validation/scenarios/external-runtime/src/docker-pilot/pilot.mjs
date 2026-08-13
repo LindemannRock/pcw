@@ -10,6 +10,7 @@ import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workfl
 import {computeExternalRuntimeTrustPolicyDigest} from '@proof-carrying-workflows/authenticated-provenance/runtime-v2';
 import {acquireDockerLauncher} from '@proof-carrying-workflows/docker-engine-adapter/acquisition';
 import {DockerEngineAdapter, prepareDockerRuntime} from '@proof-carrying-workflows/docker-engine-adapter/adapter';
+import {computeReadOnlyInputTreeDigest} from '@proof-carrying-workflows/docker-engine-adapter/input-inspection';
 import {validateGuestToolManifest} from '@proof-carrying-workflows/docker-engine-adapter/contracts';
 import {
   computeExternalRuntimeAuthorityDigest,
@@ -119,6 +120,7 @@ async function scenario({root, name, timeoutMilliseconds, launcher, preparedFact
   const interpreter = configuration.guestToolManifest.tools[0];
   const scriptName = `${name}.mjs`;
   const scriptBytes = await readFile(join(configuration.repositoryPath, scriptName));
+  const candidateTree = await computeReadOnlyInputTreeDigest(configuration.repositoryPath);
   const plan = {
     version: '2', format: 'proof-carrying-workflows.external-runtime-plan', id: `docker-pilot-${name}`, challenge,
     adapter: adapterIdentity,
@@ -127,8 +129,8 @@ async function scenario({root, name, timeoutMilliseconds, launcher, preparedFact
     candidate: {baselineSnapshot: capture.repositoryState.baselineSnapshot, resultSnapshot: capture.repositoryState.resultSnapshot},
     checks: [{id: 'quality', executable: {path: `/workspace/candidate/${scriptName}`, contentDigest: sha(scriptBytes), invocation: {mode: 'interpreter', interpreter: {toolchainId: interpreter.id, path: interpreter.path, contentDigest: interpreter.contentDigest}}}, toolchainIds: [interpreter.id], arguments: [], environment: preparedFacts.imageEnvironment, targetExit: 0}],
     toolchain: configuration.guestToolManifest.tools.map(({id, contentDigest}) => ({id, contentDigest})),
-    inputs: [{id: 'candidate', kind: 'candidate', sourcePath: configuration.repositoryPath, contentDigest: sha(Buffer.from(capture.repositoryState.resultSnapshot))}],
-    mounts: [{id: 'candidate', kind: 'candidate', inputId: 'candidate', sourcePath: configuration.repositoryPath, targetPath: '/workspace/candidate', readOnly: true, contentDigest: sha(Buffer.from(capture.repositoryState.resultSnapshot))}],
+    inputs: [{id: 'candidate', kind: 'candidate', sourcePath: configuration.repositoryPath, contentDigest: candidateTree.contentDigest}],
+    mounts: [{id: 'candidate', kind: 'candidate', inputId: 'candidate', sourcePath: configuration.repositoryPath, targetPath: '/workspace/candidate', readOnly: true, contentDigest: candidateTree.contentDigest}],
     network: {mode: 'none', publishedPorts: []}, security: {user: 'non-root', noNewPrivileges: true, capabilities: 'drop-all', devices: [], secrets: [], hostSocket: false},
     resources: {cpuMillis: 500, memoryBytes: 134217728, pids: 64, timeoutMilliseconds, outputBytes: 65536},
     cleanup: {ownership: 'runner-ephemeral-only', resourceKinds: ['temp-config', 'container'], zeroResidueRequired: true},

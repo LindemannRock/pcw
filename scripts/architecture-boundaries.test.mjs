@@ -75,6 +75,7 @@ test('the Docker adapter exposes pure and capability-specific entries explicitly
     './acquisition',
     './adapter',
     './contracts',
+    './input-inspection',
     './inspection',
   ]);
 });

@@ -9,6 +9,7 @@ import {promisify} from 'node:util';
 
 import {acquireDockerLauncher} from '@proof-carrying-workflows/docker-engine-adapter/acquisition';
 import {DockerEngineAdapter, prepareDockerRuntime} from '@proof-carrying-workflows/docker-engine-adapter/adapter';
+import {computeReadOnlyInputTreeDigest} from '@proof-carrying-workflows/docker-engine-adapter/input-inspection';
 import {
   computeExternalRuntimeAuthorityDigest,
   computeExternalRuntimePlanDigest,
@@ -61,7 +62,7 @@ test('Docker adapter completes a supervisor pass with genuine v1 evidence and ze
         const marker = join(configRoot, 'attached.marker');
         if (await lstat(marker).then(() => true, () => false)) { await unlink(marker); state = 'exited'; }
         const check = activePlan.checks[0]; const mount = activePlan.mounts[0];
-        return {exitCode: 0, stderr: '', stdout: JSON.stringify([{Id: 'cid', Name: `/${args.at(-1)}`, Image: imageId, Config: {Labels: {'pcw.external-runtime.challenge': activePlan.challenge, 'pcw.external-runtime.owner': 'proof-carrying-workflows'}, User: '65532:65532', Hostname: 'pcw-runner', StopSignal: 'SIGTERM', Healthcheck: {Test: ['NONE']}, WorkingDir: mount.targetPath, Entrypoint: [check.executable.invocation.interpreter.path], Cmd: [check.executable.path], Env: [], AttachStdin: false, OpenStdin: false, StdinOnce: false, Tty: false}, HostConfig: {NetworkMode: 'none', ReadonlyRootfs: true, Privileged: false, CapDrop: ['ALL'], CapAdd: [], SecurityOpt: ['no-new-privileges:true'], Devices: [], PortBindings: {}, RestartPolicy: {Name: 'no', MaximumRetryCount: 0}, Memory: activePlan.resources.memoryBytes, MemorySwap: activePlan.resources.memoryBytes, CpuPeriod: 100000, CpuQuota: activePlan.resources.cpuMillis * 100, PidsLimit: activePlan.resources.pids}, Mounts: [{Source: mount.sourcePath, Destination: mount.targetPath, RW: false}], State: {Status: state, Running: false, Restarting: false, OOMKilled: false, Dead: false, Error: '', ExitCode: 0}}])};
+        return {exitCode: 0, stderr: '', stdout: JSON.stringify([{Id: 'cid', Name: `/${args.at(-1)}`, Image: imageId, Config: {Labels: {'pcw.external-runtime.challenge': activePlan.challenge, 'pcw.external-runtime.owner': 'proof-carrying-workflows'}, User: '65532:65532', Hostname: 'pcw-runner', StopSignal: 'SIGTERM', Healthcheck: {Test: ['NONE']}, WorkingDir: mount.targetPath, Entrypoint: [check.executable.invocation.interpreter.path], Cmd: [check.executable.path], Env: [], AttachStdin: false, OpenStdin: false, StdinOnce: false, Tty: false}, HostConfig: {NetworkMode: 'none', ReadonlyRootfs: true, Tmpfs: {'/tmp': 'rw,noexec,nosuid,nodev,size=536870912,mode=1777'}, Privileged: false, CapDrop: ['ALL'], CapAdd: [], SecurityOpt: ['no-new-privileges:true'], Devices: [], PortBindings: {}, RestartPolicy: {Name: 'no', MaximumRetryCount: 0}, Memory: activePlan.resources.memoryBytes, MemorySwap: activePlan.resources.memoryBytes, CpuPeriod: 100000, CpuQuota: activePlan.resources.cpuMillis * 100, PidsLimit: activePlan.resources.pids}, Mounts: [{Source: mount.sourcePath, Destination: mount.targetPath, RW: false}], State: {Status: state, Running: false, Restarting: false, OOMKilled: false, Dead: false, Error: '', ExitCode: 0}}])};
       }
       if (args[0] === 'container' && args[1] === 'wait') return {exitCode: 0, stdout: '0\n', stderr: ''};
       if (args[0] === 'container' && args[1] === 'rm') { present = false; return {exitCode: 0, stdout: '', stderr: ''}; }
@@ -71,6 +72,7 @@ test('Docker adapter completes a supervisor pass with genuine v1 evidence and ze
     const descriptor = Buffer.from('docker-engine-adapter@0.1.0\n'); const descriptorPath = join(root, 'adapter.identity'); await writeFile(descriptorPath, descriptor, {mode: 0o400});
     const adapterIdentity = {id: 'docker-engine-adapter', version: '0.1.0', executablePath: descriptorPath, contentDigest: byteDigest(descriptor)};
     const signing = createFakeRuntimeFixture(join(root, 'signing'));
+    const candidateTree = await computeReadOnlyInputTreeDigest(candidate);
     const plan = {
       version: '2', format: 'proof-carrying-workflows.external-runtime-plan', id: 'docker-adapter-e2e', challenge: 'challenge:docker-adapter-e2e-0001',
       adapter: adapterIdentity, launcher: {id: prepared.facts.launcher.id, version: prepared.facts.launcher.version, executablePath: launcher.path, contentDigest: launcher.contentDigest},
@@ -78,8 +80,8 @@ test('Docker adapter completes a supervisor pass with genuine v1 evidence and ze
       candidate: {baselineSnapshot: capture.repositoryState.baselineSnapshot, resultSnapshot: capture.repositoryState.resultSnapshot},
       checks: [{id: 'quality', executable: {path: '/workspace/candidate/check.mjs', contentDigest: byteDigest(checkBytes), invocation: {mode: 'interpreter', interpreter: {toolchainId: 'node', path: '/usr/local/bin/node', contentDigest: manifestPreimage.tools[0].contentDigest}}}, toolchainIds: ['node'], arguments: [], environment: {}, targetExit: 0}],
       toolchain: [{id: 'node', contentDigest: manifestPreimage.tools[0].contentDigest}],
-      inputs: [{id: 'candidate', kind: 'candidate', sourcePath: candidate, contentDigest: byteDigest(Buffer.from(capture.repositoryState.resultSnapshot))}],
-      mounts: [{id: 'candidate', kind: 'candidate', inputId: 'candidate', sourcePath: candidate, targetPath: '/workspace/candidate', readOnly: true, contentDigest: byteDigest(Buffer.from(capture.repositoryState.resultSnapshot))}],
+      inputs: [{id: 'candidate', kind: 'candidate', sourcePath: candidate, contentDigest: candidateTree.contentDigest}],
+      mounts: [{id: 'candidate', kind: 'candidate', inputId: 'candidate', sourcePath: candidate, targetPath: '/workspace/candidate', readOnly: true, contentDigest: candidateTree.contentDigest}],
       network: {mode: 'none', publishedPorts: []}, security: {user: 'non-root', noNewPrivileges: true, capabilities: 'drop-all', devices: [], secrets: [], hostSocket: false},
       resources: {cpuMillis: 500, memoryBytes: 134217728, pids: 64, timeoutMilliseconds: 5000, outputBytes: 65536}, cleanup: {ownership: 'runner-ephemeral-only', resourceKinds: ['temp-config', 'container'], zeroResidueRequired: true},
     };

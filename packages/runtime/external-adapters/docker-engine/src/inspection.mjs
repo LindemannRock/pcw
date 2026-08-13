@@ -106,6 +106,7 @@ export function validateDockerContainerInspection(value, expected) {
       labels['pcw.external-runtime.challenge'] === expected.challenge &&
       labels['pcw.external-runtime.owner'] === 'proof-carrying-workflows' &&
       host.NetworkMode === 'none' && host.ReadonlyRootfs === true && host.Privileged === false && config.User === expected.user &&
+      JSON.stringify(host.Tmpfs ?? {}) === JSON.stringify(expected.tmpfs) &&
       host.CapDrop?.length === 1 && host.CapDrop[0] === 'ALL' && valueOrEmpty(host.CapAdd).length === 0 &&
       security.length === 1 && ['no-new-privileges', 'no-new-privileges:true'].includes(security[0]) &&
       valueOrEmpty(host.Devices).length === 0 && Object.keys(host.PortBindings ?? {}).length === 0 &&

@@ -8,7 +8,8 @@
   ],
   "exports": {
     ".": "./src/index.mjs",
-    "./docker-pilot": "./src/docker-pilot/pilot.mjs"
+    "./docker-pilot": "./src/docker-pilot/pilot.mjs",
+    "./composer-ci-pilot": "./src/composer-ci/pilot.mjs"
   },
   "dependencies": {
     "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
@@ -23,6 +24,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "pilot:docker": "node src/docker-pilot/cli.mjs"
+    "pilot:docker": "node src/docker-pilot/cli.mjs",
+    "pilot:composer-ci": "node src/composer-ci/cli.mjs"
   }
 }

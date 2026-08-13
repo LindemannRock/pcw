@@ -62,7 +62,7 @@ export function validateDockerAdapterConfiguration(configuration) {
 function requireDockerPlan(plan, configuration) {
   const normalized = validateExternalRuntimePlan(plan);
   if (normalized.checks.length !== 1 || normalized.cleanup.resourceKinds.join(',') !== 'temp-config,container' ||
-    normalized.inputs.length !== 1 || normalized.inputs[0].kind !== 'candidate' || normalized.mounts.length !== 1 || normalized.mounts[0].kind !== 'candidate' ||
+    normalized.inputs.filter(({kind}) => kind === 'candidate').length !== 1 ||
     normalized.network.mode !== 'none' || normalized.security.user !== 'non-root' ||
     normalized.security.noNewPrivileges !== true || normalized.security.capabilities !== 'drop-all' ||
     normalized.security.hostSocket !== false || normalized.security.devices.length !== 0 || normalized.security.secrets.length !== 0 ||
@@ -78,6 +78,8 @@ function requireDockerPlan(plan, configuration) {
     const interpreter = check.executable.invocation.interpreter;
     const tool = manifestTools.get(interpreter.toolchainId);
     if (tool?.path !== interpreter.path || tool.contentDigest !== interpreter.contentDigest) fail('docker-engine.guest-tools-invalid');
+    const imageExecutable = [...manifestTools.values()].find((candidate) => candidate.path === check.executable.path);
+    if (imageExecutable !== undefined && imageExecutable.contentDigest !== check.executable.contentDigest) fail('docker-engine.guest-tools-invalid');
   }
   return normalized;
 }
@@ -98,6 +100,7 @@ export function buildDockerContainerCreateArguments(plan, configuration) {
     '--pull', 'never', '--platform', `${normalized.platform.os}/${normalized.platform.architecture}`,
     '--hostname', 'pcw-runner', '--restart', 'no', '--stop-signal', 'SIGTERM', '--no-healthcheck',
     '--network', 'none', '--read-only', '--user', `${config.uid}:${config.gid}`,
+    '--tmpfs', '/tmp:rw,noexec,nosuid,nodev,size=536870912,mode=1777',
     '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
     '--memory', String(normalized.resources.memoryBytes), '--memory-swap', String(normalized.resources.memoryBytes),
     '--cpu-period', '100000', '--cpu-quota', String(normalized.resources.cpuMillis * 100), '--pids-limit', String(normalized.resources.pids),

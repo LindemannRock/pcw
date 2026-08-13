@@ -23,6 +23,7 @@ import {
   runBoundedDockerInspection,
 } from './inspection.mjs';
 import {verifyCachedDockerLauncher} from './acquisition.mjs';
+import {verifyReadOnlyInputTrees} from './input-inspection.mjs';
 
 const CONFIG_CONTENT = '{"auths":{},"credHelpers":{},"plugins":{}}\n';
 const CONFIG_MANIFEST = 'pcw-owner.json';
@@ -67,10 +68,17 @@ async function validateRunConfig(directory, challenge, ownershipLabel) {
   await readExactOwned(join(directory, CONFIG_MANIFEST), `${JSON.stringify({version: '1', challenge, ownershipLabel})}\n`, 0o600);
 }
 
-export async function verifyCandidateExecutable(plan) {
+export async function verifyCandidateExecutable(plan, configuration = null) {
   const check = plan.checks[0];
   if (check.executable.invocation.mode !== 'interpreter') return;
-  const mount = plan.mounts[0];
+  const imageTool = configuration?.guestToolManifest.tools.find(({path}) => path === check.executable.path);
+  if (imageTool !== undefined) {
+    if (imageTool.contentDigest !== check.executable.contentDigest) throw new ExternalRuntimeError('external-runtime.provenance-drift');
+    return;
+  }
+  const mount = plan.mounts.find(({kind, targetPath}) => kind === 'candidate' &&
+    (check.executable.path === targetPath || check.executable.path.startsWith(`${targetPath}/`)));
+  if (mount === undefined) throw new ExternalRuntimeError('external-runtime.provenance-drift');
   const guestRelative = relative(mount.targetPath, check.executable.path);
   if (guestRelative === '' || guestRelative.startsWith(`..${sep}`) || guestRelative === '..' || guestRelative.startsWith('/')) throw new ExternalRuntimeError('external-runtime.provenance-drift');
   const sourcePath = join(mount.sourcePath, guestRelative);
@@ -119,6 +127,7 @@ function expectedContainer(plan, configuration) {
     arguments: invocation.mode === 'direct' ? check.arguments : [check.executable.path, ...check.arguments],
     environment: Object.entries(check.environment).map(([name, value]) => `${name}=${value}`),
     mounts: plan.mounts.map(({sourcePath: source, targetPath: target}) => ({source, target, readOnly: true})),
+    tmpfs: {'/tmp': 'rw,noexec,nosuid,nodev,size=536870912,mode=1777'},
   };
 }
 
@@ -173,7 +182,8 @@ export class DockerEngineAdapter {
     const facts = await this.currentFacts(configDirectory);
     if (!same(facts, this.preparedFacts) || !runtimeMatchesAuthority(facts, authority, this.launcher) ||
       this.active.plan.launcher.executablePath !== this.launcher.path || this.active.plan.launcher.contentDigest !== this.launcher.contentDigest ||
-      !same(this.active.plan.adapter, this.adapterIdentity) || !same(this.active.plan.checks[0].environment, facts.imageEnvironment)) {
+      !same(this.active.plan.adapter, this.adapterIdentity) ||
+      Object.keys(this.active.plan.checks[0].environment).sort().join('\0') !== Object.keys(facts.imageEnvironment).sort().join('\0')) {
       throw new ExternalRuntimeError('external-runtime.runtime-drift');
     }
     return facts;
@@ -181,7 +191,8 @@ export class DockerEngineAdapter {
 
   async finalize({authority}) {
     await this.requireStableRuntime(authority, this.configuration.configRoot);
-    await verifyCandidateExecutable(this.active.plan);
+    await verifyCandidateExecutable(this.active.plan, this.configuration);
+    await verifyReadOnlyInputTrees(this.active.plan);
     return true;
   }
 
@@ -224,7 +235,8 @@ export class DockerEngineAdapter {
     }
     if (resource.kind !== 'container' || this.active === null || this.active.plan.challenge !== challenge) throw new ExternalRuntimeError('external-runtime.ownership-invalid');
     const environment = await this.environment(challenge);
-    await verifyCandidateExecutable(this.active.plan);
+    await verifyCandidateExecutable(this.active.plan, this.configuration);
+    await verifyReadOnlyInputTrees(this.active.plan);
     await this.requireStableRuntime(this.active.authority, this.configDirectory(challenge));
     await genericCommand(this.run, this.launcher.path, environment, buildDockerContainerCreateArguments(this.active.plan, this.configuration));
     await inspectDockerContainer({launcherPath: this.launcher.path, environment, containerName: dockerOwnership(challenge).containerName, expected: expectedContainer(this.active.plan, this.configuration), run: this.run});
@@ -237,7 +249,8 @@ export class DockerEngineAdapter {
     if (signal !== null) throw new ExternalRuntimeError('external-runtime.signal');
     const environment = await this.environment(plan.challenge);
     const ownership = dockerOwnership(plan.challenge);
-    await verifyCandidateExecutable(plan);
+    await verifyCandidateExecutable(plan, this.configuration);
+    await verifyReadOnlyInputTrees(plan);
     await this.requireStableRuntime(authority, configDirectory);
     const before = await inspectDockerContainer({launcherPath: this.launcher.path, environment, containerName: ownership.containerName, expected: expectedContainer(plan, this.configuration), run: this.run});
     if (before.running || before.status !== 'created' || before.oomKilled || before.dead || before.restarting || before.error !== '') throw new ExternalRuntimeError('external-runtime.runtime-drift');
@@ -257,7 +270,8 @@ export class DockerEngineAdapter {
     });
     const after = await inspectDockerContainer({launcherPath: this.launcher.path, environment, containerName: ownership.containerName, expected: expectedContainer(plan, this.configuration), run: this.run});
     const evidenceExit = evidenceArtifact.checks[0].exitCode;
-    await verifyCandidateExecutable(plan);
+    await verifyCandidateExecutable(plan, this.configuration);
+    await verifyReadOnlyInputTrees(plan);
     if (after.oomKilled) throw new ExternalRuntimeError('external-runtime.oom');
     if (after.running || after.dead || after.restarting || after.error !== '' || after.status !== 'exited') throw new ExternalRuntimeError('external-runtime.engine-lost');
     if (after.exitCode !== evidenceExit) throw new ExternalRuntimeError('external-runtime.runtime-drift');

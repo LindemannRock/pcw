@@ -19,6 +19,7 @@ import {digestValue} from '../src/digests.mjs';
 import {validateDockerContainerInspection} from '../src/inspection.mjs';
 import {inspectDockerRuntime} from '../src/inspection.mjs';
 import {DockerEngineAdapter, verifyCandidateExecutable} from '../src/adapter.mjs';
+import {computeReadOnlyInputTreeDigest} from '../src/input-inspection.mjs';
 
 const sha = (character) => `sha256:${character.repeat(64)}`;
 
@@ -94,8 +95,8 @@ test('ownership is challenge-exact and does not expose host paths', () => {
 
 test('container inspection rejects entrypoint, mount, environment, policy, limit, label, and exit-shape drift', () => {
   const p = plan(); const config = configuration(); const ownership = dockerOwnership(p.challenge);
-  const expected = {containerName: ownership.containerName, challenge: p.challenge, imageContentId: p.image.contentId, user: '65532:65532', memoryBytes: p.resources.memoryBytes, cpuPeriod: 100000, cpuQuota: p.resources.cpuMillis * 100, pids: p.resources.pids, hostname: 'pcw-runner', workingDirectory: '/workspace/candidate', entrypoint: '/usr/local/bin/node', arguments: ['check.mjs'], environment: ['CI=1'], mounts: [{source: '/private/tmp/pcw-docker/candidate', target: '/workspace/candidate', readOnly: true}]};
-  const container = [{Id: 'container-id', Name: `/${ownership.containerName}`, Image: p.image.contentId, Config: {Labels: {'pcw.external-runtime.challenge': p.challenge, 'pcw.external-runtime.owner': 'proof-carrying-workflows'}, User: expected.user, Hostname: expected.hostname, StopSignal: 'SIGTERM', Healthcheck: {Test: ['NONE']}, WorkingDir: expected.workingDirectory, Entrypoint: [expected.entrypoint], Cmd: expected.arguments, Env: expected.environment, AttachStdin: false, OpenStdin: false, StdinOnce: false, Tty: false}, HostConfig: {NetworkMode: 'none', ReadonlyRootfs: true, Privileged: false, CapDrop: ['ALL'], CapAdd: [], SecurityOpt: ['no-new-privileges'], Devices: [], PortBindings: {}, RestartPolicy: {Name: 'no', MaximumRetryCount: 0}, Memory: expected.memoryBytes, MemorySwap: expected.memoryBytes, CpuPeriod: expected.cpuPeriod, CpuQuota: expected.cpuQuota, PidsLimit: expected.pids}, Mounts: [{Source: expected.mounts[0].source, Destination: expected.mounts[0].target, RW: false}], State: {Status: 'created', Running: false, Restarting: false, OOMKilled: false, Dead: false, Error: '', ExitCode: 0}}];
+  const expected = {containerName: ownership.containerName, challenge: p.challenge, imageContentId: p.image.contentId, user: '65532:65532', memoryBytes: p.resources.memoryBytes, cpuPeriod: 100000, cpuQuota: p.resources.cpuMillis * 100, pids: p.resources.pids, hostname: 'pcw-runner', workingDirectory: '/workspace/candidate', entrypoint: '/usr/local/bin/node', arguments: ['check.mjs'], environment: ['CI=1'], mounts: [{source: '/private/tmp/pcw-docker/candidate', target: '/workspace/candidate', readOnly: true}], tmpfs: {'/tmp': 'rw,noexec,nosuid,nodev,size=536870912,mode=1777'}};
+  const container = [{Id: 'container-id', Name: `/${ownership.containerName}`, Image: p.image.contentId, Config: {Labels: {'pcw.external-runtime.challenge': p.challenge, 'pcw.external-runtime.owner': 'proof-carrying-workflows'}, User: expected.user, Hostname: expected.hostname, StopSignal: 'SIGTERM', Healthcheck: {Test: ['NONE']}, WorkingDir: expected.workingDirectory, Entrypoint: [expected.entrypoint], Cmd: expected.arguments, Env: expected.environment, AttachStdin: false, OpenStdin: false, StdinOnce: false, Tty: false}, HostConfig: {NetworkMode: 'none', ReadonlyRootfs: true, Tmpfs: expected.tmpfs, Privileged: false, CapDrop: ['ALL'], CapAdd: [], SecurityOpt: ['no-new-privileges'], Devices: [], PortBindings: {}, RestartPolicy: {Name: 'no', MaximumRetryCount: 0}, Memory: expected.memoryBytes, MemorySwap: expected.memoryBytes, CpuPeriod: expected.cpuPeriod, CpuQuota: expected.cpuQuota, PidsLimit: expected.pids}, Mounts: [{Source: expected.mounts[0].source, Destination: expected.mounts[0].target, RW: false}], State: {Status: 'created', Running: false, Restarting: false, OOMKilled: false, Dead: false, Error: '', ExitCode: 0}}];
   assert.equal(validateDockerContainerInspection(container, expected).exitCode, 0);
   for (const mutate of [
     (value) => { value[0].Config.Entrypoint = ['/bin/sh']; },
@@ -219,5 +220,19 @@ test('interpreted candidate executable bytes are rehashed from the exact mounted
     await assert.rejects(verifyCandidateExecutable(value), {code: 'external-runtime.provenance-drift'});
     await rm(join(root, 'check.mjs')); await symlink('/etc/passwd', join(root, 'check.mjs'));
     await assert.rejects(verifyCandidateExecutable(value));
+  } finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('read-only input trees bind files, modes, directories, and link payloads', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'pcw-docker-input.')));
+  try {
+    await mkdir(join(root, 'src')); await writeFile(join(root, 'src', 'file.php'), '<?php\n');
+    await symlink('src/file.php', join(root, 'alias.php'));
+    const first = await computeReadOnlyInputTreeDigest(root);
+    assert.equal(first.entries, 3); assert.equal(first.bytes, 18); assert.match(first.contentDigest, /^sha256:[0-9a-f]{64}$/u);
+    assert.deepEqual(await computeReadOnlyInputTreeDigest(root), first);
+    await writeFile(join(root, 'src', 'file.php'), '<?php changed\n');
+    assert.notEqual((await computeReadOnlyInputTreeDigest(root)).contentDigest, first.contentDigest);
+    await assert.rejects(computeReadOnlyInputTreeDigest(root, {maximumEntries: 1}), {code: 'docker-engine.input-too-large'});
   } finally { await rm(root, {recursive: true, force: true}); }
 });

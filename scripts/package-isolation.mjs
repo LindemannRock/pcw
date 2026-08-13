@@ -161,6 +161,9 @@ const PACKAGES = Object.freeze([
       name: '@proof-carrying-workflows/docker-engine-adapter/acquisition',
       exports: ['acquireDockerLauncher', 'verifyCachedDockerLauncher'],
     }, {
+      name: '@proof-carrying-workflows/docker-engine-adapter/input-inspection',
+      exports: ['computeReadOnlyInputTreeDigest', 'verifyReadOnlyInputTrees'],
+    }, {
       name: '@proof-carrying-workflows/docker-engine-adapter/inspection',
       exports: ['inspectDockerRuntime', 'validateDockerContainerInspection'],
     }, {
