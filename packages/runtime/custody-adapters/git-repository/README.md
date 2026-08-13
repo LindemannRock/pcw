@@ -6,4 +6,6 @@ The adapter compares the exact externally supplied provider head, appends one pu
 
 The additive version-2 request publishes the compact public commitment and full public v2 policy while retaining the complete checkpoint only as private verification input. Genesis fixes the branch to one publication version; a mixed v1/v2 predecessor fails closed. Version-1 request fields and emitted bytes are unchanged.
 
+Every Git invocation is shell-free and disables hooks, signing, automatic maintenance, and automatic garbage collection. Disabling background repository maintenance is part of the ownership boundary: publication must not outlive an unjournaled maintenance child or race its transient lock files. Administrative trees are re-inspected around every mutation boundary; ordinary observed redirection or unsafe residue fails closed.
+
 The provider receipt is noncanonical process output. It always identifies `providerScope: "local-bare-repository"` and states that remote durability and rollback resistance are not asserted. This package has no remote-provider registry, URL transport, force push, merge, branch-protection claim, credentials, network behavior, or current-policy selection.

@@ -106,6 +106,8 @@ function gitArguments(argumentsList) {
     '-c', 'core.hooksPath=/dev/null',
     '-c', 'commit.gpgSign=false',
     '-c', 'tag.gpgSign=false',
+    '-c', 'gc.auto=0',
+    '-c', 'maintenance.auto=false',
     '-c', 'protocol.file.allow=always',
     '-c', 'diff.external=',
     ...argumentsList,

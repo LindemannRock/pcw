@@ -429,6 +429,8 @@ test('Git invocation is shell-free, defensively configured, and never requests m
   assert.ok(calls.length > 0);
   for (const argumentsList of calls) {
     assert.deepEqual(argumentsList.slice(0, 2), ['-c', 'core.hooksPath=/dev/null']);
+    assert.ok(argumentsList.includes('gc.auto=0'));
+    assert.ok(argumentsList.includes('maintenance.auto=false'));
     assert.equal(argumentsList.includes('--force'), false);
     assert.equal(argumentsList.includes('-f'), false);
     assert.equal(argumentsList.includes('merge'), false);
