@@ -120,7 +120,7 @@ export function dockerProcessEnvironment(endpoint, configDirectory) {
     DOCKER_CONFIG: configDirectory,
     DOCKER_HOST: endpoint,
     DOCKER_CLI_HINTS: 'false',
-    HOME: configDirectory,
+    HOME: '/var/empty',
   });
 }
 

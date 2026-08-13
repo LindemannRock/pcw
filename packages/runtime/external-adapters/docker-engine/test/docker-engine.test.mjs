@@ -55,7 +55,11 @@ test('pure contracts build an exact hardened create and attached start command',
   for (const required of ['--pull', 'never', '--platform', 'linux/arm64', '--hostname', 'pcw-runner', '--restart', 'no', '--stop-signal', 'SIGTERM', '--no-healthcheck', 'none', '--read-only', '65532:65532', 'ALL', 'no-new-privileges', '--cpu-period', '100000', '--cpu-quota', '50000', '/workspace/candidate', '/usr/local/bin/node', sha('a')]) assert.ok(args.includes(required));
   assert.ok(!args.includes('--tty')); assert.ok(!args.includes('--interactive')); assert.ok(!args.includes('--publish'));
   assert.deepEqual(buildDockerStartArguments(plan().challenge).slice(0, 3), ['container', 'start', '--attach']);
-  assert.deepEqual(Object.keys(dockerProcessEnvironment(configuration().endpoint, configuration().configRoot)).sort(), ['DOCKER_CLI_HINTS', 'DOCKER_CONFIG', 'DOCKER_HOST', 'HOME']);
+  const environment = dockerProcessEnvironment(configuration().endpoint, configuration().configRoot);
+  assert.deepEqual(Object.keys(environment).sort(), ['DOCKER_CLI_HINTS', 'DOCKER_CONFIG', 'DOCKER_HOST', 'HOME']);
+  assert.equal(environment.DOCKER_CONFIG, configuration().configRoot);
+  assert.equal(environment.HOME, '/var/empty');
+  assert.notEqual(environment.HOME, environment.DOCKER_CONFIG);
 });
 
 test('contracts reject remote endpoints, root users, mutable image references, and guest manifest substitution', () => {
