@@ -68,6 +68,18 @@ test('validation workspaces remain private one-way scenario consumers', async ()
   }
 });
 
+test('the standalone CLI is a thin product package over the orchestrator API', async () => {
+  const manifest = await readJson('packages/product/cli/package.json');
+  assert.deepEqual(Object.keys(manifest.exports), ['.']);
+  assert.deepEqual(manifest.dependencies, {'@proof-carrying-workflows/orchestrator': '0.1.0'});
+  assert.equal(Object.hasOwn(manifest, 'bundledDependencies'), false);
+  const builder = await readFile(new URL('packages/product/cli/scripts/build.mjs', root), 'utf8');
+  assert.match(builder, /bundledDependencies = \['@proof-carrying-workflows\/orchestrator'\]/u);
+  const source = await readFile(new URL('packages/product/cli/src/cli.mjs', root), 'utf8');
+  assert.match(source, /@proof-carrying-workflows\/orchestrator\/cli-api/u);
+  assert.doesNotMatch(source, /packages\/runtime|validation\/|external-adapters/u);
+});
+
 test('the Docker adapter exposes pure and capability-specific entries explicitly', async () => {
   const manifest = await readJson('packages/runtime/external-adapters/docker-engine/package.json');
   assert.deepEqual(Object.keys(manifest.exports).sort(), [
@@ -77,7 +89,29 @@ test('the Docker adapter exposes pure and capability-specific entries explicitly
     './contracts',
     './input-inspection',
     './inspection',
+    './runner-private-network',
   ]);
+});
+
+test('additive external profiles depend inward without weakening external-runtime v2', async () => {
+  const profile = await readJson('packages/runtime/external-profiles/runner-private-network/package.json');
+  assert.deepEqual(Object.keys(profile.exports).sort(), ['.', './contracts', './signing', './verification']);
+  assert.deepEqual(Object.keys(profile.dependencies).sort(), [
+    '@proof-carrying-workflows/authenticated-provenance',
+    '@proof-carrying-workflows/evidence',
+    '@proof-carrying-workflows/external-runtime',
+    '@proof-carrying-workflows/kernel',
+  ]);
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs']) {
+    const source = await readFile(new URL(`packages/runtime/external-profiles/runner-private-network/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads an execution capability`);
+    assert.equal(source.includes('/external-adapters/'), false, `${path} imports a concrete engine adapter`);
+    assert.equal(source.includes('./signing.mjs'), false, `${path} imports private-key signing`);
+    assert.equal(source.includes('privateKey'), false, `${path} accepts a private key`);
+  }
+  const v2Contracts = await readFile(new URL('packages/runtime/external-runtime/src/contracts.mjs', root), 'utf8');
+  assert.match(v2Contracts, /value\.mode === 'none'/u);
+  assert.doesNotMatch(v2Contracts, /runner-private/u);
 });
 
 test('the suite store keeps pure and capability-bearing entries explicit', async () => {
@@ -236,5 +270,22 @@ test('the Craft suite-store adapter is an outward profile with an explicit inspe
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
     assert.equal(source.includes('/inspection'), false, `${path} loads live inspection`);
     assert.equal(source.includes('validation/'), false, `${path} imports validation`);
+  }
+});
+
+test('the Craft quality-gate adapter owns only technical claim mapping', async () => {
+  const manifest = await readJson('packages/profiles/craft-plugin/quality-gate/package.json');
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts']);
+  assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
+    '@proof-carrying-workflows/craft-plugin-suite-store',
+    '@proof-carrying-workflows/kernel',
+    '@proof-carrying-workflows/runner-private-network-profile',
+    '@proof-carrying-workflows/suite-store',
+  ]);
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/errors.mjs']) {
+    const source = await readFile(new URL(`packages/profiles/craft-plugin/quality-gate/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
+    assert.equal(source.includes('validation/'), false, `${path} imports validation`);
+    assert.equal(source.includes('/external-adapters/'), false, `${path} imports a concrete engine`);
   }
 });

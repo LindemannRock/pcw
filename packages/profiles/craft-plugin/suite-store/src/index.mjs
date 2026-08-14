@@ -7,6 +7,7 @@ export {
   computeCraftSuitePolicyDigest,
   computeCraftSuiteProposalDigest,
   deriveCraftPluginTargetIdentity,
+  deriveCraftPluginTargetId,
   getCraftSuitePolicy,
   validateCraftCurrentAssertion,
   validateCraftSuitePolicy,

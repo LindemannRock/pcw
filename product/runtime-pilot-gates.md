@@ -28,9 +28,15 @@ This is a Docker-adapter profile under the existing version-2 single-container c
 
 ## Composer `ci:full`
 
-Status: **next runtime profile, after the completed strict `composer ci` pilot**.
+Status: **strict runner-private-network profile and suite-topology pilot complete**.
 
-`composer ci:full` adds PHPUnit against Craft and requires a database. It therefore needs PCW-owned multi-container orchestration and an isolated internal network. Network-none must not be relaxed or reinterpreted to admit it. A new versioned runtime profile must explicitly bind the application and database images, internal network, database initialization, exact service identities, writable state, readiness, limits, teardown, and zero residue before this gate may run.
+`composer ci:full` adds PHPUnit against Craft and requires a database. It therefore runs under the separate version-1 `runner-private-network` profile rather than relaxing or reinterpreting network-none. The profile commits one immutable application image, one immutable database image, a single PCW-owned internal bridge, fixed `db` alias, no external egress, no published ports, exact database environment/readiness commitments, exact tool bytes, bounded writable tmpfs state, and cleanup for both containers, the network, and temporary configuration.
+
+The first real redirect-manager run passed at the same exact candidate snapshot as `composer ci`. It used task-owned read-only plugin/vendor/Base/logging inputs, immutable arm64 PHP and amd64 MySQL 8.4 images, and exact PHP/Composer/`mysqladmin` bytes. The signed result bound plan `sha256:97895d72b30e545a4fed0fc7c533e40459ac60fec003c387e2ad42deec13504d`, authority `sha256:5e7f3db42664ff2bc78fb13d183e4d42ba58dafe6094a57097822b1b62d14280`, v1 evidence `sha256:b5472ff64fbf46a62f3c63c8f4688a57b42947e81435b0e30b36f6967fc88037`, and observation `sha256:fb3eb02626a42ad216e12f5e96372e861ee82417c69cff8e9c735679d8935842`. Source repositories remained exact and final inspection found zero owned containers, networks, or task roots.
+
+This proves the caught pass/cleanup path only. The profile explicitly records `crashRecovery: not-claimed`; durable recovery after abrupt host-process, daemon, or power loss remains a production gate.
+
+A second real run at candidate snapshot `git-tree:sha1:acbbb24d1db47766aa9634362f1a40cebdfa4837` retained the verified result and registered only a technical `(quality-gate, composer-ci-full)` claim in a temporary suite store. With the exact redirect-manager, Base, and logging-library snapshots registered, the claim evaluated `current`. A committed `src/**` change made only in a disposable Base clone produced a cross-target dependency transition; after the clone was deleted, offline evaluation returned `invalidated`. The store and clone were removed after verification. This proves claim registration and Base fanout mechanics, not audit closure, domain currentness, release readiness, vendor-directory currentness after capture, or durable store retention.
 
 ## DDEV
 
@@ -50,7 +56,7 @@ Act is a CI-parity convenience already checked by real CI on push. Its external 
 
 - Direct Docker mechanics remain complete; no broader qualification was inferred.
 - `composer ci` moved into the immediate pilot slot and completed under the existing version-2 single-container, network-none contract.
-- `composer ci:full` split from `composer ci`; it moved behind the strict pilot and requires a new versioned multi-container/internal-network profile.
+- `composer ci:full` split from `composer ci`, moved behind the strict pilot, and has now completed under its distinct versioned multi-container/internal-network profile. Abrupt-process recovery remains open and was not absorbed into the pass result.
 - DDEV moved from a proposed future adapter to permanently outside PCW evidence execution. It remains a human development convenience and was not run.
 - Act moved from a later adapter prerequisite to indefinite deferral. It was not run or silently dropped.
 - Existing DDEV and Act recipe records remain unchanged and inert. No version-1 or version-2 evidence meaning is reinterpreted.

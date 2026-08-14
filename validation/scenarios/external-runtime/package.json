@@ -9,15 +9,20 @@
   "exports": {
     ".": "./src/index.mjs",
     "./docker-pilot": "./src/docker-pilot/pilot.mjs",
-    "./composer-ci-pilot": "./src/composer-ci/pilot.mjs"
+    "./composer-ci-pilot": "./src/composer-ci/pilot.mjs",
+    "./composer-ci-full-pilot": "./src/composer-ci-full/pilot.mjs"
   },
   "dependencies": {
     "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
+    "@proof-carrying-workflows/craft-plugin-quality-gate": "0.1.0",
+    "@proof-carrying-workflows/craft-plugin-suite-store": "0.1.0",
     "@proof-carrying-workflows/external-runtime": "0.1.0",
     "@proof-carrying-workflows/docker-engine-adapter": "0.1.0",
     "@proof-carrying-workflows/evidence": "0.1.0",
     "@proof-carrying-workflows/git-adapter": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0"
+    "@proof-carrying-workflows/kernel": "0.1.0",
+    "@proof-carrying-workflows/runner-private-network-profile": "0.1.0",
+    "@proof-carrying-workflows/suite-store": "0.1.0"
   },
   "engines": {
     "node": ">=22"
@@ -25,6 +30,8 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "pilot:docker": "node src/docker-pilot/cli.mjs",
-    "pilot:composer-ci": "node src/composer-ci/cli.mjs"
+    "pilot:composer-ci": "node src/composer-ci/cli.mjs",
+    "pilot:composer-ci-full": "node src/composer-ci-full/cli.mjs",
+    "pilot:composer-ci-full-topology": "node src/composer-ci-full/topology-cli.mjs"
   }
 }

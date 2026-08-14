@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+import {execFile} from 'node:child_process';
+import {cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {dirname, isAbsolute, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {promisify} from 'node:util';
+
+const execFileAsync = promisify(execFile);
+const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const repositoryRoot = resolve(packageRoot, '../../..');
+const dependencies = Object.freeze([
+  {name: '@proof-carrying-workflows/kernel', directory: 'packages/core/kernel'},
+  {name: '@proof-carrying-workflows/git-adapter', directory: 'packages/runtime/git-adapter'},
+  {name: '@proof-carrying-workflows/orchestrator', directory: 'packages/runtime/orchestrator'},
+]);
+
+async function copyPackage(source, destination, includeDevelopment = false) {
+  const manifest = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));
+  await mkdir(destination, {recursive: true, mode: 0o700});
+  await writeFile(join(destination, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`, {mode: 0o600});
+  for (const entry of manifest.files ?? []) await cp(join(source, entry), join(destination, entry), {recursive: true, preserveTimestamps: true});
+  for (const entry of ['README.md', 'LICENSE', 'LICENCE']) {
+    await cp(join(source, entry), join(destination, entry), {preserveTimestamps: true}).catch((error) => {
+      if (error?.code !== 'ENOENT') throw error;
+    });
+  }
+  if (includeDevelopment) await cp(join(source, 'src'), join(destination, 'src'), {recursive: true, preserveTimestamps: true});
+}
+
+export async function buildStandaloneArchive({outputDirectory, npmExecutable = 'npm'}) {
+  if (typeof outputDirectory !== 'string' || !isAbsolute(outputDirectory)) throw new Error('standalone.output-directory-invalid');
+  const output = resolve(outputDirectory);
+  await mkdir(output, {recursive: true, mode: 0o700});
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'pcw-standalone-build.')));
+  const staging = join(root, 'package');
+  const cache = join(root, 'npm-cache');
+  try {
+    await copyPackage(packageRoot, staging, true);
+    const distributionManifest = JSON.parse(await readFile(join(staging, 'package.json'), 'utf8'));
+    delete distributionManifest.scripts;
+    distributionManifest.bundledDependencies = ['@proof-carrying-workflows/orchestrator'];
+    await writeFile(join(staging, 'package.json'), `${JSON.stringify(distributionManifest, null, 2)}\n`, {mode: 0o600});
+    for (const dependency of dependencies) {
+      const destination = join(staging, 'node_modules', ...dependency.name.split('/'));
+      await copyPackage(join(repositoryRoot, dependency.directory), destination);
+    }
+    const result = await execFileAsync(npmExecutable, ['pack', '--json', '--ignore-scripts', '--pack-destination', output], {
+      cwd: staging,
+      encoding: 'utf8',
+      maxBuffer: 1024 * 1024,
+      timeout: 120_000,
+      env: {...process.env, npm_config_cache: cache, npm_config_offline: 'true', npm_config_update_notifier: 'false'},
+    });
+    const [record] = JSON.parse(result.stdout);
+    const bundled = [...record.bundled].sort();
+    const expected = dependencies.map(({name}) => name).sort();
+    if (bundled.join('\0') !== expected.join('\0')) throw new Error('standalone.bundle-closure-invalid');
+    return Object.freeze({
+      name: record.name,
+      version: record.version,
+      filename: record.filename,
+      archivePath: join(output, record.filename),
+      integrity: record.integrity,
+      shasum: record.shasum,
+      bundled,
+      entryCount: record.entryCount,
+    });
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+}
+
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const index = process.argv.indexOf('--output');
+  const outputDirectory = index === -1 ? null : process.argv[index + 1];
+  try {
+    const result = await buildStandaloneArchive({outputDirectory});
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+  } catch (error) {
+    const code = typeof error?.message === 'string' && /^standalone\.[a-z-]+$/u.test(error.message) ? error.message : 'standalone.build-failed';
+    process.stderr.write(`${code}\n`);
+    process.exitCode = 1;
+  }
+}

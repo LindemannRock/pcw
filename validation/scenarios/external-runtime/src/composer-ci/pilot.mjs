@@ -205,3 +205,11 @@ export async function runComposerCiPilot(environment = process.env) {
     if (root !== null && removeRoot) await rm(root, {recursive: true, force: true});
   }
 }
+
+export const composerCiPilotSupport = Object.freeze({
+  sha,
+  readAnchoredFile,
+  requireCleanExactRepository,
+  cloneExact,
+  environmentForComposer,
+});

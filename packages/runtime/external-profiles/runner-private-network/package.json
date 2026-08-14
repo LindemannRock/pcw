@@ -1,0 +1,21 @@
+{
+  "name": "@proof-carrying-workflows/runner-private-network-profile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "exports": {
+    ".": "./src/index.mjs",
+    "./contracts": "./src/contracts.mjs",
+    "./signing": "./src/signing.mjs",
+    "./verification": "./src/verification.mjs"
+  },
+  "files": ["README.md", "contract.md", "src"],
+  "dependencies": {
+    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
+    "@proof-carrying-workflows/evidence": "0.1.0",
+    "@proof-carrying-workflows/external-runtime": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0"
+  },
+  "scripts": {"test": "node --test test/*.test.mjs"}
+}

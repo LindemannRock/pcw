@@ -25,6 +25,7 @@ import {
   computeCraftSuitePolicyDigest,
   computeCraftSuiteProposalDigest,
   deriveCraftPluginTargetIdentity,
+  deriveCraftPluginTargetId,
   getCraftSuitePolicy,
 } from '../src/index.mjs';
 import {compareCraftLifecycleRecords} from '../src/inspection.mjs';
@@ -164,6 +165,8 @@ test('target identities use structured Composer facts without delimiter collisio
   assert.notEqual(first.targetId, second.targetId);
   assert.match(first.targetId, /^craft-plugin:[0-9a-f]{64}$/u);
   assert.equal(JSON.stringify(first).includes(tmpdir()), false);
+  assert.equal(deriveCraftPluginTargetId({composerPackage: 'a-b/c', craftHandle: 'd'}), first.targetId);
+  assert.throws(() => deriveCraftPluginTargetId({composerPackage: '../private', craftHandle: 'd'}), {code: 'target.identity-invalid'});
 });
 
 test('profile, configuration, and report substitution reject before proposal creation', async () => {

@@ -109,6 +109,13 @@ export function deriveCraftPluginTargetIdentity({profile, adoptionConfig, report
   });
 }
 
+export function deriveCraftPluginTargetId({composerPackage, craftHandle}) {
+  if (typeof composerPackage !== 'string' || !/^[a-z0-9][a-z0-9_.-]*\/[a-z0-9][a-z0-9_.-]*$/u.test(composerPackage) || typeof craftHandle !== 'string' || !ID_PATTERN.test(craftHandle)) {
+    throw new CraftSuiteStoreError('target.identity-invalid');
+  }
+  return targetIdFor(composerPackage, craftHandle);
+}
+
 function toSuiteSelectors(config, selectorFamilies) {
   const values = selectorFamilies.flatMap((family) => config.selectors[family].map(({type, pattern}) => ({
     kind: type === 'literal' ? 'path' : 'glob',

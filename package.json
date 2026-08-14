@@ -14,6 +14,7 @@
     "packages/runtime/linked-proof",
     "packages/runtime/authenticated-provenance",
     "packages/runtime/external-runtime",
+    "packages/runtime/external-profiles/runner-private-network",
     "packages/runtime/external-adapters/docker-engine",
     "packages/runtime/orchestrator",
     "packages/runtime/suite-store",
@@ -25,6 +26,8 @@
     "packages/profiles/craft-plugin/profile",
     "packages/profiles/craft-plugin/evidence",
     "packages/profiles/craft-plugin/suite-store",
+    "packages/profiles/craft-plugin/quality-gate",
+    "packages/product/cli",
     "validation/scenarios/craft-plugin/orchestration",
     "integrations/agent-ci",
     "specifications/audit",
@@ -42,6 +45,7 @@
     "test": "npm run test:architecture && npm run test --workspaces --if-present",
     "test:architecture": "node --test scripts/*.test.mjs",
     "test:packages": "node scripts/package-isolation.mjs",
+    "build:standalone": "npm run build:archive --workspace @proof-carrying-workflows/cli --",
     "test:all": "npm test && npm run test:packages"
   }
 }

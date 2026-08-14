@@ -142,6 +142,30 @@ const PACKAGES = Object.freeze([
     }],
   },
   {
+    directory: 'packages/runtime/external-profiles/runner-private-network',
+    name: '@proof-carrying-workflows/runner-private-network-profile',
+    exports: [
+      'RUNNER_PRIVATE_NETWORK_ROLE',
+      'RunnerPrivateNetworkError',
+      'buildRunnerPrivateNetworkEnvelope',
+      'buildRunnerPrivateNetworkObservation',
+      'computeRunnerPrivateNetworkAuthorityDigest',
+      'computeRunnerPrivateNetworkPlanDigest',
+      'deriveRunnerPrivateNetworkAuthority',
+      'validateRunnerPrivateNetworkPlan',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/runner-private-network-profile/contracts',
+      exports: ['computeRunnerPrivateNetworkAuthorityDigest', 'computeRunnerPrivateNetworkPlanDigest', 'validateRunnerPrivateNetworkPlan'],
+    }, {
+      name: '@proof-carrying-workflows/runner-private-network-profile/signing',
+      exports: ['createRunnerPrivateNetworkAttestation'],
+    }, {
+      name: '@proof-carrying-workflows/runner-private-network-profile/verification',
+      exports: ['verifyRunnerPrivateNetworkEnvelope'],
+    }],
+  },
+  {
     directory: 'packages/runtime/external-adapters/docker-engine',
     name: '@proof-carrying-workflows/docker-engine-adapter',
     exports: [
@@ -169,6 +193,14 @@ const PACKAGES = Object.freeze([
     }, {
       name: '@proof-carrying-workflows/docker-engine-adapter/adapter',
       exports: ['DockerEngineAdapter', 'prepareDockerRuntime', 'verifyCandidateExecutable'],
+    }, {
+      name: '@proof-carrying-workflows/docker-engine-adapter/runner-private-network',
+      exports: [
+        'buildRunnerPrivateNetworkApplicationCreateArguments',
+        'buildRunnerPrivateNetworkDatabaseCreateArguments',
+        'runDockerRunnerPrivateNetwork',
+        'runnerPrivateNetworkDockerNames',
+      ],
     }],
   },
   {
@@ -195,12 +227,21 @@ const PACKAGES = Object.freeze([
       name: '@proof-carrying-workflows/orchestrator/contracts',
       exports: ['computeAuthorityDigest', 'computeProfileDigest', 'validateAuthority', 'validateProfile'],
     }, {
+      name: '@proof-carrying-workflows/orchestrator/cli-api',
+      exports: ['runPcwCli'],
+    }, {
       name: '@proof-carrying-workflows/orchestrator/inspection',
       exports: ['inspectRun', 'inspectRunAuthorityReference', 'inspectRunResultReference', 'verifyStoredRun'],
     }, {
       name: '@proof-carrying-workflows/orchestrator/verification',
       exports: ['verifyRunHistory'],
     }],
+    bins: ['pcw'],
+  },
+  {
+    directory: 'packages/product/cli',
+    name: '@proof-carrying-workflows/cli',
+    exports: ['PCW_STANDALONE_DISTRIBUTION'],
     bins: ['pcw'],
   },
   {
@@ -455,6 +496,19 @@ const PACKAGES = Object.freeze([
     }, {
       name: '@proof-carrying-workflows/craft-plugin-suite-store/inspection',
       exports: ['compareCraftLifecycleRecords'],
+    }],
+  },
+  {
+    directory: 'packages/profiles/craft-plugin/quality-gate',
+    name: '@proof-carrying-workflows/craft-plugin-quality-gate',
+    exports: [
+      'CraftQualityGateError',
+      'buildCraftQualityGateClaimBundle',
+      'validateCraftQualityGateClaimBundle',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/craft-plugin-quality-gate/contracts',
+      exports: ['buildCraftQualityGateClaimBundle', 'validateCraftQualityGateClaimBundle'],
     }],
   },
   {

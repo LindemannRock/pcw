@@ -10,12 +10,14 @@
     "./acquisition": "./src/acquisition.mjs",
     "./input-inspection": "./src/input-inspection.mjs",
     "./inspection": "./src/inspection.mjs",
-    "./adapter": "./src/adapter.mjs"
+    "./adapter": "./src/adapter.mjs",
+    "./runner-private-network": "./src/runner-private-network.mjs"
   },
   "dependencies": {
     "@proof-carrying-workflows/evidence": "0.1.0",
     "@proof-carrying-workflows/external-runtime": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0"
+    "@proof-carrying-workflows/kernel": "0.1.0",
+    "@proof-carrying-workflows/runner-private-network-profile": "0.1.0"
   },
   "engines": {"node": ">=22"},
   "scripts": {"test": "node --test test/*.test.mjs"}

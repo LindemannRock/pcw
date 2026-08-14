@@ -10,6 +10,7 @@
   ],
   "exports": {
     ".": "./src/index.mjs",
+    "./cli-api": "./src/cli-api.mjs",
     "./contracts": "./src/contracts.mjs",
     "./inspection": "./src/inspection.mjs",
     "./verification": "./src/verification.mjs"
