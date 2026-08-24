@@ -28,6 +28,29 @@
 - **Package-level closure claimed:** NO / YES
 - **Release recommendation:** Not assessed / DELAY / PROCEED / PROCEED WITH ACCEPTED FOLLOW-UPS
 
+## Audit coordination
+
+- **Workflow/run and target:**
+- **Current phase:**
+- **Provider capabilities:** Managed workers / persistent IDs / separate contexts / read-write boundaries / cancellation-resumption / structured handoffs
+- **Persisted execution mode:** managed-workers / manual-sessions / hybrid / owner selection required
+- **Active operation:** None / OPERATION_ID — PLANNED / DISPATCHED / RUNNING / RETURNED / ACCEPTED / REJECTED / INTERRUPTED / STALE
+- **Assignment reference:** None / provider worker/session ID / durable descriptive token
+- **Active batch:** None / BATCH_ID
+- **Writable owner / lease:** None / ROLE_OR_ASSIGNMENT / LEASE_ID and state
+- **Baseline / current observed snapshot:**
+- **Approved scope:** None / exact IDs, batch, paths/actions, exclusions, approval reference
+- **Owned changed paths:** None / exact list
+- **Expected unrelated paths:** None / exact list
+- **Required handoffs:** None / exact operation, role, evidence, and result-snapshot requirements
+- **Current blocker:** None / owner approval, missing handoff, stale state, ownership ambiguity, or other exact blocker
+- **Returned handoffs:** None / exact operation, result snapshot, record/digest/location, disposition
+- **Pending unadmitted candidates:** None / exact descriptions and queue route
+- **Known gate blockers:** None / command, snapshot, evidence, owning batch/path, invalidation condition
+- **Last accepted transition:**
+- **Exactly one next action:**
+- **Recovery instruction:** On `Continue PCW.`, re-observe the target and execute only the next action above; stop on ambiguity or staleness.
+
 ## Carried release decisions
 
 | Prior ID | Decision | Still applicable | Revalidation trigger |
@@ -58,9 +81,9 @@
 | Area | Trust | Input/output | Lifecycle | Persistence | Performance | Parity | Contracts | Maintainability | Tests/package |
 |---|---|---|---|---|---|---|---|---|---|
 
-## Next session handoff
+## Next operation handoff
 
-- **Next phase / active role:**
+- **Coordinator-issued operation / active role:**
 - **Current and next area:**
 - **Starting commits / expected worktree:**
 - **Allowed writes:**
@@ -69,7 +92,8 @@
 - **Inventory, lenses, matrices, dependencies, seams:**
 - **Compatibility/migration context:**
 - **Known blockers/decisions:**
-- **Explicit stop condition:**
+- **Authority envelope / assignment reference:**
+- **Result recipient / explicit stop condition:**
 
 ## Tracker
 

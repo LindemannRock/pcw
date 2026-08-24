@@ -7,6 +7,7 @@
 - **Budget used / remaining:**
 - **Unchecked scope:** None / exact list
 - **Audit role confirmation:** Discovery only; no product fix has been launched
+- **Coordinator state:** Active operation, active batch/lease or none, and exactly one next action
 
 ## Findings
 
@@ -35,3 +36,5 @@ Repeat for every admitted finding. Do not include unresolved candidates.
 - **Release recommendation:** DELAY / PROCEED / PROCEED WITH ACCEPTED FOLLOW-UPS / Not assessed
 
 No fix is approved until the owner explicitly approves exact IDs and the batch after resolving required decisions.
+
+Return the recorded decision to the coordinator. The owner is not asked to locate or resume a historical session.

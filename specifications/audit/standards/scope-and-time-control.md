@@ -1,6 +1,6 @@
 # Scope and Time Control
 
-Mode changes coverage depth and claim language. It never merges audit and fix roles or weakens admission, approval, cleanup, revalidation, or commit safety.
+Mode changes coverage depth and claim language. It never merges coordinator, audit, fix, writer, validation, commit, or closure roles or weakens admission, approval, writable ownership, cleanup, revalidation, or commit safety.
 
 ## Required budget record
 
@@ -51,6 +51,8 @@ Stop and request renewed owner approval when work would add:
 - broad test rationalization or customer-package restructuring.
 
 The expansion proposal must include evidence, necessity, exact paths/repositories, alternatives, effort estimate, release impact, new budget, and rollback/stop conditions.
+
+When expansion is an unavoidable prerequisite for an active writable batch, stop before editing it and obtain renewed approval for one coherent amended batch. Otherwise queue it until checkpoint or use a separately authorized isolated worktree. Never open another writable batch in the same dirty worktree.
 
 ## Release-deadline escape hatch
 

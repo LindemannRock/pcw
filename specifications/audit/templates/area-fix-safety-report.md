@@ -9,6 +9,7 @@ This report is finalized by the main-audit revalidator after reviewing the fix r
 - **Owner approval:** date, exact IDs, batch, constraints
 - **Baseline gates/counts:**
 - **Pre-existing failures:** None / exact list and owner disposition
+- **Active batch / writable lease:**
 
 ## Finding safety matrix
 
@@ -25,12 +26,12 @@ This report is finalized by the main-audit revalidator after reviewing the fix r
 - **Invalidated areas/seams:**
 - **Unaffected paths challenged:**
 
-## Verification evidence
+## Verification evidence and eligibility
 
-- **Focused tests/counts:**
-- **Full suite/counts/skips:**
-- **Static/style gates:**
-- **QUALITY_GATE_COMMAND:**
+- **Focused finding/batch evidence and counts:**
+- **Complete package gates/counts/skips:**
+- **Known complete-gate blockers:** None / command, snapshot, evidence, owning batch/path, invalidation condition
+- **Gate rerun decision:** Run / not rerun because recorded failure and invalidation inputs are unchanged
 - **Build/source-distribution parity:**
 - **Database/backend/platform checks:**
 - **Manual/live checks:**
@@ -45,5 +46,6 @@ This report is finalized by the main-audit revalidator after reviewing the fix r
 - **Unintended changes:** None / list
 - **Missing required evidence:** None / blocker
 - **Remaining risks:** None / list
-- **Decision:** Accepted / Returned to separate remediation fix session
+- **Behavioral decision:** Accepted / Returned to coordinator for separate remediation
+- **Area/commit/closure eligibility:** Eligible / gate-blocked with exact blocker
 - **Commit checkpoint:** Pending / not required / completed with COMMIT_SHA

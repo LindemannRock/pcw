@@ -2,6 +2,8 @@
 
 Adoption means mapping this package to a team's real repositories and release contract without weakening its role boundaries. Complete the table below before the first audit.
 
+The adoption also designates one stable coordinator surface. The owner should not need to route among execution contexts or remember where a batch ran.
+
 ## 1. Map the placeholders
 
 | Placeholder | Team value | Notes |
@@ -20,6 +22,7 @@ Adoption means mapping this package to a team's real repositories and release co
 | `DOCS_WORKFLOW` | | Team's documentation update and validation contract |
 | `TRANSLATION_WORKFLOW` | | Team's localization update and validation contract |
 | `RELEASE_WORKFLOW` | | Team's release-readiness and publication contract |
+| `COORDINATION_SECTION` | | Existing lifecycle record section named `Audit coordination` |
 
 Commands may be shell, task-runner, IDE, or hosted-service actions. For example, `npm test`, `cargo test`, `dotnet test`, or a CI workflow dispatch can fill a placeholder; none is universally required.
 
@@ -77,6 +80,22 @@ For each possible code change, identify the owning workflow and completion evide
 
 These handoffs may be required by an approved fix, but the audit session itself does not perform them.
 
+## 5A. Map execution adapters and writable ownership
+
+Record provider capabilities for managed workers, persistent assignment identifiers, separate contexts, read/write boundaries, cancellation/resumption, and structured handoffs. Have the owner select and persist `managed-workers`, `manual-sessions`, or `hybrid`; recommend hybrid when supported.
+
+Define:
+
+- the one visible coordinator identity or stable entrypoint;
+- how durable descriptive assignment tokens are issued when provider IDs are unavailable;
+- how the target repository/worktree is identified and freshly observed;
+- how one writable lease is acquired, transferred sequentially, and released;
+- where complete Authority Envelopes and returned handoffs are retained;
+- how triggered documentation/localization writers and validators return through the coordinator;
+- how `Continue PCW.` resolves the canonical lifecycle record without conversation history.
+
+Provider features do not grant authority. No writable operation starts without exact owner-approved product scope and the target's available lease.
+
 ## 6. Choose initial defaults
 
 Adopt team defaults for:
@@ -100,4 +119,8 @@ Do not change the following: audit-before-fix, explicit owner approval, separate
 - [ ] Documentation, localization, database, CI, and release handoffs are mapped.
 - [ ] Customer/release package exclusions are verified.
 - [ ] Owner and main-audit revalidator are named or assignable.
+- [ ] One visible coordinator, provider capability record, and persisted execution mode are defined.
+- [ ] Authority Envelope retention and descriptive assignment-token fallback are defined.
+- [ ] One writable lease per target worktree and its transfer/release rules are defined.
+- [ ] `Continue PCW.` recovery uses canonical state rather than chat history.
 - [ ] Licensing and distribution terms for this workflow package are decided.

@@ -2,7 +2,7 @@
 
 This workflow runs finite, repeatable audits for security, permissions, privacy, correctness, data integrity, reliability, compatibility, public contracts, and material performance. It is independent of language, framework, repository host, and coding agent.
 
-Read [terminology.md](terminology.md) and the five files under [standards/](standards/finding-admission.md) before starting. Select the correct lifecycle template:
+Read [terminology.md](terminology.md) and the six files under [standards/](standards/finding-admission.md) before starting. Select the correct lifecycle template:
 
 - Before the first public release: [pre-release-audit.md](templates/pre-release-audit.md)
 - After the first public release: [post-release-audit.md](templates/post-release-audit.md)
@@ -17,8 +17,8 @@ Tooling and adopter overlays may resolve the stable operation, mode, request-typ
 4. Only the main audit admits findings and updates canonical dispositions or closure state.
 5. The original audit request never authorizes fixes.
 6. The owner approves exact finding IDs and a fix batch before source edits.
-7. Every fix runs in a separate, user-visible fix session.
-8. A fix session cannot assign findings, broaden the product contract, mark itself done, or accept its own work.
+7. Every fix runs as a separate coordinator-dispatched operation whose authority and return status are visible to the owner.
+8. A fix implementer cannot assign findings, broaden the product contract, mark itself done, or accept its own work.
 9. The main audit independently revalidates the actual diff and verification evidence.
 10. Medium-risk, Full-mode, cross-package, and multi-area changes require exact commit checkpoints before dependent work continues.
 11. No speculative candidate receives a finding ID.
@@ -26,6 +26,22 @@ Tooling and adopter overlays may resolve the stable operation, mode, request-typ
 13. Tests own and clean their resources; blanket cleanup cannot hide leaks.
 14. Customer/release packages remain separate from development test infrastructure.
 15. Time pressure changes the reported scope and residual risk, never the evidence or authorization standard.
+16. One visible coordinator owns routing and exactly one next action without gaining finding, fix, validation, commit, closure, or release authority.
+17. Every dispatched operation has a frozen [Authority Envelope](templates/authority-envelope.md); provider features never grant workflow authority.
+18. At most one uncommitted writable batch owns a target repository/worktree, and every writable operation requires exact owner approval plus its active lease.
+19. Durable recovery comes from the canonical lifecycle record, repository state, and returned handoffs, never conversation history.
+
+## 1A. Coordinate the lifecycle
+
+Use [coordinate-audit.md](prompts/coordinate-audit.md) and [coordination-and-writable-ownership.md](standards/coordination-and-writable-ownership.md) as the stable owner-facing entry and recovery contract.
+
+The coordinator reads canonical state and exact repository observations, discovers or receives provider capabilities, persists the owner-selected `managed-workers`, `manual-sessions`, or `hybrid` execution mode, dispatches bounded operations, receives their handoffs, and maintains one unambiguous next action. `Hybrid` is recommended when managed read-only workers, an owner-visible coordinator, independently authorized writable workers, and manual fallbacks are all available.
+
+The coordinator is routing/state authority only. Main-audit discovery and admission, owner approval, fix implementation, triggered documentation/localization writing, independent validation, commit execution/verification, and closure/release decisions retain their separate authorities. Provider commands, reviews, agents, jobs, and sessions are transport adapters and cannot establish authority or independence.
+
+Every dispatched operation receives a complete [Authority Envelope](templates/authority-envelope.md). If an operation is already running elsewhere, bind its provider reference or durable descriptive assignment token, do not duplicate it, and set the sole next action to receiving its handoff.
+
+Persist coordination inside the existing lifecycle record's `Audit coordination` section. Do not create another tracker. `Continue PCW.` means reconstruct the next valid action from that section, exact repository state, and durable handoffs. Stop on stale handoffs, unexpected source movement, ambiguous path ownership, or conflicting writable batches.
 
 ## 2. Choose lifecycle, request type, mode, and budget
 
@@ -145,13 +161,13 @@ For every admitted finding, create a self-contained summary using [owner-review-
 - release-blocker or follow-up classification;
 - whether it is a straightforward proposed batch item or needs a genuine owner choice.
 
-The owner may approve exact findings as a coherent fix batch, amend scope, reject, defer, accept risk with safeguards, or request more discovery. Approval is never inferred. After recording the decision, stop the audit session. Use [owner-review.md](prompts/owner-review.md) for the checkpoint.
+The owner may approve exact findings as a coherent fix batch, amend scope, reject, defer, accept risk with safeguards, or request more discovery. Approval is never inferred. After recording the decision, return the decision handoff to the coordinator and stop the operation. Use [owner-review.md](prompts/owner-review.md) for the checkpoint. The owner is never asked to locate a prior audit or fix session.
 
-## 8. Run a separate approved fix session
+## 8. Run a separate approved fix operation
 
 Start from [run-approved-fix.md](prompts/run-approved-fix.md) and [fix-handoff.md](templates/fix-handoff.md).
 
-Before editing, the fix session must:
+Before editing, the fix operation must have a frozen Authority Envelope, exact owner approval, and the target's single writable lease. It must then:
 
 1. Verify current commit and worktree against the handoff.
 2. Reconfirm each approved finding exists. If admission evidence is missing or contradicted, return read-only to the main audit.
@@ -159,7 +175,7 @@ Before editing, the fix session must:
 4. Trace entry points, inputs, orchestration, writes, reads, caches, queues, jobs, consumers, variants, failures, maintenance, and cross-package effects.
 5. Present any materially changed implementation scope for renewed owner approval.
 
-Then it may implement only the exact approved boundary, add supported regression proof, run the applicable gates, and perform required documentation/localization/CI handoffs that the approved fix necessarily triggers.
+Then it may implement only the exact approved boundary, add supported regression proof, and run applicable focused checks. Documentation/localization changes that the fix necessarily triggers are returned to the coordinator for their independently authorized writer and validator operations. A same-worktree writer may receive the active coherent batch lease only after the prior writer returns it; two writers never operate concurrently.
 
 Where practical, preserve red/green sensitivity with the same supported reproduction or precise invariant failing before the correction and passing afterward. Do not destructively revert an owner worktree to manufacture it. If the proof is added after the source change, establish sensitivity through safe focused mutation, retained pre-fix evidence, or a justified structural/manual check that would fail if the defect returned.
 
@@ -168,7 +184,9 @@ The fix must sweep:
 - **implementation siblings:** repeated helpers, storage primitives, code shapes, or rules;
 - **capability siblings:** entry points, backends, databases, editions, runtimes, and UI/command/API twins promising the same behavior.
 
-New siblings outside the approved batch are returned as candidates. The fix session does not assign IDs or edit canonical audit statuses. It returns a structured Fix Handoff and proposed safety report, then stops.
+New siblings outside the approved batch are returned as unadmitted candidates. The fix operation does not assign IDs, edit the expanded scope, or launch another writable batch. The coordinator may amend the same batch after renewed owner approval only for a genuine prerequisite, queue the candidate until the active batch's commit/no-change checkpoint, or use a separately identified isolated worktree with independent authority and a later authorized integration transition. Shared dirty-worktree concurrency is forbidden.
+
+The fix operation does not edit canonical audit statuses. It returns a structured Fix Handoff and proposed safety report to the coordinator, then stops.
 
 ### Kernel mapping for an approved fix
 
@@ -195,7 +213,7 @@ A required gate that cannot run safely may be a **verification blocker**. It doe
 
 ## 10. Independent main-audit revalidation
 
-Use [revalidate-fix.md](prompts/revalidate-fix.md). The main audit is read-only for product source and independently verifies:
+Use [revalidate-fix.md](prompts/revalidate-fix.md). The validator receives its own read-only Authority Envelope and must be independent of every writer whose result it evaluates. A provider self-review by the implementer is supporting evidence only, never independent acceptance. The main audit is read-only for product source and independently verifies:
 
 - actual diff and changed-file ownership;
 - finding-by-finding correction;
@@ -208,13 +226,15 @@ Use [revalidate-fix.md](prompts/revalidate-fix.md). The main audit is read-only 
 - documentation, localization, CI, database, and release handoffs;
 - scope deviations and unintended changes.
 
-If validation fails, the main audit returns a remediation handoff to another separate fix session. It never repairs the candidate itself.
+If validation fails, the main audit returns a remediation handoff to the coordinator. The coordinator routes it under the active coherent batch and lease; the main audit never repairs the candidate itself.
 
 Only after acceptance may the main audit mark the finding done, advance the area, and finalize the [Area Fix Safety Report](templates/area-fix-safety-report.md). If a commit checkpoint is required, the finding remains accepted but checkpoint-pending until exact commit verification completes.
 
+Focused evidence, complete package gates, and area/commit/closure eligibility remain distinct. A correction may be behaviorally accepted when the exact diff and risk-specific evidence pass and a known complete-gate failure is proved to belong to another identified path or inherited change. Record that attribution once and do not rerun an unchanged known-failing gate. The finding may be Done with an explicit gate-blocked note, but the area, lease release, commit checkpoint, audit closure, and package/release claim remain blocked until mandatory complete gates pass or receive a disposition permitted by the governing release contract.
+
 ## 11. Commit checkpoint
 
-Use [verify-owner-commit.md](prompts/verify-owner-commit.md). The owner commits, or explicitly authorizes an agent to commit, the exact accepted change.
+Use [verify-owner-commit.md](prompts/verify-owner-commit.md). The owner commits, or explicitly authorizes an agent to commit, the exact accepted change. Commit authority is separate from coordination and validation authority.
 
 Verify:
 
@@ -225,7 +245,7 @@ Verify:
 - audit-owned paths clean after commit;
 - dependency and release ordering for shared packages.
 
-Do not begin a dependent area while its checkpoint is pending. A no-change area binds its certificate to the current commit and records that no commit was needed.
+Do not begin a dependent writable batch while its checkpoint is pending. The active batch keeps the writable lease while it owns uncommitted changes. A no-change area binds its certificate to the current commit and records that no commit was needed.
 
 ## 12. Area closure and invalidation
 

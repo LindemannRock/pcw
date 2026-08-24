@@ -12,6 +12,8 @@ This fictional example shows the lifecycle without real repositories, findings, 
 - **Source snapshot:** `BASELINE_SHA`
 - **Inventory:** 14 authored files in two areas; zero unassigned
 - **Claim boundary:** Targeted path only, not package-level closure
+- **Execution mode:** Hybrid, persisted once
+- **Coordinator state:** No active batch; exactly one next action
 
 | Area | Responsibility | Files | Seam |
 |---|---|---:|---|
@@ -46,13 +48,13 @@ An isolated supported reproduction confirms the behavior without modifying owner
 - a narrow correction at worker catalogue refresh;
 - a durable regression test using exact owned fixtures.
 
-The owner-review summary classifies it as a straightforward release blocker and proposes `BATCH-001`. The owner explicitly approves that exact batch.
+The coordinator receives the audit handoff and presents the owner-review summary. It classifies the finding as a straightforward release blocker and proposes `BATCH-001`. The owner explicitly approves that exact batch.
 
 ## Separate fix session
 
-The fix session verifies `BASELINE_SHA`, traces creation through execution and recovery, changes only the worker lookup boundary and its behavioral tests, and returns an unstaged Fix Handoff. It does not edit the audit tracker or mark the finding done.
+The coordinator freezes the fix Authority Envelope, acquires the target's only writable lease, and dispatches the fix. The fix session verifies `BASELINE_SHA`, traces creation through execution and recovery, changes only the worker lookup boundary and its behavioral tests, and returns an unstaged Fix Handoff to the coordinator. It does not edit the audit tracker, mark the finding done, or select its validator.
 
-During verification, the fix session discovers that building a new multi-database CI platform would exceed the Quick audit. It stops that expansion and reports it as a separately estimated proposal. The owner declines the expansion because the supported behavior is already verified by the package's existing isolated test environment.
+During verification, the fix session discovers that building a new multi-database CI platform would exceed the Quick audit. It stops that expansion and reports it as a separately estimated proposal. The coordinator presents the one decision; the owner declines the expansion because the supported behavior is already verified by the package's existing isolated test environment.
 
 ## Main-audit revalidation
 
@@ -65,7 +67,7 @@ The main audit independently confirms:
 - `QUALITY_GATE_COMMAND` passes;
 - customer packaging excludes tests and local fixture tooling.
 
-The main audit accepts the fix but records the commit checkpoint as pending. The owner commits it as `COMMIT_SHA`; the audit verifies the parent, paths, diff identity, and clean audit-owned worktree.
+The coordinator dispatches a distinct read-only validation operation. The main audit accepts the fix but records the commit checkpoint as pending. The owner commits it as `COMMIT_SHA`; the audit verifies the parent, paths, diff identity, and clean audit-owned worktree. The coordinator then releases the lease and selects the next audit action.
 
 ## Closure and release
 

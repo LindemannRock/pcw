@@ -4,6 +4,10 @@ The fix session completes this record and returns it to the main audit. It does 
 
 ## Authority
 
+- **Workflow/run and operation IDs:**
+- **Authority envelope reference:**
+- **Assignment reference:**
+- **Writable lease ID:**
 - **Owner approval date:**
 - **Approved finding IDs:**
 - **Approved repositories/paths:**
@@ -11,6 +15,7 @@ The fix session completes this record and returns it to the main audit. It does 
 - **Explicit exclusions:**
 - **Starting commits:**
 - **Starting worktree state:**
+- **Starting/current observed snapshots:**
 
 ## Reconfirmation and impact trace
 
@@ -37,15 +42,16 @@ The fix session completes this record and returns it to the main audit. It does 
 - **Post-fix result:**
 - **Regression sensitivity:**
 - **Negative/edge cases:**
-- **Focused tests and counts:**
-- **Full suite and counts:**
-- **QUALITY_GATE_COMMAND:**
+- **Focused evidence and counts:**
+- **Complete package gates and counts:**
+- **Known gate blockers and attribution:** None / command, snapshot, evidence, owning batch/path, invalidation condition
+- **Repeated unchanged known-failing gates:** None / intentionally not rerun with reason
 - **Build/compatibility/database checks:**
 - **Manual/live checks:** None / evidence / blocker
 - **Test resource cleanup:**
 - **Customer-package boundary:**
-- **Documentation handoff:** None / completed evidence / blocker
-- **Localization handoff:** None / completed evidence / blocker
+- **Documentation trigger/handoff:** None / coordinator routing required / returned evidence / blocker
+- **Localization trigger/handoff:** None / coordinator routing required / returned evidence / blocker
 - **CI/release handoff:** None / completed evidence / blocker
 
 ## Return state
@@ -54,7 +60,8 @@ The fix session completes this record and returns it to the main audit. It does 
 - **Staged paths:** None / list
 - **Unstaged/untracked paths:**
 - **Unrelated changes preserved:**
-- **New candidates:** None / unvalidated descriptions only
+- **New unadmitted candidates:** None / descriptions, prerequisite analysis, and proposed amend/queue/isolated route only
 - **Scope deviations:** None / list
 - **Remaining risks/blockers:** None / list
-- **Fix-session status:** Returned for independent main-audit revalidation; not self-accepted
+- **Writable ownership return:** Relinquished to coordinator / blocker
+- **Fix-operation status:** Returned to coordinator for independent validation; not self-accepted and no next operation self-dispatched

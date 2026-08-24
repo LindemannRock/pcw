@@ -5,7 +5,10 @@ Copy and replace placeholders:
 ```text
 Start a software audit for PACKAGE_HANDLE at PACKAGE_ROOT.
 
-Before acting, read AUDIT_WORKFLOW_ROOT/workflow.md, AUDIT_WORKFLOW_ROOT/terminology.md, AUDIT_WORKFLOW_ROOT/standards/finding-admission.md, AUDIT_WORKFLOW_ROOT/standards/scope-and-time-control.md, AUDIT_WORKFLOW_ROOT/standards/test-data-safety.md, AUDIT_WORKFLOW_ROOT/standards/repository-and-commit-safety.md, and AUDIT_WORKFLOW_ROOT/standards/release-blocker-classification.md. Read repository/package instructions and existing lifecycle records completely.
+Authority envelope: AUTHORITY_ENVELOPE
+Result recipient: COORDINATOR_RETURN
+
+Before acting, read AUDIT_WORKFLOW_ROOT/workflow.md, AUDIT_WORKFLOW_ROOT/terminology.md, AUDIT_WORKFLOW_ROOT/standards/coordination-and-writable-ownership.md, AUDIT_WORKFLOW_ROOT/standards/finding-admission.md, AUDIT_WORKFLOW_ROOT/standards/scope-and-time-control.md, AUDIT_WORKFLOW_ROOT/standards/test-data-safety.md, AUDIT_WORKFLOW_ROOT/standards/repository-and-commit-safety.md, and AUDIT_WORKFLOW_ROOT/standards/release-blocker-classification.md. Read repository/package instructions and existing lifecycle records completely.
 
 Mode: QUICK | STANDARD | FULL
 Request type: COMPLETE | TARGETED | CHANGE_TRIGGERED
@@ -23,5 +26,5 @@ Quick is one named slice and cannot claim package closure. Standard is a bounded
 
 Apply the Finding Admission Gate before every ID. Keep unresolved candidates unnumbered. Exclude speculative corruption, invalid trusted inputs, unverified history, cleanup taste, and test-manufactured states.
 
-At the first of: scope contract complete and requested discovery phase complete, owner review required, budget exhausted, or material scope/infrastructure expansion discovered, persist evidence and stop with a structured handoff. Do not edit product source.
+At the first of: scope contract complete and requested discovery phase complete, owner review required, budget exhausted, or material scope/infrastructure expansion discovered, persist evidence and return a structured handoff to the coordinator. Do not edit product source or select/dispatch the next operation.
 ```

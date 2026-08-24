@@ -3,7 +3,10 @@
 ```text
 Continue the main audit for PACKAGE_HANDLE from AUDIT_RECORD_PATH.
 
-Read AUDIT_WORKFLOW_ROOT/workflow.md, all files under AUDIT_WORKFLOW_ROOT/standards/, repository/package instructions, the current summary and scope/time contract, complete tracker, area/dependency/seam map, source inventory, Next Session Handoff, relevant finding details, and indexed evidence for AREA_ID.
+Authority envelope: AUTHORITY_ENVELOPE
+Result recipient: COORDINATOR_RETURN
+
+Read AUDIT_WORKFLOW_ROOT/workflow.md, all files under AUDIT_WORKFLOW_ROOT/standards/, repository/package instructions, the current summary and Audit coordination section, scope/time contract, complete tracker, area/dependency/seam map, source inventory, current operation handoff (or a legacy Next Session Handoff during normalization), relevant finding details, and indexed evidence for AREA_ID.
 
 Current baseline: BASELINE_SHA
 Expected worktree: EXPECTED_STATE
@@ -16,5 +19,5 @@ Read every owned file, complete each applicable lens and capability row, trace s
 
 If material work expands into shared packages, broad static cleanup, disposable environments, CI redesign, database certification, test-suite rationalization, schema/data mutation, or customer-package restructuring, stop and return an exact separately budgeted expansion proposal. Do not absorb it.
 
-At completion or budget limit, persist coverage completed, uncovered rows, admitted findings, rejected candidates worth preserving, unresolved questions, source state, and the next exact stop condition. Present owner review only for admitted findings. Do not implement fixes.
+At completion or budget limit, persist coverage completed, uncovered rows, admitted findings, rejected candidates worth preserving, unresolved questions, source state, and the next exact stop condition. Return the handoff to the coordinator. Present owner review only for admitted findings. Do not implement fixes or dispatch another operation.
 ```

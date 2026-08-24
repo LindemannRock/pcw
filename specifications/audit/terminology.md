@@ -7,6 +7,15 @@ Use these terms consistently in records, prompts, and owner reviews.
 **Owner**
 The human or authorized governing group that controls product policy, scope, risk acceptance, fix approval, commits, and release decisions. An automated agent cannot become the owner merely because it was asked to audit or fix.
 
+**Coordinator**
+The one visible routing and state authority for an audit run. It reads canonical lifecycle state and exact repository observations, dispatches bounded operations, reconciles handoffs, and maintains exactly one next action. It cannot admit/approve findings, approve fixes, write product files, accept its own implementation, commit, close, publish, or release.
+
+**Operation**
+A bounded unit of role work dispatched by the coordinator with one Authority Envelope and result recipient. A conversation, job, worker, or agent is an execution transport for an operation, not its authority.
+
+**Authority Envelope**
+The frozen operation-specific statement of identity, role, target, snapshots, approved scope, read/write boundary, paths/actions, lease, evidence, result recipient, stop condition, prohibited transitions, assignment reference, and recovery conditions.
+
 **Audit session**
 A read-only product-source session that inventories scope, gathers evidence, applies the Finding Admission Gate, updates permitted audit records, and presents findings. It cannot edit product source, tests, generated assets, public documentation, translations/localizations, schemas, or application data.
 
@@ -18,6 +27,12 @@ The main-audit role reviewing a returned fix. It must be independent of the fix 
 
 **Fix session**
 A separate, user-visible writable session authorized for an exact owner-approved batch. It reconfirms current source, traces impact, implements the smallest approved correction, verifies it, and returns a Fix Handoff. It cannot create findings or accept, defer, close, or mark them done.
+
+**Writable batch**
+One coherent owner-approved product-change scope that owns its uncommitted changed paths through validation and commit/no-change checkpoint. A newly approved candidate does not become a second batch in the same dirty worktree.
+
+**Writable lease**
+The coordinator-recorded exclusive right for one coherent batch to own uncommitted changes in one target repository/worktree. At most one current writable owner may exercise it; it may transfer sequentially among separately authorized writers without expanding scope.
 
 **Commit checkpoint**
 The point after main-audit acceptance when the owner commits the exact accepted change or explicitly authorizes an agent to do so. The checkpoint records the resulting commit identifier and verifies that audit-owned paths are clean and unmixed.
@@ -62,3 +77,7 @@ Supporting analysis too detailed for the canonical lifecycle record. It cannot i
 **Accepted follow-up** is a validated, non-blocking item the owner explicitly chooses to carry after release with stated safeguards, owner, and revisit trigger.
 
 **Scope expansion** is any new finding, package, behavior, shared component, schema/data action, public contract, or material infrastructure project outside the approved contract. It requires a stop and renewed owner approval.
+
+**Behavioral acceptance** means independent validation accepted the exact correction and focused evidence. A separately attributed complete-gate blocker may still prevent area, commit-checkpoint, closure, package, or release eligibility.
+
+**Known gate blocker** is one exact complete-gate failure bound to a command, observed snapshot, evidence, owning batch/path, and invalidation condition. It is not rerun or attributed to another finding while those inputs remain unchanged.

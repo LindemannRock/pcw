@@ -16,6 +16,17 @@ async function markdownFiles(directory) {
   return files;
 }
 
+async function portableTextFiles(directory) {
+  const files = [];
+  for (const entry of await readdir(directory, {withFileTypes: true})) {
+    if (entry.name === 'test' || entry.name === 'package.json') continue;
+    const target = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...await portableTextFiles(target));
+    else if (entry.isFile() && /\.(?:json|md|tsv)$/u.test(entry.name)) files.push(target);
+  }
+  return files;
+}
+
 test('all relative Markdown links resolve inside the audit workflow package', async () => {
   const failures = [];
   for (const file of await markdownFiles(PACKAGE_ROOT)) {
@@ -35,6 +46,15 @@ test('all relative Markdown links resolve inside the audit workflow package', as
         failures.push(`${file}: missing target: ${link}`);
       }
     }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('portable audit records contain no host-private absolute paths', async () => {
+  const failures = [];
+  for (const file of await portableTextFiles(PACKAGE_ROOT)) {
+    const source = await readFile(file, 'utf8');
+    if (/\/Users\/|[A-Za-z]:\\/u.test(source)) failures.push(relative(PACKAGE_ROOT, file));
   }
   assert.deepEqual(failures, []);
 });
