@@ -29,6 +29,7 @@ test('audit contract exposes stable modes, operations, roles, dispositions, and 
     'roles',
     'operations',
     'coordination',
+    'compatibilityOwnership',
     'records',
     'findingAdmissionOutcomes',
     'admittedFindingDispositions',
@@ -71,6 +72,18 @@ test('audit contract exposes stable modes, operations, roles, dispositions, and 
     'queue-until-checkpoint',
     'isolated-worktree-with-authorized-integration',
   ]);
+  assert.deepEqual(contract.compatibilityOwnership.auditOwns, [
+    'declared-constraint-and-public-claim-inspection',
+    'contradiction-detection-and-finding-admission',
+    'compatibility-sensitive-path-and-seam-identification',
+    'per-row-invalidation-decisions',
+    'evidence-reuse-decisions',
+    'exact-release-workflow-handoff',
+  ]);
+  assert.equal(contract.compatibilityOwnership.preMergeAuditMayCloseWithReleaseMatrixHandoff, true);
+  assert.equal(contract.compatibilityOwnership.auditNormalizesReleaseRecord, false);
+  assert.equal(contract.compatibilityOwnership.requiresUnrestrictedPackageRescan, false);
+  assert.equal(contract.compatibilityOwnership.auditFinalSeparateFromReleaseReady, true);
   assert.deepEqual(contract.findingAdmissionOutcomes, ['pass', 'fail', 'unresolved', 'maintenance-observation']);
   assert.deepEqual(contract.admittedFindingDispositions, [
     'todo', 'approved-for-fix', 'fix-reported', 'done', 'deferred', 'accepted',
@@ -91,6 +104,7 @@ test('audit contract exposes stable modes, operations, roles, dispositions, and 
     'provider-capability-and-execution-mode',
     'coordination-and-dispatch',
     'writable-batch-lease',
+    'compatibility-invalidation-reuse-and-release-handoff',
     'finding-admission',
     'severity',
     'owner-decision',

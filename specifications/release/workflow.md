@@ -16,6 +16,18 @@ This workflow governs release readiness without allowing a writer, build, scan, 
 10. Readiness, publication authorization, publication, and post-publication verification are separate states.
 11. Kernel acceptance means eligibility for independent release revalidation only.
 12. Network, tagging, signing, pushing, publication, catalog submission, deployment, promotion, and communication require separate authority.
+13. The one visible release lead is the established PCW coordinator. It owns routing and durable coordination state only, without gaining writer, validator, acceptance, release-decision, or publication authority.
+14. At most one writable lease owns a target worktree; writer and validator remain independent.
+15. Ignored lifecycle records may be authoritative, and Git cleanliness never proves them current.
+16. Pre-commit candidate identity and final-commit binding are separate, exact, and recoverable without chat history.
+
+### Coordination and recovery
+
+The established PCW coordinator is the one visible lead. It routes operations through the same provider-independent authority-envelope, operation-state, writable-lease, independent-validation, durable-store, and one-next-action model already used by PCW; it does not create a second coordinator or tracker. Its authority is limited to routing, authority envelopes, assignment state, writable-lease state, returned handoffs, recovery, and exactly one next action.
+
+The coordinator cannot write the candidate, validate readiness, accept its own work, independently accept a returned result, authorize publication, publish, make the release decision, or manufacture proof. `main-release-validator` remains the separate readiness and revalidation authority.
+
+If an operation is `DISPATCHED` or `RUNNING`, bind its durable assignment and await its handoff rather than duplicating it. Recovery reconstructs the next action from the release lifecycle record, suite-store claims when adopted, fresh target observations, and returned handoffs. Conversation or provider-session history is never required.
 
 ## 2. Select a mode
 
@@ -125,6 +137,12 @@ Complete the [support/compatibility matrix](templates/support-compatibility-matr
 
 One successful current-environment smoke proves only that row. It does not prove the minimum floor, upgrade, rollback, restore, downgrade, uninstall, another architecture, or all supported variants.
 
+Keep package constraints/public claims, canonical quality-runtime gates, exact-candidate runtime rows, the supported host-platform/framework floor, database/backend portability, and manual/live evidence as separate layers. Final runtime rows use fresh resolution/install, verify the actual requested runtime, bootstrap the package and host, execute meaningful package-specific smoke, and clean exactly owned state.
+
+Compare the adoption's canonical runner and package runner by bytes and digest before required execution. Synchronization requires writable authority. A package-specific smoke is not a generic runner copy: a differing valid smoke is preserved, and a missing meaningful smoke blocks install-mode release validation.
+
+Reuse prior rows only after recording unchanged runtime source, dependency requirements and resolution, runtime/host constraints, required extensions, and compatibility tooling. Reopen only affected rows. Do not multiply runtime, host-platform, and database dimensions without demonstrated coupling.
+
 ## 11. Consume dependent workflow claims
 
 Use [readiness dependency ledger](templates/readiness-dependency-ledger.tsv) for product, security, policy, migration, documentation, localization, listing, and other claims. Record owner, exact snapshot/profile/scope, dependency selectors, evidence, freshness, and blocking effect.
@@ -158,6 +176,8 @@ The main validator uses [revalidation/readiness report](templates/revalidation-r
 - privacy and cleanup; and
 - upstream truth unchanged during `S1` to `S2`.
 
+Before an owner commit checkpoint, the lead also reconciles every applicable lifecycle record and freezes the pre-commit candidate identity required by [candidate-and-artifacts.md](standards/candidate-and-artifacts.md). The release-preparation record is always reconciled; audit, documentation, and localization records are touched only when their owning state or binding was genuinely triggered.
+
 The validator does not repair rejected output in the same revalidation session. It returns an exact new authority boundary.
 
 ## 14. Advance binary lifecycle state
@@ -180,6 +200,12 @@ post-publication-verified-at-readiness: false
 ```
 
 Otherwise record `release-ready: false` with exact blockers and partial or unchecked scope. These three publication fields are immutable observations at the readiness checkpoint. Readiness does not advance any later publication state, which lives in separate records.
+
+### Owner commit checkpoint and durable binding
+
+When tracked candidate changes require an owner commit, record exactly one next action: the owner commit checkpoint. After the owner reports the configured continuation event, the coordinator automatically routes `verify-and-bind-post-commit` to `main-release-validator` under the retained authority envelope, without another owner-managed session or prompt. The validator discovers the final commit, parent, subject, tree identity, and changed paths; verifies parent, exact path set, tree, mode, bytes, canonical bounded delta equivalence, tracked cleanliness, and non-mutation; reuses unchanged evidence; records the verified binding in all applicable lifecycle/readiness records; and returns its handoff. The coordinator records that returned result and exactly one next action; it does not manufacture or self-accept the proof.
+
+Do not ask the owner for a discoverable commit identifier or record list. Any mismatch reopens only affected evidence and workflow dependencies. For a no-change release, reconcile the release record and bind it to current HEAD without inventing a commit, audit, documentation/localization work, or matrix rerun.
 
 ## 15. Publication and post-publication states
 

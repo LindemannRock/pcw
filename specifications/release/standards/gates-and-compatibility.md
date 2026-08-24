@@ -27,6 +27,29 @@ Each row names exact runtime, operating environment, host platform/framework, da
 
 Success on the newest environment proves only that row. It cannot establish the declared minimum, upgrade from a prior supported version, rollback, restore, downgrade, uninstall, another architecture, another data service, another install channel, or every supported variant.
 
+Keep six evidence layers distinct:
+
+1. package constraints and public compatibility claims;
+2. the adopter's canonical quality/runtime gates;
+3. exact-candidate runtime install/bootstrap/smoke rows;
+4. a separate supported host-platform/framework floor;
+5. database or backend portability when applicable; and
+6. manual or live evidence when applicable.
+
+Every exact-candidate runtime row requires fresh dependency resolution or install, verification of the actual requested runtime, package or host bootstrap, meaningful package-specific smoke, and exact owned cleanup. A package with different constraints uses its actual applicable rows and records why.
+
+Do not require a runtime-by-host-platform-by-database Cartesian product without demonstrated need. Historical insecure floors are isolated reproduction evidence only and never normal install authority.
+
+Support for a higher runtime does not authorize changes to static-analysis packages, baselines, suppressions, ignores, configuration, or the adopter's canonical quality runtime. Static-analysis tooling remains governed by its owning platform/tooling authority.
+
+## Canonical runner currentness and package smoke
+
+An adopter may map a generic runner-currentness authority to a local canonical runner and package copy. Compare canonical/package bytes and digests before use. Missing, stale, unsafe, or unjustifiably forked required runner state blocks validation. Synchronization is a write and requires an approved authority envelope and the target's writable lease.
+
+Package smoke is a separate package-owned contract. A missing meaningful smoke blocks install-mode release validation. A valid package-specific smoke must not be overwritten merely because it differs from a generic scaffold. Installation, enablement, or registration alone is not meaningful product behavior.
+
+The adapter owns executable details, safe local-path installation, runtime verification, dependency-package setup, process/environment ownership, cleanup, and signal/failure precedence. The generic workflow does not embed a provider, shell runner, container system, or host-platform command.
+
 ## Lifecycle scenarios
 
 Fresh install, upgrade, migration, rollback, restore, downgrade, uninstall, and data retention are separate scenarios. If a capability is unsupported, record the public policy and user-safe behavior instead of inventing a success case.

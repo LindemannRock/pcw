@@ -25,9 +25,10 @@ function markdownHeadings(source) {
 test('structured release contract binds modes, roles, operations, and real record headings', async () => {
   const contract = JSON.parse(await text('contract.json'));
   assert.deepEqual(Object.keys(contract), [
-    'format', 'version', 'modes', 'roles', 'operations', 'records',
-    'candidateIdentity', 'artifactDerivation', 'extensionModel',
-    'transitionModel', 'evidenceExecution', 'lifecycleStatus',
+    'format', 'version', 'modes', 'roles', 'operations', 'coordination', 'records',
+    'candidateIdentity', 'candidateCommitBinding', 'artifactDerivation', 'extensionModel',
+    'transitionModel', 'evidenceExecution', 'compatibilityEvidence',
+    'canonicalRunnerCurrentness', 'evidenceReuse', 'lifecycleRecordAuthority', 'lifecycleStatus',
     'publicationBoundary', 'accountabilityBoundary', 'productBoundary',
   ]);
   assert.equal(contract.format, 'proof-carrying-workflows.release-contract');
@@ -41,15 +42,39 @@ test('structured release contract binds modes, roles, operations, and real recor
     'post-publication-verification',
   ]);
   assert.deepEqual(contract.roles, [
-    'authority-issuer', 'discovery-session', 'release-preparation-writer',
+    'coordinator', 'authority-issuer', 'discovery-session', 'release-preparation-writer',
     'main-release-validator', 'publication-authority-issuer',
     'authorized-publisher', 'post-publication-validator',
   ]);
   assert.deepEqual(contract.operations.map(({id}) => id), [
-    'audit', 'prepare-package', 'prepare-prerelease', 'prepare-first-public',
+    'coordinate', 'audit', 'prepare-package', 'prepare-prerelease', 'prepare-first-public',
     'prepare-metadata-only', 'prepare-change-triggered', 'write', 'revalidate',
-    'authorize-publication', 'publish', 'verify-post-publication',
+    'verify-and-bind-post-commit', 'authorize-publication', 'publish', 'verify-post-publication',
   ]);
+  assert.equal(contract.coordination.singleVisibleLead, true);
+  assert.equal(contract.coordination.leadRole, 'coordinator');
+  assert.equal(contract.coordination.reusesEstablishedPcwCoordinationModel, true);
+  assert.equal(contract.coordination.routingAndStateAuthorityOnly, true);
+  assert.deepEqual(contract.coordination.owns, [
+    'routing', 'authority-envelopes', 'assignment-state', 'writable-lease-state',
+    'returned-handoffs', 'recovery', 'exactly-one-next-action',
+  ]);
+  assert.deepEqual(contract.coordination.cannot, [
+    'write-release-candidate', 'validate-readiness', 'accept-own-work',
+    'accept-validation-result-independently', 'authorize-publication', 'publish',
+    'make-release-decision', 'manufacture-proof',
+  ]);
+  assert.equal(contract.coordination.exactlyOneNextAction, true);
+  assert.equal(contract.coordination.writableLease.maximumPerTargetWorktree, 1);
+  assert.equal(contract.coordination.writableLease.writerAndValidatorIndependent, true);
+  assert.deepEqual(contract.coordination.postCommitRouting, {
+    continuationEventRoutesAutomatically: true,
+    operation: 'verify-and-bind-post-commit',
+    assignedRole: 'main-release-validator',
+    ownerManagedSessionOrPromptRequired: false,
+    coordinatorMaySelfValidateOrAccept: false,
+    validatorMayRecordVerifiedLifecycleResult: true,
+  });
   for (const operation of contract.operations) {
     assert.equal((await text(operation.prompt)).length > 0, true, operation.id);
   }

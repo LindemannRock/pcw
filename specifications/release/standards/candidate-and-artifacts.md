@@ -58,3 +58,11 @@ Package-content success does not prove semantic correctness or runtime behavior.
 Repository transition acceptance does not prove artifact derivation. Kernel acceptance evaluates repository records only; it neither runs a build nor proves that bytes came from a candidate. Release readiness requires separate demonstrable derivation and post-build verification.
 
 The current workflow cannot authenticate authority or provenance. Version-1 evidence and evaluation artifacts use unkeyed integrity and are not cryptographically linked. An adopter may supply an external authenticated provenance or attestation system and record its results. This package records signing policy but does not sign or attest.
+
+## Pre-commit candidate and final-commit binding
+
+When readiness work precedes an owner commit, record a repository-neutral candidate identity containing the starting revision, exact authorized path set, candidate tree/content identity, canonical bounded binary delta digest, real staged/unstaged/untracked observations, owned/unrelated paths, target/version/release type, evidence decisions, applicable workflow statuses, and exactly one next action.
+
+The repository adapter supplies the concrete algorithm. It must build candidate identity in disposable owned state, preserve the real index, verify the exact path set including additions, deletions, and mode changes, and clean temporary state on success, failure, timeout, and interruption.
+
+After commit, discover the final commit rather than asking the owner for a discoverable identifier. Require the expected parent plus exact path, tree, mode, byte, and canonical delta-digest equivalence. Any mismatch invalidates only the affected identity and evidence dependencies. A no-change candidate binds to the current revision and requires no commit.

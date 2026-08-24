@@ -72,6 +72,23 @@
 - Install channels:
 - Required install/upgrade/migration/rollback/restore/downgrade/uninstall scenarios:
 - Required runtime/manual scenarios:
+- Canonical quality runtime and gates:
+- Exact-candidate runtime rows and row roles:
+- Separate supported host-platform/framework floor:
+- Canonical runner/package runner currentness mapping:
+- Meaningful package-smoke contract:
+- Per-row invalidators and reuse proof:
+
+## Durable record and candidate binding model
+
+- Release-preparation record and reconciliation rule:
+- Audit record and conditional reconciliation rule:
+- Documentation record and conditional reconciliation rule:
+- Localization record and conditional reconciliation rule:
+- Pre-commit candidate identity adapter:
+- Post-commit discovery/equivalence adapter:
+- Owner continuation phrase or event:
+- Durable recovery source and exactly-one-next-action rule:
 
 ## Dependent claims
 

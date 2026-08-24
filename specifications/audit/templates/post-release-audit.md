@@ -68,6 +68,18 @@
 - **Budget, checkpoints, and stop condition:**
 - **Handoff workflows:** DOCS_WORKFLOW / TRANSLATION_WORKFLOW / RELEASE_WORKFLOW
 
+## Compatibility evidence and release handoff
+
+- **Declared runtime / host-platform constraints and public claims:**
+- **Compatibility-sensitive paths, seams, and assumptions:**
+- **Applicable rows and roles:**
+- **Invalidated rows and reasons:** None / …
+- **Reusable rows and unchanged-input proof:** None / …
+- **Separate host-platform/framework floor:**
+- **Database/backend and manual/live evidence:** N/A / …
+- **Exact release-workflow handoff:**
+- **Audit-final / release-ready separation:** Confirmed
+
 ## Evidence appendix index
 
 | Appendix | Scope | Snapshot | Review state | Canonical items |

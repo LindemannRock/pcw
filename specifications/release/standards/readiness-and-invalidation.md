@@ -39,6 +39,20 @@ Every claim records typed dependency selectors and non-path dependencies. Invali
 
 Exact unaffected claims may carry only through a coherent complete transition. Mutable external state may require expiration or fresh observation even without a repository change.
 
+Compatibility evidence is invalidated per row. Reconsider rows affected by runtime or host-platform constraints, dependency requirements or resolution, runtime syntax or version-sensitive APIs, extensions, bootstrap/registration, serialization/reflection/process behavior, filesystem/error semantics, database drivers, runner/smoke changes, or an accepted compatibility assumption. Do not invalidate every row for documentation-only, localization-only, metadata-only, style-only, or unrelated behavior changes.
+
+For reuse after documentation, localization, or metadata-only changes, prove explicitly that runtime source, dependency requirements and resolution, runtime and host-platform constraints, required extensions, and compatibility tooling are unchanged. Retain the reused evidence identity and reason. Unchanged expensive rows are not rerun for ceremony.
+
+## Durable lifecycle records
+
+An adoption may designate ignored local lifecycle records as authoritative. Repository cleanliness cannot prove those records current. Reconcile the release-preparation record before every commit checkpoint; reconcile audit, documentation, and localization records only when their owning work was genuinely triggered or their candidate binding changed.
+
+Before the owner commit checkpoint, bind the candidate's starting revision, exact authorized paths, candidate tree/content identity, canonical bounded binary delta digest, staged/unstaged/untracked state, owned and unrelated paths, target/version/release type, gates and reused evidence, applicable workflow statuses, and exactly one next action.
+
+After the owner confirms the commit continuation, the coordinator automatically routes the operation to `main-release-validator` without another owner-managed session or prompt. The validator discovers the final commit, parent, subject, tree identity, and paths; proves expected-parent, exact-path, tree, mode, byte, delta-digest, final-state, and non-mutation equivalence; reuses unchanged evidence; and records the verified binding in every applicable ignored record. The coordinator retains the returned handoff and records exactly one next action but cannot manufacture or self-accept the proof. The owner is not asked for discoverable identifiers or a record list. A mismatch causes proportional revalidation.
+
+A no-change release binds current records to current HEAD without inventing a commit, unrestricted audit, documentation/localization work, or compatibility rerun.
+
 ## Two-transition currentness
 
 The owning `S0` to `S1` trigger invalidates exact release dependencies under its supplied authority/provenance. Any release-owned correction uses separate `S1`-bound authority for `S1` to `S2`. Final readiness at `S2` proves upstream truth unchanged during correction.

@@ -44,6 +44,7 @@ The package includes executable mapping tests for the shared kernel. They prove 
 - Tests own and clean every resource they create. Blanket cleanup cannot conceal leaks.
 - Development test infrastructure stays out of customer and release packages.
 - Documentation, translation/localization, CI, database, and release work remain explicit handoffs rather than silent audit expansion.
+- Audit owns compatibility-claim inspection, proportional row invalidation/reuse, and the exact release handoff; release owns final exact-candidate execution and readiness.
 - Provider workers, sessions, review commands, and background execution are adapters only; the Authority Envelope determines authority.
 
 ## Distribution readiness

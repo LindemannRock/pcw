@@ -2,7 +2,7 @@
 
 This workflow runs finite, repeatable audits for security, permissions, privacy, correctness, data integrity, reliability, compatibility, public contracts, and material performance. It is independent of language, framework, repository host, and coding agent.
 
-Read [terminology.md](terminology.md) and the six files under [standards/](standards/finding-admission.md) before starting. Select the correct lifecycle template:
+Read [terminology.md](terminology.md) and the standards under [standards/](standards/finding-admission.md), including [compatibility invalidation and release handoff](standards/compatibility-invalidation-and-release-handoff.md), before starting. Select the correct lifecycle template:
 
 - Before the first public release: [pre-release-audit.md](templates/pre-release-audit.md)
 - After the first public release: [post-release-audit.md](templates/post-release-audit.md)
@@ -281,6 +281,14 @@ Closure statement for a complete scope:
 > All declared audit areas and seams were completed for source snapshot `FINAL_SHA`. Every admitted in-scope finding was resolved or has an explicit owner disposition. Open supported release blockers: zero.
 
 This is a snapshot claim, not a guarantee that unknown defects do not exist.
+
+### Compatibility closure and release handoff
+
+Apply [compatibility-invalidation-and-release-handoff.md](standards/compatibility-invalidation-and-release-handoff.md) whenever the package declares runtime, host-platform/framework, extension, database/backend, or public compatibility support.
+
+The audit owns inspection of declarations and public claims, contradiction admission, identification of compatibility-sensitive paths and seams, proportional per-row invalidation, evidence-reuse decisions, and the exact handoff to release. It does not own final release-matrix execution, runner synchronization, package smoke execution, release-checklist normalization, or `release-ready` state.
+
+A pre-merge audit may close for its declared snapshot while recording a post-merge exact-candidate compatibility handoff. That handoff does not require another unrestricted audit: later revalidation reopens only affected areas, seams, assumptions, and matrix rows. `audit-final` and `release-ready` remain separate decisions.
 
 ## 14. Pre-release debt gate
 

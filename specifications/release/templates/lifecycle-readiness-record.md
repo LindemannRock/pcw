@@ -1,5 +1,17 @@
 # Release Lifecycle and Readiness Record
 
+## Release coordination
+
+- Visible PCW coordinator:
+- Coordinator routing-only boundary confirmed:
+- Independent main release validator:
+- Provider capabilities and execution mode:
+- Active operation/state/assignment:
+- Writable lease and owner:
+- Returned handoffs and blockers:
+- Durable recovery observations:
+- Exactly one next action:
+
 ## Frozen run
 
 - Record ID:
@@ -58,6 +70,41 @@
 - Evidence-set digest/references:
 - Authenticated provenance, if externally supplied:
 - Final release candidate identity assembled after build:
+
+## Compatibility evidence
+
+- Constraint and public-claim inspection:
+- Canonical quality-runtime gates:
+- Exact-candidate runtime rows:
+- Separate supported host-platform/framework floor:
+- Database/backend portability when applicable:
+- Manual/live evidence when applicable:
+- Per-row invalidation and reuse decisions:
+- Canonical-runner currentness:
+- Meaningful package-specific smoke:
+
+## Durable record reconciliation
+
+- Release-preparation record reconciled:
+- Audit record reconciled or not triggered:
+- Documentation record reconciled or not triggered:
+- Localization record reconciled or not triggered:
+- Git-clean state checked independently from ignored-record currentness:
+
+## Candidate-to-commit binding
+
+- Starting revision and exact authorized paths:
+- Candidate tree/content identity:
+- Canonical bounded binary delta digest:
+- Staged/unstaged/untracked and owned/unrelated paths:
+- Pre-commit evidence/status binding:
+- Coordinator-routed validator operation/assignment:
+- Final commit/parent/subject/tree/paths observed by validator:
+- Path/tree/mode/byte/delta equivalence:
+- Applicable ignored records bound by the validator to final commit:
+- Validator handoff returned to coordinator:
+- No-change binding when applicable:
+- Exactly one next action:
 
 ## Readiness
 

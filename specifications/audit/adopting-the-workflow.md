@@ -53,6 +53,8 @@ List the variants the package claims to support:
 
 Convert repeated variants into capability matrices before scanning. A claim that cannot be exercised needs an explicit manual, structural, or separate-environment verification plan.
 
+Map compatibility ownership separately from final release execution. The audit profile must identify constraint/public-claim authorities, compatibility-sensitive path families, row invalidators, proof required for evidence reuse, and the exact release handoff. The release workflow remains responsible for final exact-candidate execution and readiness. Do not make documentation-only, localization-only, metadata-only, style-only, or unrelated behavioral changes invalidate every runtime row without a matched dependency.
+
 ## 4. Map test and data safety
 
 Document:
@@ -114,6 +116,7 @@ Do not change the following: audit-before-fix, explicit owner approval, separate
 - [ ] All placeholders have real values.
 - [ ] Repository and nested-repository ownership is explicit.
 - [ ] Supported variants and required matrices are listed.
+- [ ] Compatibility-sensitive paths, per-row invalidators, reuse proof, and the exact release handoff are mapped.
 - [ ] Quality gates and separate environment gates are mapped.
 - [ ] Test resource ownership and cleanup are proven.
 - [ ] Documentation, localization, database, CI, and release handoffs are mapped.

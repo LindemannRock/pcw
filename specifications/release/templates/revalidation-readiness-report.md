@@ -46,6 +46,22 @@
 - Documentation/localization/dependent claim result:
 - Distribution/listing result:
 - Cleanup/privacy result:
+- Canonical runner byte/digest currentness:
+- Meaningful package-specific smoke:
+- Exact-candidate runtime rows:
+- Separate supported host-platform/framework floor:
+- Per-row reuse/invalidation proof:
+
+## Durable record and commit binding
+
+- Applicable lifecycle-record authority matrix:
+- Pre-commit reconciliation result:
+- Candidate identity and exact authorized paths:
+- Final commit discovery and equivalence, when applicable:
+- Coordinator-routed post-commit validator operation:
+- Validator-recorded post-commit binding and exact decision:
+- No-change binding, when applicable:
+- Durable recovery and exactly one next action:
 
 ## Holds and boundaries
 

@@ -90,9 +90,50 @@
     "newCandidateRoutes": ["amend-active-batch-after-renewed-approval", "queue-until-checkpoint", "isolated-worktree-with-authorized-integration"],
     "knownFailingGateRerunInvalidators": ["command-changed", "relevant-snapshot-changed", "blocker-changed", "required-environment-changed"]
   },
+  "compatibilityOwnership": {
+    "auditOwns": [
+      "declared-constraint-and-public-claim-inspection",
+      "contradiction-detection-and-finding-admission",
+      "compatibility-sensitive-path-and-seam-identification",
+      "per-row-invalidation-decisions",
+      "evidence-reuse-decisions",
+      "exact-release-workflow-handoff"
+    ],
+    "releaseOwns": [
+      "final-exact-candidate-runtime-matrix",
+      "separate-supported-host-platform-floor",
+      "canonical-runner-currentness",
+      "meaningful-package-smoke",
+      "canonical-quality-gates",
+      "final-release-readiness"
+    ],
+    "rowInvalidators": [
+      "runtime-or-host-platform-constraints",
+      "dependency-requirements-or-resolution",
+      "runtime-syntax-or-version-sensitive-api",
+      "required-extensions",
+      "bootstrap-or-registration",
+      "serialization-reflection-or-process-behavior",
+      "filesystem-or-error-semantics",
+      "database-drivers",
+      "compatibility-runner-or-smoke",
+      "accepted-compatibility-assumption"
+    ],
+    "reuseRequiresUnchanged": [
+      "runtime-source",
+      "dependency-requirements-and-resolution",
+      "runtime-and-host-platform-constraints",
+      "required-extensions",
+      "compatibility-tooling"
+    ],
+    "preMergeAuditMayCloseWithReleaseMatrixHandoff": true,
+    "auditNormalizesReleaseRecord": false,
+    "requiresUnrestrictedPackageRescan": false,
+    "auditFinalSeparateFromReleaseReady": true
+  },
   "records": [
-    {"lifecycle": "pre-release", "template": "templates/pre-release-audit.md", "requiredHeadings": ["Audit summary", "Audit coordination", "Scope and time contract", "Tracker", "Finding details", "Area certificates and safety reports", "Final seams and closure"]},
-    {"lifecycle": "post-release", "template": "templates/post-release-audit.md", "requiredHeadings": ["Released baseline", "Current-cycle summary", "Audit coordination", "Current-cycle scope and time contract", "Tracker", "Finding details", "Area certificates and safety reports", "Final seams and cycle closure"]}
+    {"lifecycle": "pre-release", "template": "templates/pre-release-audit.md", "requiredHeadings": ["Audit summary", "Audit coordination", "Scope and time contract", "Compatibility evidence and release handoff", "Tracker", "Finding details", "Area certificates and safety reports", "Final seams and closure"]},
+    {"lifecycle": "post-release", "template": "templates/post-release-audit.md", "requiredHeadings": ["Released baseline", "Current-cycle summary", "Audit coordination", "Current-cycle scope and time contract", "Compatibility evidence and release handoff", "Tracker", "Finding details", "Area certificates and safety reports", "Final seams and cycle closure"]}
   ],
   "findingAdmissionOutcomes": ["pass", "fail", "unresolved", "maintenance-observation"],
   "admittedFindingDispositions": ["todo", "approved-for-fix", "fix-reported", "done", "deferred", "accepted"],
@@ -112,6 +153,7 @@
     "provider-capability-and-execution-mode",
     "coordination-and-dispatch",
     "writable-batch-lease",
+    "compatibility-invalidation-reuse-and-release-handoff",
     "finding-admission",
     "severity",
     "owner-decision",
