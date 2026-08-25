@@ -30,6 +30,19 @@
 | Metadata-only update | | | | | metadata-owned scope only |
 | Post-publication verification/reproduction | | | | | read-only/isolated |
 
+## Release classification and positioning
+
+- Package/release intent vocabulary and evidence:
+- Distribution channels and applicability evidence sources:
+- Exact `not-applicable` reasons permitted by policy:
+- Publication-status vocabulary for each applicable channel:
+- Governing-scope mapping:
+- Unknown/contradictory classification blocker and resolver:
+- Positioning record path when applicable:
+- Owner-controlled positioning decisions:
+- Positioning-writer allowed paths and denied lifecycle/readiness paths:
+- Component status mapping:
+
 ## Candidate identity policy
 
 - Snapshot identity scheme:
@@ -108,5 +121,7 @@
 - Runner-failure policy:
 - N/A/deferred/HOLD blocking policy:
 - Readiness owner:
+- Positioning owner:
+- Positioning writer:
 - Publication authorization owner:
 - Post-publication verification owner:

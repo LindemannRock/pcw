@@ -10,6 +10,14 @@ The main validator alone writes the canonical readiness state after independent 
 
 The accepted readiness record is immutable. The validator remains non-writing for candidate, artifact, public metadata, listing, and preparation files during revalidation; it records readiness only after accepting the exact unchanged result. Any later candidate mutation invalidates that readiness and requires a new identity, snapshot, evidence set, and readiness record rather than an edit to history.
 
+Record four independent component results: `positioning-ready` as yes/no/N/A,
+`package-validation` as yes/no, `distribution-preparation` as yes/no/N/A, and
+`release-ready` as yes/no. Applicable pre-public scope forbids N/A for positioning
+or distribution preparation. A positively non-channel package may use those N/A
+values only with the exact source-backed reason. Unknown or contradictory
+applicability produces NO results and exactly one resolution action. Positioning
+success does not imply any later component.
+
 ## Separate lifecycle states
 
 Keep these fields independent:
@@ -52,6 +60,15 @@ Before the owner commit checkpoint, bind the candidate's starting revision, exac
 After the owner confirms the commit continuation, the coordinator automatically routes the operation to `main-release-validator` without another owner-managed session or prompt. The validator discovers the final commit, parent, subject, tree identity, and paths; proves expected-parent, exact-path, tree, mode, byte, delta-digest, final-state, and non-mutation equivalence; reuses unchanged evidence; and records the verified binding in every applicable ignored record. The coordinator retains the returned handoff and records exactly one next action but cannot manufacture or self-accept the proof. The owner is not asked for discoverable identifiers or a record list. A mismatch causes proportional revalidation.
 
 A no-change release binds current records to current HEAD without inventing a commit, unrestricted audit, documentation/localization work, or compatibility rerun.
+
+Create or normalize the canonical readiness record and persist baseline,
+candidate ownership, and all classification dimensions before positioning. If
+positioning blocks, persist applicable component statuses, exact blocker, exact
+positioning handoff, and exactly one next action before stopping all later
+package, tooling, listing, validation, artifact, and publication work. Recovery
+uses that record, the positioning record, assignment references, returned
+handoffs, and fresh target observations; chat history and owner-directed session
+routing are not authorities.
 
 ## Two-transition currentness
 

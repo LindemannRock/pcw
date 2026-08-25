@@ -12,6 +12,22 @@ Define report-only readiness audit, patch/minor/major package release, prereleas
 
 Channels and destinations are arbitrary adopter data. Define candidate, testing, restricted, public, long-term, or other channels without assuming a particular service.
 
+Classify four independent dimensions: package/release intent,
+distribution-channel applicability, channel publication status only when
+applicable, and governing release scope. Applicability is `applicable`,
+`not-applicable` with an exact source-backed reason, or
+`unknown-or-contradictory`, which blocks classification. Never infer publication
+status before applicability or treat missing publication evidence as proof that a
+package is intended for the channel.
+
+For an applicable pre-public product, preserve first-public positioning and
+distribution preparation even when package tags, registry publication, or earlier
+release history exist, and regardless of the immediate package intent. For a
+positively non-channel package, use normal package scope, record channel status
+and positioning/distribution preparation as not applicable with the exact reason,
+and require only applicable package gates. Do not create positioning or
+distribution-owned commercial, listing, media, buyer, comparison, or voice work.
+
 ## 3. Declare version and truth policy
 
 Record version syntax, compatibility meaning, prerelease rules, source-of-truth ordering, changelog and release-note ownership, manifest/lock relationships, migration/schema policy, edition or feature metadata, support promises, and conflict resolver. Existing public pages, listings, and earlier releases remain witnesses.
@@ -43,6 +59,25 @@ If no release-owned correction is needed, revalidate at `S1` or record a coheren
 
 Map the established PCW coordinator as the one visible release lead, with provider-independent operation states, authority-envelope retention, one writable lease per target worktree, distinct writer/validator roles, exactly one next action, and durable recovery sources. Limit it to routing and coordination state; it cannot write, validate, independently accept results, decide readiness, authorize publication, publish, or manufacture proof. An already dispatched or running operation must be resumed or awaited, not duplicated.
 
+Map the separate `positioning-writer` and its record when a channel and governing
+scope require positioning. It may research and present evidence, examples,
+options, and tradeoffs, but the owner alone decides product promise, buyers,
+comparison products, commercial status, pricing, renewals, editions, feature
+allocation, market position, and product voice. Require one exact decision at a
+time, accept only explicit owner decisions, preserve accepted decisions until an
+identified invalidation, and block on provisional, missing, stale, or
+contradictory decisions. Provider or background research grants no approval
+authority. The positioning writer cannot edit the lifecycle/readiness record,
+validate itself, or close readiness.
+
+Freeze and persist the canonical readiness record and classification before
+evaluating positioning. A positioning blocker must persist all applicable
+component statuses, the exact blocker, the returned positioning handoff, and
+exactly one next action, then stop before package, tooling, listing, validation,
+artifact, or publication work. On return or `Continue`, the coordinator reconstructs
+state from canonical records, assignment references, returned handoffs, and fresh
+repository observations; it does not ask the owner to route historical sessions.
+
 Map the authoritative release, audit, documentation, and localization lifecycle records, including ignored records. Define their proportional pre-commit reconciliation rules, the repository adapter used for exact candidate identity, the owner continuation event, and the coordinator's automatic routing of final-commit discovery/equivalence and post-commit record binding to `main-release-validator`. The validator may record its verified result; the coordinator may only route and retain the returned handoff. Repository cleanliness is never a substitute for reading those records.
 
 ## 8. Keep outer capabilities separate
@@ -53,6 +88,10 @@ Release preparation does not authorize product fixes, policy changes, documentat
 
 - [ ] Repository/provider and ownership boundaries are explicit.
 - [ ] Release types, candidates, channels, destinations, and version policy are declared.
+- [ ] Package intent, channel applicability, conditional publication status, and governing scope are independent and evidence-backed.
+- [ ] Unknown/contradictory applicability blocks with exactly one resolution action; non-channel N/A values include an exact reason.
+- [ ] Applicable positioning uses a separate writer and explicit owner decisions without granting readiness authority.
+- [ ] Positioning blockers persist before later work and are recoverable without chat history or duplicate dispatch.
 - [ ] Truth ordering and conflict/HOLD handling are frozen.
 - [ ] Direct, resolved, transitive, optional/peer, platform, and channel dependency constraints are distinct.
 - [ ] Toolchain, build, artifact, package-content, digest, and derivation rules are explicit.

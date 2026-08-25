@@ -6,6 +6,12 @@ The adoption profile declares ownership and authority ordering for version decla
 
 Existing READMEs or equivalent overview documents, listings, public pages, previous artifacts, mutable registries, and earlier releases are witnesses. They may expose drift but do not override governed current source automatically. When authoritative inputs conflict, record HOLD and the owner needed to resolve it.
 
+Distribution-channel applicability is established before channel publication
+status from positive governed evidence. Absence of publication evidence alone
+does not prove channel intent. Package tags, registry publication, and earlier
+package or audit history do not by themselves prove publication through a
+different channel.
+
 ## Consistency matrix
 
 For every public promise or candidate fact, record all declaring locations, governed value, profile rule, observed value, snapshot, evidence, and disposition. Verify both directions:

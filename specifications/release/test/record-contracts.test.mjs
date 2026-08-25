@@ -25,7 +25,8 @@ function markdownHeadings(source) {
 test('structured release contract binds modes, roles, operations, and real record headings', async () => {
   const contract = JSON.parse(await text('contract.json'));
   assert.deepEqual(Object.keys(contract), [
-    'format', 'version', 'modes', 'roles', 'operations', 'coordination', 'records',
+    'format', 'version', 'modes', 'roles', 'operations', 'coordination',
+    'classificationModel', 'positioningAuthority', 'blockedStateLifecycle', 'records',
     'candidateIdentity', 'candidateCommitBinding', 'artifactDerivation', 'extensionModel',
     'transitionModel', 'evidenceExecution', 'compatibilityEvidence',
     'canonicalRunnerCurrentness', 'evidenceReuse', 'lifecycleRecordAuthority', 'lifecycleStatus',
@@ -42,12 +43,12 @@ test('structured release contract binds modes, roles, operations, and real recor
     'post-publication-verification',
   ]);
   assert.deepEqual(contract.roles, [
-    'coordinator', 'authority-issuer', 'discovery-session', 'release-preparation-writer',
+    'coordinator', 'authority-issuer', 'discovery-session', 'positioning-writer', 'release-preparation-writer',
     'main-release-validator', 'publication-authority-issuer',
     'authorized-publisher', 'post-publication-validator',
   ]);
   assert.deepEqual(contract.operations.map(({id}) => id), [
-    'coordinate', 'audit', 'prepare-package', 'prepare-prerelease', 'prepare-first-public',
+    'coordinate', 'audit', 'prepare-positioning', 'prepare-package', 'prepare-prerelease', 'prepare-first-public',
     'prepare-metadata-only', 'prepare-change-triggered', 'write', 'revalidate',
     'verify-and-bind-post-commit', 'authorize-publication', 'publish', 'verify-post-publication',
   ]);

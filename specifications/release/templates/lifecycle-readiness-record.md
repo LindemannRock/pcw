@@ -12,6 +12,15 @@
 - Durable recovery observations:
 - Exactly one next action:
 
+### Positioning operation
+
+- Applicability and requirement:
+- Assignment reference and operation state:
+- Positioning record identity/digest:
+- Returned handoff:
+- Exact blocker:
+- Duplicate dispatch excluded:
+
 ## Frozen run
 
 - Record ID:
@@ -25,6 +34,11 @@
 - Release profile ID/digest:
 - Release type:
 - Candidate/version intent:
+- Package/release intent:
+- Distribution-channel applicability: applicable / not-applicable / unknown-or-contradictory
+- Applicability evidence or exact not-applicable reason:
+- Distribution-channel publication status: value when applicable / N/A with reason
+- Governing release scope:
 - Channel and destination scope:
 - Allowed selectors/actions:
 - Denied selectors/actions:
@@ -108,6 +122,9 @@
 
 ## Readiness
 
+- `positioning-ready: no`
+- `package-validation: no`
+- `distribution-preparation: no`
 - `release-ready: false`
 - Exact claimed scope:
 - Open blockers:

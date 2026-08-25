@@ -18,7 +18,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 
 | Path | Purpose |
 |---|---|
-| [contract.json](contract.json) | Structured modes, roles, coordination, compatibility layers, runner currentness, candidate/commit binding, durable records, evidence execution, lifecycle vocabulary, publication, accountability, and product boundaries |
+| [contract.json](contract.json) | Structured modes, independent release classification, positioning authority, roles, coordination, compatibility layers, runner currentness, candidate/commit binding, durable records, evidence execution, lifecycle vocabulary, publication, accountability, and product boundaries |
 | [workflow.md](workflow.md) | Complete lifecycle, modes, candidate gates, two-transition maintenance, and readiness |
 | [adopting-the-workflow.md](adopting-the-workflow.md) | Maps portable concepts to an adopter's repositories, versions, channels, environments, and evidence |
 | [terminology.md](terminology.md) | Stable candidate, authority, artifact, compatibility, and lifecycle terms |
@@ -37,6 +37,9 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 - Readiness binds to an exact final release candidate assembled from an immutable pre-build source identity plus verified artifacts, release type, channel, profile digest, dependency state, build profile, support matrix, and evidence.
 - Names, dates, mutable references, version strings, and labels do not identify a candidate by themselves.
 - Existing public metadata and earlier releases are witnesses, not automatic truth. Unresolved conflicts HOLD.
+- Package intent, distribution-channel applicability, conditional publication status, and governing scope are independent; applicability is proven before publication status.
+- Applicable pre-public products retain first-public positioning and distribution preparation, while positively non-channel packages use exact-reason N/A without invented channel work.
+- A separate positioning writer may research options but only explicit owner decisions are accepted, and positioning cannot edit or validate readiness.
 - Dependency floors are demonstrated and synchronized; newer availability alone is not a reason to raise them.
 - Compatibility claims, canonical quality gates, exact-candidate runtime rows, host-platform floors, backend portability, and manual/live evidence remain separate; reuse and invalidation are per row.
 - Canonical runner currentness is byte/digest based, while meaningful package smoke remains package-owned and is never overwritten merely for differing from a scaffold.

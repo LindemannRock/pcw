@@ -21,6 +21,14 @@ At minimum decide explicitly whether each of these applies:
 
 N/A and deferred each require a concrete reason, accountable owner, scope, revisit trigger, and declared blocking effect. A required failed gate cannot be relabeled N/A.
 
+Distribution gates are selected only after channel applicability. An applicable
+pre-public product requires every adopter-mapped positioning, listing, media,
+commercial, documentation, localization, compatibility, and manual gate even
+when the package intent is a dependency-floor, patch, prerelease, or other package
+reason. A positively non-channel package creates none of those channel gates and
+derives readiness from applicable package gates. Unknown or contradictory
+applicability blocks gate classification.
+
 ## Exact compatibility rows
 
 Each row names exact runtime, operating environment, host platform/framework, data or storage service, architecture, install channel, dependency inputs, candidate/artifact digest, initial state, actions, expected result, actual result, evidence, and cleanup.

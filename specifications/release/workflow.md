@@ -20,6 +20,9 @@ This workflow governs release readiness without allowing a writer, build, scan, 
 14. At most one writable lease owns a target worktree; writer and validator remain independent.
 15. Ignored lifecycle records may be authoritative, and Git cleanliness never proves them current.
 16. Pre-commit candidate identity and final-commit binding are separate, exact, and recoverable without chat history.
+17. Package/release intent, distribution-channel applicability, channel publication status only when applicable, and governing release scope are independent facts.
+18. Applicability precedes publication status; absence of publication evidence alone proves neither applicability nor channel intent.
+19. Positioning decisions belong to the owner and are written by a separate positioning writer that cannot edit or validate release readiness.
 
 ### Coordination and recovery
 
@@ -28,6 +31,22 @@ The established PCW coordinator is the one visible lead. It routes operations th
 The coordinator cannot write the candidate, validate readiness, accept its own work, independently accept a returned result, authorize publication, publish, make the release decision, or manufacture proof. `main-release-validator` remains the separate readiness and revalidation authority.
 
 If an operation is `DISPATCHED` or `RUNNING`, bind its durable assignment and await its handoff rather than duplicating it. Recovery reconstructs the next action from the release lifecycle record, suite-store claims when adopted, fresh target observations, and returned handoffs. Conversation or provider-session history is never required.
+
+The coordinator routes `prepare-positioning` when classification requires it. On
+return, it rereads exact repository and positioning state and alone reconciles the
+canonical lifecycle/readiness record. The owner is not asked to route between
+historical sessions.
+
+### Role and authority matrix
+
+| Role | Owns | Must not do |
+|---|---|---|
+| Coordinator | Visible routing, assignments, leases, returned handoffs, recovery, readiness-record reconciliation, one next action | Invent positioning, write product/candidate changes, validate or approve readiness, commit, authorize publication, or publish |
+| Owner | Explicit product-positioning and release-policy decisions; separately granted commit or publication authority | Transfer a commercial or product decision implicitly through silence, a draft, or a research result |
+| Positioning writer | Evidence, options, tradeoffs, and the positioning record | Edit lifecycle/readiness, accept unapproved decisions, create package/listing work, self-validate, or close readiness |
+| Release-preparation writer | Exact authorized package/tooling/metadata preparation | Expand scope, edit canonical readiness, validate its own work, commit, or publish |
+| Main release validator | Independent candidate, gate, component-status, readiness, and post-commit binding decisions | Repair candidate/preparation output in the validation session or validate its own writing |
+| Publication authority / publisher | Separately authorized exact publication decision and execution | Infer authority from readiness or rewrite readiness history |
 
 ## 2. Select a mode
 
@@ -43,9 +62,26 @@ Choose exactly one:
 
 Report-only and post-publication reproduction are read-only unless a separate writer authority is issued. Metadata-only mode does not authorize runtime, package, documentation, localization, policy, or product-voice changes.
 
-## 3. Freeze authority and candidate intent
+## 3. Classify, persist, and evaluate positioning
 
-Create the [lifecycle/readiness record](templates/lifecycle-readiness-record.md) and freeze:
+Read package, repository, lifecycle, and distribution evidence. Determine and
+record separately:
+
+- package/release intent;
+- distribution-channel applicability: `applicable`, `not-applicable` with an
+  exact source-backed reason, or `unknown-or-contradictory`;
+- channel publication status only when applicability is `applicable`; and
+- governing release scope.
+
+Do not infer applicability from absent publication evidence or channel
+publication from package tags, registry publication, or other package-release
+history. An applicable pre-public product retains first-public scope and all
+positioning and distribution preparation regardless of its immediate package
+intent. A positively non-channel package uses normal package scope, channel status
+N/A with the exact reason, and no positioning or distribution-preparation work.
+Unknown or contradictory applicability blocks without a guessed classification.
+
+Create or normalize the [lifecycle/readiness record](templates/lifecycle-readiness-record.md), then freeze and persist:
 
 - authority ID, issuer capacity, immutable checkpoint, baseline snapshot, expected repository state, and mode;
 - release type, candidate/version intent, channel, destinations, finite scope, and release-profile digest;
@@ -55,6 +91,21 @@ Create the [lifecycle/readiness record](templates/lifecycle-readiness-record.md)
 - separate product, documentation, localization, policy, signing, publication, deployment, and communication authorities.
 
 If truth ownership, version policy, channel rules, support promises, or artifact derivation cannot be resolved, HOLD before writing.
+
+When positioning applies, route [prepare-positioning.md](prompts/prepare-positioning.md)
+to the separate positioning writer using
+[distribution-positioning-record.md](templates/distribution-positioning-record.md).
+It may research evidence, options, examples, and tradeoffs, but only explicit
+owner decisions establish product promise, buyers, comparisons, commercial
+status, pricing, renewal, editions, feature allocation, market position, or
+voice. Ask for one exact decision at a time and preserve accepted decisions until
+an identified invalidation. Provider and background work grant no approval.
+
+If positioning is provisional, missing, stale, or contradictory, persist all
+applicable component statuses, the exact blocker, exact positioning handoff, and
+exactly one next action. Stop before tracked package, tooling, listing,
+validation, artifact, or publication work. The positioning writer never edits the
+lifecycle/readiness record or validates itself.
 
 ## 4. Inventory candidate truth
 
@@ -166,6 +217,8 @@ Kernel `accept` means only `eligible-for-independent-release-revalidation: true`
 
 The main validator uses [revalidation/readiness report](templates/revalidation-readiness-report.md) and independently verifies:
 
+- all independent classification dimensions and their exact evidence;
+- explicit owner-decision provenance and positioning-writer separation when positioning applies;
 - immutable authority and complete ordinary transition, or both trigger and correction transitions;
 - exact candidate identity and source manifest;
 - truth, version, dependency, support, migration, documentation, localization, edition/feature, listing, and package-content consistency;
@@ -185,6 +238,9 @@ The validator does not repair rejected output in the same revalidation session. 
 Only independent validation may record:
 
 ```text
+positioning-ready: yes | no | not-applicable
+package-validation: yes | no
+distribution-preparation: yes | no | not-applicable
 release-ready: true
 candidate-identity: EXACT_COMPOUND_IDENTITY
 release-type: EXACT_TYPE
@@ -200,6 +256,13 @@ post-publication-verified-at-readiness: false
 ```
 
 Otherwise record `release-ready: false` with exact blockers and partial or unchecked scope. These three publication fields are immutable observations at the readiness checkpoint. Readiness does not advance any later publication state, which lives in separate records.
+
+Applicable pre-public releases cannot use `not-applicable` for positioning or
+distribution preparation. A positively non-channel package may use both N/A
+values only with the exact source-backed reason. Unknown or contradictory
+applicability produces NO results and exactly one classification-resolution
+action. Positioning success alone does not establish package validation,
+distribution preparation, or final release readiness.
 
 ### Owner commit checkpoint and durable binding
 

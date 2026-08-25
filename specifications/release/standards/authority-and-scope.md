@@ -8,6 +8,13 @@ Authority is external to the writer. An owner/system or main validator in a dist
 
 Authority records and canonical lifecycle/readiness records are denied to the writer. Proposed results belong in its handoff.
 
+The positioning writer is a separate bounded role. It may write only its assigned
+positioning record, may not edit or normalize the lifecycle/readiness record, and
+may not validate or close readiness. Evidence research does not grant authority
+to decide product promise, buyers, comparisons, commercial status, pricing,
+renewals, editions, feature allocation, market position, or product voice; only
+explicit owner decisions do.
+
 ## Release-owned write boundary
 
 Ordinary release preparation may authorize only explicitly frozen release-owned metadata, manifests, noncanonical preparation checklists, and outputs produced by bounded generators. The authority and canonical lifecycle/readiness records remain denied. The authority must also deny product/runtime source, schema or migration behavior, documentation content, localization content, policy or support-floor decisions, shared infrastructure, product voice, and the owning records of other workflows.
@@ -17,6 +24,13 @@ Generated output is regenerated from authoritative source through declared tools
 Repository write authority does not imply network access, staging, commit, tag, signing, push, publication, listing/catalog submission, deployment, promotion, installation into shared environments, or communication.
 
 ## Mode boundaries
+
+Mode selection follows classification. Package intent, channel applicability,
+conditional publication status, and governing scope remain independent. A
+package-release reason cannot suppress first-public work for an applicable
+pre-public product. Positive non-channel evidence selects normal package scope
+and exact-reason N/A channel work. Unknown or contradictory applicability stops
+before mode-dependent work.
 
 - Report-only readiness audit is read-only and cannot normalize discovered inconsistencies.
 - Package, prerelease, and first-public preparation may use bounded release-owned write authority.

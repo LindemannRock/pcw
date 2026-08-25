@@ -14,6 +14,7 @@ These prompts preserve session and capability boundaries. Select one start promp
 
 Execution roles:
 
+- [prepare-positioning.md](prepare-positioning.md) is used only by the separate positioning writer for a channel-applicable positioning assignment; owner decisions remain authoritative and the writer cannot edit or validate readiness.
 - [run-authorized-release-writer.md](run-authorized-release-writer.md) is used only by the separate writer after authority is frozen.
 - [revalidate-release.md](revalidate-release.md) is used by the independent main validator after the writer returns.
 - [authorize-publication.md](authorize-publication.md) freezes separate publication authority only after immutable readiness exists.

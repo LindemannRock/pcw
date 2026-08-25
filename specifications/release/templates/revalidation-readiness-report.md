@@ -37,6 +37,10 @@
 
 ## Truth and gate validation
 
+- Independent classification dimensions and source evidence:
+- Positioning result and owner-decision provenance when applicable:
+- Exact not-applicable reason when positioning/distribution preparation is N/A:
+- Positioning writer is distinct and did not edit lifecycle/readiness state:
 - Version/changelog/release-note/support consistency:
 - Dependency/effective-floor result:
 - Quality/security/license/secret result:
@@ -73,6 +77,9 @@
 
 ## Decision
 
+- `positioning-ready: no`
+- `package-validation: no`
+- `distribution-preparation: no`
 - `release-ready: false`
 - Exact readiness scope:
 - Blockers:

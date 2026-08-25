@@ -13,6 +13,7 @@
     "coordinator",
     "authority-issuer",
     "discovery-session",
+    "positioning-writer",
     "release-preparation-writer",
     "main-release-validator",
     "publication-authority-issuer",
@@ -22,6 +23,7 @@
   "operations": [
     {"id": "coordinate", "prompt": "prompts/coordinate-release.md", "role": "coordinator", "writesCandidate": false, "requiresSeparateAuthority": false},
     {"id": "audit", "prompt": "prompts/start-report-only-audit.md", "role": "discovery-session", "writesCandidate": false, "requiresSeparateAuthority": false},
+    {"id": "prepare-positioning", "prompt": "prompts/prepare-positioning.md", "role": "positioning-writer", "writesCandidate": false, "requiresSeparateAuthority": false},
     {"id": "prepare-package", "prompt": "prompts/start-package-release.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
     {"id": "prepare-prerelease", "prompt": "prompts/start-prerelease.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
     {"id": "prepare-first-public", "prompt": "prompts/start-first-public.md", "role": "authority-issuer", "writesCandidate": false, "requiresSeparateAuthority": false},
@@ -61,8 +63,45 @@
       "validatorMayRecordVerifiedLifecycleResult": true
     }
   },
+  "classificationModel": {
+    "independentDimensions": ["package-release-intent", "distribution-channel-applicability", "distribution-channel-publication-status-when-applicable", "governing-release-scope"],
+    "applicabilityValues": ["applicable", "not-applicable", "unknown-or-contradictory"],
+    "notApplicableRequiresExactSourceBackedReason": true,
+    "publicationStatusEvaluatedOnlyAfterApplicable": true,
+    "absenceOfPublicationEvidenceProvesApplicability": false,
+    "packagePublicationHistoryProvesChannelPublication": false,
+    "applicablePrePublicKeepsFirstPublicPreparation": true,
+    "notApplicableUsesNormalPackageScope": true,
+    "unknownOrContradictoryBlocksClassification": true
+  },
+  "positioningAuthority": {
+    "operation": "prepare-positioning",
+    "writerRole": "positioning-writer",
+    "ownerDecisionRequiredFor": ["product-promise", "intended-buyers", "comparison-products", "commercial-status", "pricing", "renewal-terms", "editions", "feature-allocation", "market-position", "product-voice"],
+    "evidenceAndOptionsMayBeResearched": true,
+    "providerOrBackgroundEvidenceGrantsDecisionAuthority": false,
+    "examplesOrComparisonTargetsRequestedBeforeRelevantFinalDecisions": true,
+    "oneExactDecisionAtATime": true,
+    "onlyExplicitOwnerDecisionsAccepted": true,
+    "acceptedDecisionsPreservedUntilIdentifiedInvalidation": true,
+    "provisionalMissingStaleOrContradictoryDecisionsBlock": true,
+    "writerMayEditLifecycleReadinessRecord": false,
+    "writerMayValidateOrCloseReadiness": false,
+    "writerIndependentFromReadinessValidator": true
+  },
+  "blockedStateLifecycle": {
+    "ordering": ["read-package-git-lifecycle-and-distribution-evidence", "determine-target-and-all-classification-dimensions", "create-or-normalize-canonical-readiness-record", "persist-baseline-candidate-ownership-and-classification", "evaluate-positioning-when-applicable", "run-later-authorized-release-work-only-after-positioning-unblocks"],
+    "positioningBlockPersists": ["all-applicable-component-statuses", "exact-blocker", "exact-positioning-handoff", "exactly-one-next-action"],
+    "positioningBlockStopsBefore": ["tracked-package-work", "tooling-work", "distribution-listing-work", "validation", "artifact-work", "publication-work"],
+    "coordinatorResumesFromCanonicalState": true,
+    "coordinatorRereadsRepositoryAndPositioningState": true,
+    "coordinatorOwnsReadinessRecordReconciliation": true,
+    "ownerRoutesHistoricalSessions": false,
+    "duplicateDispatchForbiddenWhile": ["DISPATCHED", "RUNNING"]
+  },
   "records": [
     {"id": "lifecycle-readiness", "template": "templates/lifecycle-readiness-record.md", "requiredHeadings": ["Release coordination", "Frozen run", "Trigger and correction chain", "Candidate identities", "Final envelope components", "Compatibility evidence", "Durable record reconciliation", "Candidate-to-commit binding", "Readiness", "Immutable publication state at readiness checkpoint"]},
+    {"id": "distribution-positioning", "template": "templates/distribution-positioning-record.md", "requiredHeadings": ["Authority and separation", "Evidence and open questions", "Owner decisions", "Positioning result", "Coordinator handoff"]},
     {"id": "writer-authority-and-return", "template": "templates/authorized-release-writer-handoff.md", "requiredHeadings": ["Frozen by authority issuer before delegation", "Writer reconfirmation", "Writer return"]},
     {"id": "candidate-envelope", "template": "templates/release-candidate-envelope.md", "requiredHeadings": ["Canonical preimage", "Derived identity"]},
     {"id": "independent-revalidation", "template": "templates/revalidation-readiness-report.md", "requiredHeadings": ["Validator and scope", "Transition validation", "Candidate and artifact validation", "Truth and gate validation", "Durable record and commit binding", "Holds and boundaries", "Decision"]},
@@ -242,6 +281,16 @@
     "readinessAuthorityRole": "main-release-validator",
     "immutableReadinessRecord": true,
     "candidateMutationInvalidatesReadiness": true,
+    "componentResults": {
+      "positioning-ready": ["yes", "no", "not-applicable"],
+      "package-validation": ["yes", "no"],
+      "distribution-preparation": ["yes", "no", "not-applicable"],
+      "release-ready": ["yes", "no"]
+    },
+    "notApplicableRequiresExactReason": true,
+    "applicablePrePublicForbidsPositioningOrDistributionNotApplicable": true,
+    "unknownOrContradictoryApplicabilityProducesNoAndOneResolutionAction": true,
+    "positioningSuccessImpliesPackageValidationOrReleaseReadiness": false,
     "separateStates": ["release-ready", "publication-authorized", "published", "post-publication-verified"]
   },
   "publicationBoundary": {
