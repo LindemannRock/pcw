@@ -1,0 +1,11 @@
+{
+  "name": "@proof-carrying-workflows/adoption-readiness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["README.md", "src"],
+  "exports": {".": "./src/index.mjs"},
+  "dependencies": {"@proof-carrying-workflows/kernel": "0.1.0"},
+  "engines": {"node": ">=22"},
+  "scripts": {"test": "node --test"}
+}

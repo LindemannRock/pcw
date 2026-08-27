@@ -27,6 +27,7 @@
     "packages/profiles/craft-plugin/evidence",
     "packages/profiles/craft-plugin/suite-store",
     "packages/profiles/craft-plugin/quality-gate",
+    "packages/product/adoption-readiness",
     "packages/product/cli",
     "validation/scenarios/craft-plugin/orchestration",
     "integrations/agent-ci",

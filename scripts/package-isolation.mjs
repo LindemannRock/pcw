@@ -18,7 +18,7 @@ import {promisify} from 'node:util';
 const execFileAsync = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const PACKAGES = Object.freeze([
+export const PACKAGES = Object.freeze([
   {
     directory: 'packages/core/kernel',
     name: '@proof-carrying-workflows/kernel',
@@ -237,6 +237,22 @@ const PACKAGES = Object.freeze([
       exports: ['verifyRunHistory'],
     }],
     bins: ['pcw'],
+  },
+  {
+    directory: 'packages/product/adoption-readiness',
+    name: '@proof-carrying-workflows/adoption-readiness',
+    exports: [
+      'ADOPTION_ITEM_STATUSES',
+      'ADOPTION_READINESS_FORMAT',
+      'ADOPTION_READINESS_VERSION',
+      'ADOPTION_REQUIREMENT_CLASSES',
+      'AdoptionReadinessError',
+      'evaluateAdoptionReadiness',
+      'recoverAdoptionReadiness',
+      'serializeAdoptionReadiness',
+      'validateAdoptionReadinessRecord',
+      'validateAdoptionReadinessTransition',
+    ],
   },
   {
     directory: 'packages/product/cli',
@@ -651,6 +667,22 @@ function npmEnvironment(cache) {
   };
 }
 
+export function validatePackageIsolationInventory(workspaces, packages) {
+  assert.ok(Array.isArray(workspaces), 'package.json workspaces must be an array');
+  assert.ok(Array.isArray(packages), 'package-isolation packages must be an array');
+  assert.equal(new Set(workspaces).size, workspaces.length, 'package.json workspaces contain duplicate directories');
+
+  const directories = packages.map(({directory}) => directory);
+  const names = packages.map(({name}) => name);
+  assert.equal(new Set(directories).size, directories.length, 'package-isolation inventory contains duplicate directories');
+  assert.equal(new Set(names).size, names.length, 'package-isolation inventory contains duplicate package names');
+  assert.deepEqual(
+    [...directories].sort(),
+    [...workspaces].sort(),
+    'package-isolation inventory must exactly match package.json workspaces',
+  );
+}
+
 async function runNpm(argumentsList, {cwd = root, cache}) {
   return execFileAsync('npm', argumentsList, {
     cwd,
@@ -713,6 +745,8 @@ async function validateLibraryImport(consumer, name, expectedExports) {
 }
 
 async function main() {
+  const rootManifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  validatePackageIsolationInventory(rootManifest.workspaces, PACKAGES);
   const temporaryRoot = await realpath(await mkdtemp(join(tmpdir(), 'pcw-package-isolation.')));
   const packs = join(temporaryRoot, 'packs');
   const cache = join(temporaryRoot, 'npm-cache');
@@ -818,4 +852,6 @@ async function main() {
   process.stdout.write(`${JSON.stringify(summary)}\n`);
 }
 
-await main();
+if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}
