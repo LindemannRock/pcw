@@ -67,6 +67,24 @@
 - No-change binding, when applicable:
 - Durable recovery and exactly one next action:
 
+## Release-chain recovery when state advanced
+
+- Persisted release execution plan ID/digest:
+- Current repository/reference/artifact/publication observations:
+- Accepted candidate location and exact identity proof:
+- Complete intended release range proof:
+- Ordered transition reconstruction and plan/authority match:
+- Generated-metadata and authorized-adjustment path/mode/byte proof:
+- Integration strategy and final identity proof:
+- Immutable-reference identity or plan-declared N/A:
+- Artifact manifest/digest/export proof or plan-declared N/A:
+- Registry/publication source and identity proof or plan-declared N/A:
+- Evidence reuse and proportional revalidation:
+- Durable-record reconciliation result:
+- Undeclared or unauthorized transition check:
+- Duplicate-dispatch check:
+- Exactly one next action or none:
+
 ## Holds and boundaries
 
 - Open HOLD items:

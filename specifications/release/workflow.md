@@ -1,6 +1,6 @@
 # Release Workflow
 
-This workflow governs release readiness without allowing a writer, build, scan, or passing check to certify its own output. Read [terminology.md](terminology.md) and every file under [standards/](standards/authority-and-scope.md) before starting.
+This workflow governs release readiness without allowing a writer, build, scan, or passing check to certify its own output. Read [terminology.md](terminology.md) and every file under [standards/](standards/authority-and-scope.md), including [release-chain reconciliation](standards/release-chain-reconciliation.md), before starting.
 
 ## 1. Invariants
 
@@ -23,6 +23,8 @@ This workflow governs release readiness without allowing a writer, build, scan, 
 17. Package/release intent, distribution-channel applicability, channel publication status only when applicable, and governing release scope are independent facts.
 18. Applicability precedes publication status; absence of publication evidence alone proves neither applicability nor channel intent.
 19. Positioning decisions belong to the owner and are written by a separate positioning writer that cannot edit or validate release readiness.
+20. Every release-generated, adjusted, integrated, referenced, artifact, and publication transition must match a persisted adopter/run execution plan and prior authority.
+21. Advanced recovery locates the accepted candidate inside the declared release chain; it does not assume current repository state is the candidate or accept undeclared intervening work.
 
 ### Coordination and recovery
 
@@ -266,13 +268,19 @@ distribution preparation, or final release readiness.
 
 ### Owner commit checkpoint and durable binding
 
-When tracked candidate changes require an owner commit, record exactly one next action: the owner commit checkpoint. After the owner reports the configured continuation event, the coordinator automatically routes `verify-and-bind-post-commit` to `main-release-validator` under the retained authority envelope, without another owner-managed session or prompt. The validator discovers the final commit, parent, subject, tree identity, and changed paths; verifies parent, exact path set, tree, mode, bytes, canonical bounded delta equivalence, tracked cleanliness, and non-mutation; reuses unchanged evidence; records the verified binding in all applicable lifecycle/readiness records; and returns its handoff. The coordinator records that returned result and exactly one next action; it does not manufacture or self-accept the proof.
+When tracked candidate changes require an owner commit, record exactly one next action: the owner commit checkpoint. Before any later release execution, persist the immutable [release execution plan](templates/release-execution-plan.md) required by [release-chain reconciliation](standards/release-chain-reconciliation.md).
 
-Do not ask the owner for a discoverable commit identifier or record list. Any mismatch reopens only affected evidence and workflow dependencies. For a no-change release, reconcile the release record and bind it to current HEAD without inventing a commit, audit, documentation/localization work, or matrix rerun.
+After the owner reports the configured continuation event, the coordinator automatically routes `verify-and-bind-post-commit` to `main-release-validator` under the retained authority envelope, without another owner-managed session or prompt. If the candidate commit is still current state, the validator uses the simple path: discover the final commit, parent, subject, tree identity, and changed paths; verify parent, exact path set, tree, mode, bytes, canonical bounded delta equivalence, tracked cleanliness, and non-mutation; reuse unchanged evidence; record the verified binding in all applicable lifecycle/readiness records; and return its handoff.
+
+If repository or publication state has advanced, the same operation reloads durable state, observes repository references, artifacts, and publication evidence, locates the accepted candidate without assuming it is current state, proves its exact candidate relationship, reconstructs every later transition, and matches each one to the persisted plan, assignment, authority envelope, approvals, and expected identity relationships. It then verifies final integration, immutable-reference, artifact, and publication identities as applicable, reuses or revalidates evidence proportionally, and reconciles every applicable durable record. An unknown transition, unexpected product/package change, identity mismatch, or missing authority stops closed.
+
+The coordinator records the validator's returned result and exactly one next action or none; it does not manufacture or self-accept the proof. An already dispatched, running, or accepted operation is not dispatched again.
+
+Do not ask the owner for a discoverable commit identifier, historical session, or record list. Any mismatch reopens only affected evidence and workflow dependencies. For a no-change release, reconcile the release record and bind it to current state without inventing a commit, audit, documentation/localization work, or matrix rerun.
 
 ## 15. Publication and post-publication states
 
-Tagging, signing, pushing, publishing, catalog submission, deployment, promotion, and communication require separately scoped capabilities with exact targets. Record authorization and results in a separate [publication authorization/result record](templates/publication-authorization-result-record.md), which references the immutable readiness record and final candidate one-way. The readiness record retains only immutable at-readiness values and is never backfilled to imply a later action occurred.
+Tagging, signing, pushing, publishing, catalog submission, deployment, promotion, and communication require separately scoped capabilities with exact targets. Record authorization and results in a separate [publication authorization/result record](templates/publication-authorization-result-record.md), which references the immutable readiness record, release execution plan, reconciled integration identity, and final candidate one-way. The readiness checkpoint retains only immutable at-readiness values and is never rewritten to imply a later action occurred. Current coordination and lifecycle state may append the separately verified chain result so durable records do not remain at an earlier awaiting state.
 
 After publication, use a [post-publication verification/incident record](templates/post-publication-verification-incident-record.md), which references the immutable readiness and publication records one-way, to verify destination identity, retrieved artifact byte digests, metadata, install or access scenario, propagation boundary, and discrepancies. Issue reproduction uses an isolated declared profile and does not weaken normal readiness policy.
 

@@ -27,6 +27,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 | [standards/truth-dependencies-and-consistency.md](standards/truth-dependencies-and-consistency.md) | Truth reconciliation, dependency floors, and public-promise consistency |
 | [standards/gates-and-compatibility.md](standards/gates-and-compatibility.md) | Candidate gates, environment matrices, lifecycle scenarios, and N/A policy |
 | [standards/readiness-and-invalidation.md](standards/readiness-and-invalidation.md) | Binary narrow readiness, separate publication states, and dependency invalidation |
+| [standards/release-chain-reconciliation.md](standards/release-chain-reconciliation.md) | Adopter-declared execution plans, ordered release identities, and advanced-state recovery |
 | [standards/evidence-and-safety.md](standards/evidence-and-safety.md) | Bounded evidence, privacy, cleanup, and broken-runner handling |
 | [templates/](templates/adoption-profile.md) | Portable profile, inventories, matrices, ledgers, handoffs, readiness, publication, and incident records |
 | [prompts/](prompts/README.md) | Session-boundary prompts for modes, writer execution, and revalidation |
@@ -46,6 +47,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 - Ignored lifecycle records may be authoritative; exact pre-commit candidate identity and automatic final-commit binding keep them current independently from Git cleanliness.
 - The established PCW coordinator is the one visible release lead and maintains routing state, one next action, and durable recovery without duplicating dispatched/running operations or gaining writer, validation, acceptance, release-decision, or publication authority.
 - After an owner commit checkpoint, the coordinator automatically routes final-commit verification and lifecycle binding to `main-release-validator`; only the validator may record the verified result.
+- A persisted adopter/run execution plan governs every generated, adjusted, integrated, referenced, artifact, and publication transition. The candidate need not remain current state after authorized execution.
 - Release orchestration consumes documentation, localization, product, security, and policy claims but cannot manufacture or close them.
 - Authority is immutable and external to writer execution. A separate writer cannot self-authorize, self-validate, or expand authority retroactively.
 - `release-ready: true` is binary only for the exact declared candidate, release type, channel, and scope.

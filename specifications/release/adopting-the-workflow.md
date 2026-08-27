@@ -80,6 +80,23 @@ repository observations; it does not ask the owner to route historical sessions.
 
 Map the authoritative release, audit, documentation, and localization lifecycle records, including ignored records. Define their proportional pre-commit reconciliation rules, the repository adapter used for exact candidate identity, the owner continuation event, and the coordinator's automatic routing of final-commit discovery/equivalence and post-commit record binding to `main-release-validator`. The validator may record its verified result; the coordinator may only route and retain the returned handoff. Repository cleanliness is never a substitute for reading those records.
 
+Before release execution, complete the
+[release execution plan](templates/release-execution-plan.md). Declare the
+mechanism or adapter, integration strategy and identity transformation,
+publication mechanism, assignments, ordered transition types, generated paths,
+allowed transformations, manual adjustment boundaries, approvals, branch/ref
+relationships, immutable-reference policy, artifact identity, publication
+evidence, per-transition checks, failure/cancellation/restart behavior, advanced
+recovery, and exactly one next action. Provider commands and automation identities
+are evidence and assignment mechanisms, not authority.
+
+Map immediate commit binding and advanced-state recovery to the same validator
+operation. When current state advanced through the declared chain, the validator
+locates the candidate, reconstructs every transition, verifies integration,
+artifact, and publication identities, and reconciles durable records without
+asking the owner for discoverable commits or historical sessions. Undeclared or
+unauthorized transitions stop closed.
+
 ## 8. Keep outer capabilities separate
 
 Release preparation does not authorize product fixes, policy changes, documentation or localization corrections, signing, tagging, pushing, publication, catalog submission, deployment, promotion, or communication. Map each separately.
@@ -103,5 +120,7 @@ Release preparation does not authorize product fixes, policy changes, documentat
 - [ ] Readiness, publication authorization, publication, and post-publication verification are separate.
 - [ ] The established coordinator is the one visible lead; its routing-only boundary, one writable lease, independent validator, durable recovery, and exactly one next action are mapped.
 - [ ] Ignored-record reconciliation, pre-commit candidate identity, automatic post-commit binding, and no-change behavior are mapped.
+- [ ] A durable release execution plan separates every applicable release identity, transition assignment, authority, integration strategy, artifact, and publication relationship.
+- [ ] Immediate binding and advanced-state recovery share one validator path; undeclared transitions, retroactive approval, self-validation, and duplicate dispatch stop closed.
 - [ ] Cleanup, privacy, no-network core evaluation, and broken-runner policy are explicit.
 - [ ] Package license and standalone publication decisions remain owner-controlled.

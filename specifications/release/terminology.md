@@ -22,6 +22,27 @@ The supplied `S0` to `S1` product, dependency, documentation, localization, or p
 
 The separate `S1` to `S2` release-owned change under new authority anchored to `S1`. Product/runtime, documentation, localization, policy, and other owning paths are denied.
 
+**Release execution plan**
+
+The immutable adopter/run declaration that orders every expected post-candidate
+transition and binds its mechanism or adapter, assignment, authority envelope,
+paths/actions, approvals, identity transformation, checks, invalidation, artifact
+or publication relationship, recovery behavior, and next action. A mechanism is
+evidence and never authority.
+
+**Release-chain transition**
+
+One observed generated, adjusted, integrated, referenced, artifact, or publication
+step whose before/after identities and exact authority are reconciled against the
+release execution plan. Undeclared transitions stop closed.
+
+**Advanced-state recovery**
+
+Read-only reconstruction performed when current repository or publication state
+has advanced beyond the accepted candidate. It locates the candidate, verifies
+every later declared transition, reuses or revalidates evidence proportionally,
+and reconciles durable records without relying on chat history.
+
 ## Candidate and artifact terms
 
 **Release profile**

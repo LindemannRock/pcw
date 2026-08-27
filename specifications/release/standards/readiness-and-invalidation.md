@@ -57,7 +57,21 @@ An adoption may designate ignored local lifecycle records as authoritative. Repo
 
 Before the owner commit checkpoint, bind the candidate's starting revision, exact authorized paths, candidate tree/content identity, canonical bounded binary delta digest, staged/unstaged/untracked state, owned and unrelated paths, target/version/release type, gates and reused evidence, applicable workflow statuses, and exactly one next action.
 
-After the owner confirms the commit continuation, the coordinator automatically routes the operation to `main-release-validator` without another owner-managed session or prompt. The validator discovers the final commit, parent, subject, tree identity, and paths; proves expected-parent, exact-path, tree, mode, byte, delta-digest, final-state, and non-mutation equivalence; reuses unchanged evidence; and records the verified binding in every applicable ignored record. The coordinator retains the returned handoff and records exactly one next action but cannot manufacture or self-accept the proof. The owner is not asked for discoverable identifiers or a record list. A mismatch causes proportional revalidation.
+After the owner confirms the commit continuation, the coordinator automatically routes the operation to `main-release-validator` without another owner-managed session or prompt. On the immediate path, the validator discovers the candidate commit, parent, subject, tree identity, and paths; proves expected-parent, exact-path, tree, mode, byte, delta-digest, final-state, and non-mutation equivalence; reuses unchanged evidence; and records the verified binding in every applicable ignored record.
+
+If current state advanced, the validator follows the persisted release execution
+plan and [release-chain reconciliation](release-chain-reconciliation.md). It
+locates the candidate, reconstructs and authorizes every later transition,
+verifies integration/reference/artifact/publication identities when applicable,
+and automatically advances every applicable durable record to the latest proven
+state without rewriting the immutable readiness checkpoint. Records must not
+remain awaiting commit, push, integration, or publication after later accepted
+evidence proves completion.
+
+The coordinator retains the returned handoff and records exactly one next action
+or none but cannot manufacture or self-accept the proof. The owner is not asked
+for discoverable identifiers, historical sessions, or a record list. A mismatch
+causes proportional revalidation; an undeclared transition stops closed.
 
 A no-change release binds current records to current HEAD without inventing a commit, unrestricted audit, documentation/localization work, or compatibility rerun.
 

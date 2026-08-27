@@ -23,6 +23,16 @@ Generated output is regenerated from authoritative source through declared tools
 
 Repository write authority does not imply network access, staging, commit, tag, signing, push, publication, listing/catalog submission, deployment, promotion, installation into shared environments, or communication.
 
+Release-generated automation and an authorized release-adjustment writer each
+need their own pre-existing assignment and authority envelope. Generated paths
+and manual transformations are separate boundaries. Authority for one bounded
+metadata normalization does not authorize another field, path, source change,
+integration, immutable reference, artifact build, or publication action.
+
+Execution adapters provide observations and receipts but cannot grant authority.
+Do not infer that an undeclared transition was authorized automation from its
+message, author label, changed paths, or similarity to an expected release.
+
 ## Mode boundaries
 
 Mode selection follows classification. Package intent, channel applicability,

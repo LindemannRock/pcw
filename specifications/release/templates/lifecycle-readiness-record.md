@@ -105,6 +105,20 @@
 - Localization record reconciled or not triggered:
 - Git-clean state checked independently from ignored-record currentness:
 
+## Release execution plan
+
+- Plan ID/version/digest:
+- Previous publication boundary:
+- Complete intended release range:
+- Accepted preparation candidate and owner carrier:
+- Mechanism/adapter, integration, and publication policy:
+- Ordered transition types and assignments:
+- Generated paths and allowed transformations:
+- Required authority envelopes and owner approvals:
+- Expected repository/reference/artifact/publication relationships:
+- Failure/cancellation/restart/recovery behavior:
+- Exactly one next action:
+
 ## Candidate-to-commit binding
 
 - Starting revision and exact authorized paths:
@@ -119,6 +133,26 @@
 - Validator handoff returned to coordinator:
 - No-change binding when applicable:
 - Exactly one next action:
+
+## Release-chain reconciliation
+
+- Recovery path: immediate binding / advanced-state recovery
+- Current observed repository/reference/artifact/publication state:
+- Candidate located and exact parent/tree/path/mode/byte/digest proof:
+- Complete intended release range identity:
+- Ordered transition-ledger digest/reference:
+- Generated release metadata transitions:
+- Separately authorized release adjustments:
+- Final integration identity and declared strategy proof:
+- Immutable release reference or not required by plan:
+- Artifact manifest/digest/export identity or not required by plan:
+- Registry/publication identity/source/status or not required by plan:
+- Reused evidence and unchanged-byte proof:
+- Revalidated evidence and invalidation reason:
+- Applicable durable records reconciled to final proven state:
+- Final current/released status:
+- Duplicate dispatch excluded:
+- Exactly one next action or none:
 
 ## Readiness
 

@@ -6,7 +6,9 @@
 - Issuer and capacity:
 - Authorization checkpoint/expiry:
 - Readiness record ID/digest:
+- Release execution plan ID/digest:
 - Final release candidate identity:
+- Final integration identity:
 - Exact artifact IDs/byte digests:
 - Exact version/reference operations:
 - Exact channels/destinations:
@@ -32,6 +34,9 @@ The publisher cannot expand this section. Expansion requires new authorization.
 - Partial publication state:
 - Rollback/cleanup result:
 - Published result record digest:
+- Immutable reference, artifact manifest/digest, publication identity, and provenance relationship:
+- Release-chain transition evidence reference:
+- Applicable durable-record reconciliation requested:
 - Post-publication verification requested:
 
 This record does not modify the historical readiness decision and does not self-certify post-publication verification.

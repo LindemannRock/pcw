@@ -27,7 +27,8 @@ test('structured release contract binds modes, roles, operations, and real recor
   assert.deepEqual(Object.keys(contract), [
     'format', 'version', 'modes', 'roles', 'operations', 'coordination',
     'classificationModel', 'positioningAuthority', 'blockedStateLifecycle', 'records',
-    'candidateIdentity', 'candidateCommitBinding', 'artifactDerivation', 'extensionModel',
+    'candidateIdentity', 'candidateCommitBinding', 'releaseIdentityModel',
+    'releaseExecutionPlan', 'releaseChainReconciliation', 'artifactDerivation', 'extensionModel',
     'transitionModel', 'evidenceExecution', 'compatibilityEvidence',
     'canonicalRunnerCurrentness', 'evidenceReuse', 'lifecycleRecordAuthority', 'lifecycleStatus',
     'publicationBoundary', 'accountabilityBoundary', 'productBoundary',
@@ -44,7 +45,8 @@ test('structured release contract binds modes, roles, operations, and real recor
   ]);
   assert.deepEqual(contract.roles, [
     'coordinator', 'authority-issuer', 'discovery-session', 'positioning-writer', 'release-preparation-writer',
-    'main-release-validator', 'publication-authority-issuer',
+    'release-generated-automation', 'authorized-release-adjustment-writer',
+    'main-release-validator', 'commit-integration-authority', 'publication-authority-issuer',
     'authorized-publisher', 'post-publication-validator',
   ]);
   assert.deepEqual(contract.operations.map(({id}) => id), [
@@ -85,6 +87,24 @@ test('structured release contract binds modes, roles, operations, and real recor
       assert.equal(headings.has(heading), true, `${record.id}: ${heading}`);
     }
   }
+});
+
+test('release execution and transition records expose complete authority and identity fields', async () => {
+  const contract = JSON.parse(await text('contract.json'));
+  const transitionHeaders = await tsvHeaders('templates/release-chain-transitions.tsv');
+  assert.equal(contract.releaseIdentityModel.distinctIdentities.length, 11);
+  assert.equal(contract.releaseIdentityModel.candidateCommitMustRemainCurrentHead, false);
+  assert.equal(contract.releaseExecutionPlan.durableAndImmutableBeforeExecution, true);
+  assert.equal(contract.releaseExecutionPlan.undeclaredTransitionStopsClosed, true);
+  assert.equal(contract.releaseChainReconciliation.currentHeadAssumedCandidate, false);
+  assert.equal(contract.releaseChainReconciliation.successfulRecoveryReconcilesDurableRecordsAutomatically, true);
+  assert.equal(contract.releaseChainReconciliation.staleAwaitingStateAfterProvenPublicationAllowed, false);
+  for (const required of [
+    'sequence', 'transition_type', 'assignment_id', 'actor_or_adapter_identity',
+    'authority_envelope_id', 'before_identity', 'after_identity',
+    'changed_paths_and_modes', 'transformation_purpose', 'checks_and_evidence',
+    'downstream_invalidation', 'disposition',
+  ]) assert.equal(transitionHeaders.includes(required), true, required);
 });
 
 test('package-content ledger can inventory every entry and its rule disposition', async () => {

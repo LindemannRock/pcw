@@ -103,6 +103,26 @@
 - Owner continuation phrase or event:
 - Durable recovery source and exactly-one-next-action rule:
 
+## Release execution and advanced-recovery model
+
+- Release execution plan location and digest policy:
+- Release mechanism or adapter identities:
+- Integration strategies and identity transformations:
+- Publication mechanisms:
+- Actor/automation assignments and authority-envelope retention:
+- Expected ordered transition types:
+- Generated release-owned path selectors:
+- Allowed metadata transformations:
+- Manual adjustment boundaries:
+- Required owner approvals:
+- Expected branch/reference relationships:
+- Immutable-reference policy:
+- Artifact identity and package/export requirements:
+- Registry/publication evidence:
+- Transition checks and downstream invalidation:
+- Failure/cancellation/restart behavior:
+- Advanced-state recovery adapter and exactly-one-next-action rule:
+
 ## Dependent claims
 
 - Product/security/policy owners:

@@ -65,4 +65,14 @@ When readiness work precedes an owner commit, record a repository-neutral candid
 
 The repository adapter supplies the concrete algorithm. It must build candidate identity in disposable owned state, preserve the real index, verify the exact path set including additions, deletions, and mode changes, and clean temporary state on success, failure, timeout, and interruption.
 
-After commit, discover the final commit rather than asking the owner for a discoverable identifier. Require the expected parent plus exact path, tree, mode, byte, and canonical delta-digest equivalence. Any mismatch invalidates only the affected identity and evidence dependencies. A no-change candidate binds to the current revision and requires no commit.
+After commit, discover the candidate-carrying owner commit rather than asking the owner for a discoverable identifier. On the immediate path, require the expected parent plus exact path, tree, mode, byte, and canonical delta-digest equivalence.
+
+Current repository state need not remain that commit. When a persisted release
+execution plan authorized later transitions, locate the candidate within the
+declared ancestry or prove its adopter-declared equivalent-delta mapping, then
+apply [release-chain reconciliation](release-chain-reconciliation.md). The
+complete release range, candidate carrier, generated metadata, adjustments,
+integration result, immutable reference, artifact, and publication identity stay
+distinct. Any mismatch invalidates only the affected identity and evidence
+dependencies. A no-change candidate binds to the current revision and requires
+no commit.
