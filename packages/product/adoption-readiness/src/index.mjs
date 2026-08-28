@@ -411,6 +411,41 @@ function itemPolicy(item) {
   };
 }
 
+function isOwnerAuthorizedQueueIntake(previous, current, accepted) {
+  if (accepted.type !== 'items-queued') return false;
+
+  const previousItems = new Map(previous.items.map((item) => [item.id, item]));
+  const currentItems = new Map(current.items.map((item) => [item.id, item]));
+  const addedItems = current.items.filter((item) => !previousItems.has(item.id));
+  if (addedItems.length === 0) return false;
+
+  for (const [itemId, previousItem] of previousItems) {
+    if (stableStringify(currentItems.get(itemId)) !== stableStringify(previousItem)) return false;
+  }
+  for (const item of addedItems) {
+    const seeded = item.transitionHistory[0];
+    const sourceEvidenceIds = item.sourceEvidence.map(({id: evidenceId}) => evidenceId).sort(compareStrings);
+    if (
+      item.status !== 'queued'
+      || item.transitionHistory.length !== 1
+      || seeded.authorityReference !== accepted.authorityReference
+      || stableStringify(seeded.evidenceIds) !== stableStringify(sourceEvidenceIds)
+    ) return false;
+  }
+
+  for (const key of [
+    'adoption', 'target', 'phase', 'snapshots', 'externalPrerequisite',
+    'constraints', 'nextAction', 'recovery',
+  ]) {
+    if (stableStringify(previous[key]) !== stableStringify(current[key])) return false;
+  }
+
+  const addedEvidenceIds = addedItems
+    .flatMap((item) => item.sourceEvidence.map(({id: evidenceId}) => evidenceId))
+    .sort(compareStrings);
+  return stableStringify(accepted.evidenceIds) === stableStringify(addedEvidenceIds);
+}
+
 export function validateAdoptionReadinessTransition(previousValue, currentValue) {
   const previous = validateAdoptionReadinessRecord(previousValue);
   const current = validateAdoptionReadinessRecord(currentValue);
@@ -452,7 +487,10 @@ export function validateAdoptionReadinessTransition(previousValue, currentValue)
   if (
     accepted.fromPhase !== previousPhase
     || accepted.toPhase !== currentPhase
-    || accepted.authorityReference !== previous.nextAction.authorityRequired
+  ) reject('record.transition-authority');
+  if (
+    accepted.authorityReference !== previous.nextAction.authorityRequired
+    && !isOwnerAuthorizedQueueIntake(previous, current, accepted)
   ) reject('record.transition-authority');
   return structuredClone(current);
 }

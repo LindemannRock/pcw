@@ -487,3 +487,63 @@ test('accepted record and item history is append-only across durable transitions
   appendRecordTransition(acceptedTargetRebind, 'target-rebind-accepted');
   assert.doesNotThrow(() => validateAdoptionReadinessTransition(current, acceptedTargetRebind));
 });
+
+test('owner-authorized queue intake appends queued work without consuming or rewriting the next action', () => {
+  const previous = fixture();
+  const current = structuredClone(previous);
+  const queued = item({
+    id: 'product-positioning',
+    requirementClass: 'required-before-public-product-release',
+    blockingPhase: 'public-product-release',
+  });
+  queued.transitionHistory[0].authorityReference = 'explicit-owner-queue-intake';
+  queued.transitionHistory[0].evidenceIds = ['product-positioning-source'];
+  queued.lastAcceptedTransition = structuredClone(queued.transitionHistory[0]);
+  current.items.push(queued);
+  current.items.sort((left, right) => left.id.localeCompare(right.id));
+  const intake = {
+    id: 'product-positioning-queued',
+    type: 'items-queued',
+    fromPhase: 'parked / pre-activation',
+    toPhase: 'parked / pre-activation',
+    authorityReference: 'explicit-owner-queue-intake',
+    evidenceIds: ['product-positioning-source'],
+  };
+  current.history.push(intake);
+  current.lastAcceptedTransition = intake;
+
+  assert.doesNotThrow(() => validateAdoptionReadinessTransition(previous, current));
+  assert.deepEqual(current.nextAction, previous.nextAction);
+  assert.deepEqual(current.activation, previous.activation);
+
+  const piggybacked = structuredClone(current);
+  piggybacked.externalPrerequisite.description = 'An unrelated semantic change.';
+  assert.throws(
+    () => validateAdoptionReadinessTransition(previous, piggybacked),
+    {code: 'record.transition-authority'},
+  );
+
+  const mismatchedAuthority = structuredClone(current);
+  const added = mismatchedAuthority.items.find(({id}) => id === 'product-positioning');
+  added.transitionHistory[0].authorityReference = 'different-queue-authority';
+  added.lastAcceptedTransition.authorityReference = 'different-queue-authority';
+  assert.throws(
+    () => validateAdoptionReadinessTransition(previous, mismatchedAuthority),
+    {code: 'record.transition-authority'},
+  );
+
+  const missingEvidence = structuredClone(current);
+  missingEvidence.history.at(-1).evidenceIds = [];
+  missingEvidence.lastAcceptedTransition.evidenceIds = [];
+  assert.throws(
+    () => validateAdoptionReadinessTransition(previous, missingEvidence),
+    {code: 'record.transition-authority'},
+  );
+
+  const preapproved = structuredClone(current);
+  appendStatus(preapproved, 'product-positioning', 'approved');
+  assert.throws(
+    () => validateAdoptionReadinessTransition(previous, preapproved),
+    {code: 'record.transition-authority'},
+  );
+});
