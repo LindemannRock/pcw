@@ -2,7 +2,7 @@
 
 ## Gate profile
 
-The adoption profile maps each release type and channel to required, optional, not-applicable, or forbidden gates. Required gates cannot be downgraded during writer execution.
+The adoption profile maps each release type and declared target to required, optional, not-applicable, or forbidden gates. Required gates cannot be downgraded during writer execution.
 
 At minimum decide explicitly whether each of these applies:
 
@@ -21,12 +21,14 @@ At minimum decide explicitly whether each of these applies:
 
 N/A and deferred each require a concrete reason, accountable owner, scope, revisit trigger, and declared blocking effect. A required failed gate cannot be relabeled N/A.
 
-Distribution gates are selected only after channel applicability. An applicable
-pre-public product requires every adopter-mapped positioning, listing, media,
-commercial, documentation, localization, compatibility, and manual gate even
-when the package intent is a dependency-floor, patch, prerelease, or other package
-reason. A positively non-channel package creates none of those channel gates and
-derives readiness from applicable package gates. Unknown or contradictory
+Target gates are selected only after channel applicability and explicit owner
+target selection. Each selected target has its own preparation, validation,
+metadata, artifact, and publication requirements. An unselected applicable
+channel retains those obligations for a later operation and does not block this
+one unless adopter policy declares it a prerequisite. A simultaneous operation
+is ready only when every selected target and inter-target dependency is ready and
+separately publication-authorized. An adopter with no external channel records
+that fact and is not forced to invent channel work. Unknown or contradictory
 applicability blocks gate classification.
 
 ## Exact compatibility rows

@@ -8,13 +8,18 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const json = async (path) => JSON.parse(await readFile(join(ROOT, path), 'utf8'));
 const text = async (path) => readFile(join(ROOT, path), 'utf8');
 
-test('release classification keeps intent, applicability, publication, and scope independent', async () => {
+test('release classification keeps all staged channel dimensions independent', async () => {
   const {classificationModel: model} = await json('contract.json');
   assert.deepEqual(model.independentDimensions, [
-    'package-release-intent',
-    'distribution-channel-applicability',
-    'distribution-channel-publication-status-when-applicable',
-    'governing-release-scope',
+    'release-package-or-artifact-intent',
+    'declared-distribution-channels',
+    'channel-applicability',
+    'channel-publication-lifecycle-when-applicable',
+    'selected-publication-targets',
+    'governing-operation-scope',
+    'readiness-per-selected-target',
+    'unselected-applicable-channel-obligations',
+    'final-operation-and-channel-states',
   ]);
   assert.equal(model.publicationStatusEvaluatedOnlyAfterApplicable, true);
   assert.equal(model.absenceOfPublicationEvidenceProvesApplicability, false);

@@ -6,6 +6,7 @@
 - Independence from writer:
 - Non-writing boundary for candidate, artifact, public metadata, listing, and preparation files:
 - Release type/channel/destination scope:
+- Exact owner-selected target set and deferrals:
 - Release-profile ID/digest:
 - Frozen candidate source identity:
 - Final release candidate identity:
@@ -38,6 +39,10 @@
 ## Truth and gate validation
 
 - Independent classification dimensions and source evidence:
+- Declared channels, per-channel applicability/lifecycle, and evidence isolation:
+- Target-selection/deferral authority and dependency/order result:
+- Preparation and publication readiness per selected target:
+- Unselected applicable obligations preserved:
 - Positioning result and owner-decision provenance when applicable:
 - Exact not-applicable reason when positioning/distribution preparation is N/A:
 - Positioning writer is distinct and did not edit lifecycle/readiness state:
@@ -79,6 +84,8 @@
 - Immutable-reference identity or plan-declared N/A:
 - Artifact manifest/digest/export proof or plan-declared N/A:
 - Registry/publication source and identity proof or plan-declared N/A:
+- Per-executed-target result and cross-target evidence isolation:
+- Preserved unselected channel lifecycle and obligations:
 - Evidence reuse and proportional revalidation:
 - Durable-record reconciliation result:
 - Undeclared or unauthorized transition check:
@@ -95,10 +102,13 @@
 
 ## Decision
 
-- `positioning-ready: no`
-- `package-validation: no`
-- `distribution-preparation: no`
-- `release-ready: false`
+- `candidate-or-artifact-validation: no`
+- Preparation result per applicable target:
+- Publication readiness per selected target:
+- `operation-ready: false`
+- Exact selected target set:
+- Unselected applicable channel lifecycle and obligations:
+- `release-ready: false -- EXACT_SELECTED_TARGET_SET`
 - Exact readiness scope:
 - Blockers:
 - New writer authority needed:

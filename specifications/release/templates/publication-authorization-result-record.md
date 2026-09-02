@@ -11,7 +11,8 @@
 - Final integration identity:
 - Exact artifact IDs/byte digests:
 - Exact version/reference operations:
-- Exact channels/destinations:
+- Exact owner-selected target IDs and destinations:
+- Explicitly unselected applicable channel IDs:
 - Permitted tag/sign/push/publish/submit/deploy/promote/communicate actions:
 - Credential/capability boundary:
 - Preconditions and required evidence:
@@ -27,11 +28,13 @@ The publisher cannot expand this section. Expansion requires new authorization.
 - Actual actions and timestamps:
 - Actual artifact IDs/byte digests:
 - Actual version/references:
-- Actual channels/destinations:
+- Per-target actual channel/destination, state, and receipt:
+- Undeclared/unselected-target check:
 - Destination receipts or sanitized evidence references:
 - Ordinary failures:
 - Broken executor/infrastructure failures:
 - Partial publication state:
+- Unselected applicable lifecycle and remaining obligations preserved:
 - Rollback/cleanup result:
 - Published result record digest:
 - Immutable reference, artifact manifest/digest, publication identity, and provenance relationship:

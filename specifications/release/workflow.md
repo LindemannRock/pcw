@@ -12,7 +12,7 @@ This workflow governs release readiness without allowing a writer, build, scan, 
 6. Repository transition acceptance and artifact verification are separate.
 7. Evidence is result-bound, capability-bounded, privacy-safe, and distinct from runner health.
 8. Independent validation may be performed by a qualified human or automated system. Automated evidence cannot exceed its declared semantic or dynamic boundary.
-9. `release-ready: true` is binary for an exact candidate, release type, channel, and scope.
+9. `release-ready: true` is binary for an exact candidate, release type, owner-selected target set, and operation scope; an unqualified all-channel claim is invalid.
 10. Readiness, publication authorization, publication, and post-publication verification are separate states.
 11. Kernel acceptance means eligibility for independent release revalidation only.
 12. Network, tagging, signing, pushing, publication, catalog submission, deployment, promotion, and communication require separate authority.
@@ -20,7 +20,7 @@ This workflow governs release readiness without allowing a writer, build, scan, 
 14. At most one writable lease owns a target worktree; writer and validator remain independent.
 15. Ignored lifecycle records may be authoritative, and Git cleanliness never proves them current.
 16. Pre-commit candidate identity and final-commit binding are separate, exact, and recoverable without chat history.
-17. Package/release intent, distribution-channel applicability, channel publication status only when applicable, and governing release scope are independent facts.
+17. Candidate intent, declared channels, channel applicability, applicable-channel lifecycle, selected targets, operation scope, target readiness, unselected obligations, and final states are independent facts.
 18. Applicability precedes publication status; absence of publication evidence alone proves neither applicability nor channel intent.
 19. Positioning decisions belong to the owner and are written by a separate positioning writer that cannot edit or validate release readiness.
 20. Every release-generated, adjusted, integrated, referenced, artifact, and publication transition must match a persisted adopter/run execution plan and prior authority.
@@ -44,11 +44,11 @@ historical sessions.
 | Role | Owns | Must not do |
 |---|---|---|
 | Coordinator | Visible routing, assignments, leases, returned handoffs, recovery, readiness-record reconciliation, one next action | Invent positioning, write product/candidate changes, validate or approve readiness, commit, authorize publication, or publish |
-| Owner | Explicit product-positioning and release-policy decisions; separately granted commit or publication authority | Transfer a commercial or product decision implicitly through silence, a draft, or a research result |
+| Owner | Explicit target selection and deferral, product-positioning and channel-policy decisions; separately granted commit or publication authority | Transfer a target, commercial, or product decision implicitly through silence, configuration, a draft, or a research result |
 | Positioning writer | Evidence, options, tradeoffs, and the positioning record | Edit lifecycle/readiness, accept unapproved decisions, create package/listing work, self-validate, or close readiness |
 | Release-preparation writer | Exact authorized package/tooling/metadata preparation | Expand scope, edit canonical readiness, validate its own work, commit, or publish |
 | Main release validator | Independent candidate, gate, component-status, readiness, and post-commit binding decisions | Repair candidate/preparation output in the validation session or validate its own writing |
-| Publication authority / publisher | Separately authorized exact publication decision and execution | Infer authority from readiness or rewrite readiness history |
+| Publication authority / publisher per target | Separately authorized exact target, destination, and publication execution | Infer authority from readiness, select or defer targets, or rewrite readiness history |
 
 ## 2. Select a mode
 
@@ -66,27 +66,31 @@ Report-only and post-publication reproduction are read-only unless a separate wr
 
 ## 3. Classify, persist, and evaluate positioning
 
-Read package, repository, lifecycle, and distribution evidence. Determine and
+Read candidate, repository, lifecycle, and distribution evidence. Determine and
 record separately:
 
-- package/release intent;
-- distribution-channel applicability: `applicable`, `not-applicable` with an
-  exact source-backed reason, or `unknown-or-contradictory`;
-- channel publication status only when applicability is `applicable`; and
-- governing release scope.
+- candidate/package/artifact intent;
+- every adopter-declared channel;
+- applicability per channel: `applicable`, `not-applicable` with an exact
+  source-backed reason, or `unknown-or-contradictory`;
+- lifecycle status only for each proven applicable channel;
+- exact owner-selected publication targets and explicit deferrals;
+- governing operation scope and target dependencies;
+- readiness requirements per selected target; and
+- durable obligations for every applicable but unselected channel.
 
-Do not infer applicability from absent publication evidence or channel
-publication from package tags, registry publication, or other package-release
-history. An applicable pre-public product retains first-public scope and all
-positioning and distribution preparation regardless of its immediate package
-intent. A positively non-channel package uses normal package scope, channel status
-N/A with the exact reason, and no positioning or distribution-preparation work.
-Unknown or contradictory applicability blocks without a guessed classification.
+Do not infer applicability from absent publication evidence or transfer one
+channel's evidence to another. A generic release request does not authorize the
+coordinator to choose a target subset, order, deferral, or all-channel operation.
+An applicable unselected channel retains its current lifecycle and future
+positioning, metadata, artifact, validation, or submission obligations. It blocks
+the selected operation only when adopter policy declares it a dependency. Unknown
+or contradictory applicability blocks without a guessed classification.
 
 Create or normalize the [lifecycle/readiness record](templates/lifecycle-readiness-record.md), then freeze and persist:
 
 - authority ID, issuer capacity, immutable checkpoint, baseline snapshot, expected repository state, and mode;
-- release type, candidate/version intent, channel, destinations, finite scope, and release-profile digest;
+- release type, candidate/version intent, declared channels, selected targets, unselected applicable channels, destinations, finite operation scope, and release-profile digest;
 - release-owned allowed and denied typed path selectors, actions, and generated-output boundaries;
 - dependency, toolchain/build, artifact, package-content, support, compatibility, docs/localization, distribution, and evidence requirements;
 - blockers, exclusions, unrelated work, resources, cleanup, and stop conditions; and
@@ -220,6 +224,8 @@ Kernel `accept` means only `eligible-for-independent-release-revalidation: true`
 The main validator uses [revalidation/readiness report](templates/revalidation-readiness-report.md) and independently verifies:
 
 - all independent classification dimensions and their exact evidence;
+- explicit owner authority for the exact selected target set and every deferral;
+- declared target dependencies, target-specific requirements, and preserved unselected obligations;
 - explicit owner-decision provenance and positioning-writer separation when positioning applies;
 - immutable authority and complete ordinary transition, or both trigger and correction transitions;
 - exact candidate identity and source manifest;
@@ -240,13 +246,15 @@ The validator does not repair rejected output in the same revalidation session. 
 Only independent validation may record:
 
 ```text
-positioning-ready: yes | no | not-applicable
-package-validation: yes | no
-distribution-preparation: yes | no | not-applicable
-release-ready: true
+candidate-or-artifact-validation: yes
+target-preparation: TARGET_ID=yes
+target-publication-readiness: TARGET_ID=yes
+operation-ready: true
+selected-targets: EXACT_TARGET_SET
+unselected-applicable-channels: EXACT_CHANNEL_SET_OR_NONE
+release-ready: true -- EXACT_SELECTED_TARGET_SET_ONLY
 candidate-identity: EXACT_COMPOUND_IDENTITY
 release-type: EXACT_TYPE
-channel: EXACT_CHANNEL
 scope: EXACT_SCOPE
 release-profile-digest: EXACT_DIGEST
 artifact-inventory-digest: EXACT_DIGEST
@@ -257,14 +265,12 @@ published-at-readiness: false
 post-publication-verified-at-readiness: false
 ```
 
-Otherwise record `release-ready: false` with exact blockers and partial or unchecked scope. These three publication fields are immutable observations at the readiness checkpoint. Readiness does not advance any later publication state, which lives in separate records.
-
-Applicable pre-public releases cannot use `not-applicable` for positioning or
-distribution preparation. A positively non-channel package may use both N/A
-values only with the exact source-backed reason. Unknown or contradictory
-applicability produces NO results and exactly one classification-resolution
-action. Positioning success alone does not establish package validation,
-distribution preparation, or final release readiness.
+Otherwise record `release-ready: false` with exact target-specific blockers and
+partial or unchecked scope. These publication fields are immutable observations
+at the readiness checkpoint. Readiness does not advance any later publication
+state. An applicable unselected channel remains pending unless already published;
+it is neither N/A nor satisfied by another target. A later operation selecting it
+requires fresh owner selection and proportionate evidence revalidation.
 
 ### Owner commit checkpoint and durable binding
 
@@ -272,7 +278,7 @@ When tracked candidate changes require an owner commit, record exactly one next 
 
 After the owner reports the configured continuation event, the coordinator automatically routes `verify-and-bind-post-commit` to `main-release-validator` under the retained authority envelope, without another owner-managed session or prompt. If the candidate commit is still current state, the validator uses the simple path: discover the final commit, parent, subject, tree identity, and changed paths; verify parent, exact path set, tree, mode, bytes, canonical bounded delta equivalence, tracked cleanliness, and non-mutation; reuse unchanged evidence; record the verified binding in all applicable lifecycle/readiness records; and return its handoff.
 
-If repository or publication state has advanced, the same operation reloads durable state, observes repository references, artifacts, and publication evidence, locates the accepted candidate without assuming it is current state, proves its exact candidate relationship, reconstructs every later transition, and matches each one to the persisted plan, assignment, authority envelope, approvals, and expected identity relationships. It then verifies final integration, immutable-reference, artifact, and publication identities as applicable, reuses or revalidates evidence proportionally, and reconciles every applicable durable record. An unknown transition, unexpected product/package change, identity mismatch, or missing authority stops closed.
+If repository or publication state has advanced, the same operation reloads durable state, observes repository references, artifacts, and publication evidence, locates the accepted candidate without assuming it is current state, proves its exact candidate relationship, reconstructs only authorized selected-target transitions, and matches each one to the persisted plan, target, assignment, authority envelope, approvals, and expected identity relationships. It verifies every executed target independently, preserves unselected channel state and obligations, reuses or revalidates evidence proportionally, and reconciles every applicable durable record. An undeclared target or transition, unexpected candidate change, identity mismatch, or missing authority stops closed.
 
 The coordinator records the validator's returned result and exactly one next action or none; it does not manufacture or self-accept the proof. An already dispatched, running, or accepted operation is not dispatched again.
 
@@ -280,7 +286,7 @@ Do not ask the owner for a discoverable commit identifier, historical session, o
 
 ## 15. Publication and post-publication states
 
-Tagging, signing, pushing, publishing, catalog submission, deployment, promotion, and communication require separately scoped capabilities with exact targets. Record authorization and results in a separate [publication authorization/result record](templates/publication-authorization-result-record.md), which references the immutable readiness record, release execution plan, reconciled integration identity, and final candidate one-way. The readiness checkpoint retains only immutable at-readiness values and is never rewritten to imply a later action occurred. Current coordination and lifecycle state may append the separately verified chain result so durable records do not remain at an earlier awaiting state.
+Tagging, signing, pushing, publishing, catalog submission, deployment, promotion, and communication require separately scoped capabilities for every exact selected target and destination. Simultaneous execution requires readiness and publication authority for all selected targets. Record authorization and each target result in a separate [publication authorization/result record](templates/publication-authorization-result-record.md), which references the immutable readiness record, release execution plan, reconciled integration identity, and final candidate one-way. Reject undeclared or unselected targets. The readiness checkpoint retains only immutable at-readiness values and is never rewritten to imply a later action occurred. Current coordination and lifecycle state may append verified per-target results while retaining applicable unselected obligations.
 
 After publication, use a [post-publication verification/incident record](templates/post-publication-verification-incident-record.md), which references the immutable readiness and publication records one-way, to verify destination identity, retrieved artifact byte digests, metadata, install or access scenario, propagation boundary, and discrepancies. Issue reproduction uses an isolated declared profile and does not weaken normal readiness policy.
 

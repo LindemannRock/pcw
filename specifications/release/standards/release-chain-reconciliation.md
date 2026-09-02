@@ -13,8 +13,9 @@ A release run records these identities separately when applicable:
 7. integration result;
 8. immutable release reference;
 9. built artifact identity;
-10. registry or publication identity; and
-11. final reconciled lifecycle state.
+10. publication identity and result for each executed target;
+11. preserved lifecycle and obligations for every unselected applicable channel; and
+12. final reconciled operation and channel states.
 
 The complete release range is not the final preparation batch. The accepted
 candidate commit need not remain current repository state after declared release
@@ -26,7 +27,9 @@ only when the persisted plan declares them.
 Before any release-chain transition, freeze a
 [release execution plan](../templates/release-execution-plan.md). The adopter or
 individual run declares the mechanism or adapter identity, integration strategy
-and identity transformation, publication mechanism, assignments, ordered
+and identity transformation, declared channels, applicability and lifecycle,
+owner-selected targets and explicit deferrals, target dependencies and order,
+target-specific actors, adapters, artifacts, metadata and publication mechanism, assignments, ordered
 transition types, generated paths, allowed metadata transformations, manual
 adjustment boundaries, approvals, expected repository or reference
 relationships, immutable-reference policy, artifact requirements, publication
@@ -34,8 +37,9 @@ evidence, checks, invalidation, recovery, and exactly one next action.
 
 The generic workflow does not select a provider, ecosystem, forge, registry,
 branching strategy, release tool, integration style, immutable-reference type, or
-publication destination. An adopter may choose any of them while preserving this
-contract. A run with no immutable repository reference, external artifact, or
+publication destination. An adopter may declare no external channel, one channel,
+or any finite set. It may select one or many applicable targets in one operation
+while preserving every unselected obligation. A run with no immutable repository reference, external artifact, or
 registry declares those facts as absent rather than inventing evidence.
 
 ## Authority precedes mechanism
@@ -44,6 +48,7 @@ An execution adapter observes or performs a declared mechanism; it does not gran
 authority. Accept a transition only when it matches all of:
 
 - the persisted plan and exact sequence position;
+- a declared and owner-selected target ID;
 - the assigned actor or adapter;
 - an applicable authority envelope retained before execution;
 - exact allowed path selectors, actions, modes, and transformation purpose;
@@ -97,7 +102,7 @@ strategy rejects even when it produces similar files.
 
 When the coordinator resumes after release execution has advanced:
 
-1. reload canonical coordination, readiness, release-plan, authority, and
+1. reload canonical coordination, readiness, release-plan, authority, target-selection, and
    applicable lifecycle records;
 2. observe the repository, references, artifacts, and publication state through
    declared adapters;
@@ -106,53 +111,63 @@ When the coordinator resumes after release execution has advanced:
 4. prove the candidate's exact parent, tree or content identity, paths, modes,
    bytes, and canonical delta digest;
 5. reconstruct every later transition in deterministic order;
-6. match every transition to the plan, assignment, authority envelope, approvals,
+6. match every selected-target transition to the plan, target, assignment, authority envelope, approvals,
    and expected relationships;
 7. verify the final integration, immutable reference, artifact, and publication
-   identities that the plan requires;
+   identities independently for every executed target that the plan requires;
 8. reuse still-current evidence and revalidate invalidated evidence
    proportionally;
-9. reconcile every applicable durable lifecycle record automatically; and
-10. retain exactly one next action, or none when the declared lifecycle is
+9. preserve the lifecycle and positioning, metadata, artifact, validation, or
+   submission obligations of every applicable unselected channel;
+10. reconcile every applicable durable lifecycle record automatically; and
+11. retain exactly one next action, or none when the declared operation is
     complete.
 
 Repository and provider evidence should locate discoverable history. Do not ask
 the owner which historical session or commit performed a step when declared
 evidence can establish it. Conversation history is not recovery state. An
 already dispatched, running, or accepted release operation is awaited or
-reconciled, never dispatched again.
+reconciled, never dispatched again. Recovery never selects or dispatches a
+previously unselected channel.
 
 ## Evidence reuse and invalidation
 
-Verified release-only advancement does not force complete package gates to rerun.
-Reuse requires exact proof that accepted runtime/package bytes, dependency
-requirements and resolution, applicable constraints, required extensions, and
-relevant tooling remain unchanged.
+Verified release-only advancement does not force complete candidate gates to rerun.
+Reuse requires exact proof that accepted candidate bytes, dependency requirements
+and resolution, artifact composition, target metadata, support promises, channel
+policy, required environment, prior evidence boundary, applicable constraints,
+required extensions, and relevant tooling remain unchanged.
 
 Revalidate proportionally when runtime or dependency bytes changed, generated
 metadata affects packaged behavior, artifact composition differs, an authorized
 transformation invalidates a check, or ancestry, tree, path, mode, byte, digest,
-reference, artifact, or publication evidence disagrees. An unexpected or
+reference, artifact, or publication evidence disagrees. Revalidation is
+target-proportional: a changed target-specific artifact, metadata, policy, or
+environment invalidates affected target claims without automatically invalidating
+unchanged candidate evidence. Publication through one target neither satisfies
+another target nor invalidates unchanged candidate evidence. An unexpected or
 unauthorized product/package change blocks reconciliation.
 
 ## Artifact and publication reconciliation
 
-When the plan includes external artifacts or publication, record source/reference
+When the plan includes external artifacts or publication, record the target ID, source/reference
 identity, artifact manifest or digest, package-boundary or export result,
 registry/destination version, publication source, publication state, and the
 provenance relationship between them. Verify the published source and artifact
 against the declared integration identity. Git or another repository identity is
 not sufficient by itself.
 
-Do not require an artifact, registry, or repository tag when the plan has none.
+Reject publication through an undeclared or unselected target. Do not require an
+artifact, destination record, or immutable reference when the plan has none.
 
 ## Durable records and role boundaries
 
 After successful normal completion or recovery, reconcile the release record and
 every applicable audit, documentation, localization, or adopter-defined durable
 record. Record candidate binding, ordered transitions, final integration,
-reference/artifact/publication identities, reused and revalidated evidence,
-final current or released status, and exactly one next action or none. A record
+reference/artifact/publication identities per target, reused and revalidated
+evidence, unselected applicable obligations, final operation and channel states,
+and exactly one next action or none. A record
 must not remain awaiting commit, push, integration, or publication when accepted
 current evidence proves a later state. Git cleanliness does not prove record
 currentness.

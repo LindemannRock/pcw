@@ -26,11 +26,14 @@ test('structured release contract binds modes, roles, operations, and real recor
   const contract = JSON.parse(await text('contract.json'));
   assert.deepEqual(Object.keys(contract), [
     'format', 'version', 'modes', 'roles', 'operations', 'coordination',
-    'classificationModel', 'positioningAuthority', 'blockedStateLifecycle', 'records',
+    'classificationModel', 'distributionChannelModel', 'targetScopedReadiness',
+    'multiChannelAuthority', 'positioningAuthority', 'blockedStateLifecycle', 'records',
     'candidateIdentity', 'candidateCommitBinding', 'releaseIdentityModel',
-    'releaseExecutionPlan', 'releaseChainReconciliation', 'artifactDerivation', 'extensionModel',
+    'releaseExecutionPlan', 'releaseChainReconciliation', 'stagedChannelReconciliation',
+    'artifactDerivation', 'extensionModel',
     'transitionModel', 'evidenceExecution', 'compatibilityEvidence',
-    'canonicalRunnerCurrentness', 'evidenceReuse', 'lifecycleRecordAuthority', 'lifecycleStatus',
+    'canonicalRunnerCurrentness', 'evidenceReuse', 'stagedChannelEvidenceReuse',
+    'lifecycleRecordAuthority', 'lifecycleStatus',
     'publicationBoundary', 'accountabilityBoundary', 'productBoundary',
   ]);
   assert.equal(contract.format, 'proof-carrying-workflows.release-contract');
@@ -100,7 +103,7 @@ test('release execution and transition records expose complete authority and ide
   assert.equal(contract.releaseChainReconciliation.successfulRecoveryReconcilesDurableRecordsAutomatically, true);
   assert.equal(contract.releaseChainReconciliation.staleAwaitingStateAfterProvenPublicationAllowed, false);
   for (const required of [
-    'sequence', 'transition_type', 'assignment_id', 'actor_or_adapter_identity',
+    'sequence', 'target_id', 'transition_type', 'assignment_id', 'actor_or_adapter_identity',
     'authority_envelope_id', 'before_identity', 'after_identity',
     'changed_paths_and_modes', 'transformation_purpose', 'checks_and_evidence',
     'downstream_invalidation', 'disposition',

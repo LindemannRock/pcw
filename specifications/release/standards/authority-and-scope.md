@@ -2,7 +2,7 @@
 
 ## Immutable external authority
 
-Freeze authority before writer execution. The record names issuer capacity, immutable checkpoint, exact baseline, mode, release type, candidate/channel intent, release profile digest, typed allowed and denied selectors, actions, required evidence, generated-output policy, exclusions, resources, and stop conditions.
+Freeze authority before writer execution. The record names issuer capacity, immutable checkpoint, exact baseline, mode, release type, candidate/artifact intent, declared channels, channel applicability and lifecycle, owner-selected publication targets and explicit deferrals, operation scope, release profile digest, typed allowed and denied selectors, actions, required evidence, generated-output policy, exclusions, resources, and stop conditions.
 
 Authority is external to the writer. An owner/system or main validator in a distinct pre-write capacity may issue it. The writer is separate and cannot self-authorize, self-validate, rewrite the authority section, or expand it retroactively. Any material expansion requires a new record, baseline, and checkpoint.
 
@@ -30,17 +30,22 @@ metadata normalization does not authorize another field, path, source change,
 integration, immutable reference, artifact build, or publication action.
 
 Execution adapters provide observations and receipts but cannot grant authority.
+Provider configuration, automation, and coordinators cannot select or defer a
+publication target. Exact target selection and deferral require explicit owner
+authority. Remote mutation additionally requires a separate immutable
+publication authority envelope naming every selected target and destination.
 Do not infer that an undeclared transition was authorized automation from its
 message, author label, changed paths, or similarity to an expected release.
 
 ## Mode boundaries
 
-Mode selection follows classification. Package intent, channel applicability,
-conditional publication status, and governing scope remain independent. A
-package-release reason cannot suppress first-public work for an applicable
-pre-public product. Positive non-channel evidence selects normal package scope
-and exact-reason N/A channel work. Unknown or contradictory applicability stops
-before mode-dependent work.
+Mode selection follows classification. Candidate intent, declared channels,
+per-channel applicability, conditional lifecycle status, selected targets,
+operation scope, target readiness, unselected obligations, and final states
+remain independent. An applicable unselected channel retains its lifecycle and
+future obligations, but blocks the selected operation only when adopter policy
+declares it a dependency. Unknown or contradictory applicability stops before
+mode-dependent work.
 
 - Report-only readiness audit is read-only and cannot normalize discovered inconsistencies.
 - Package, prerelease, and first-public preparation may use bounded release-owned write authority.

@@ -4,13 +4,18 @@ This package is a tool-independent lifecycle for evidence-backed release readine
 
 It is portable across repository providers, package formats, version policies, channels, environments, dependency models, build systems, and distribution services. Adopters declare those details in a release profile instead of inheriting hidden assumptions.
 
-The workflow keeps five decisions separate:
+The workflow keeps publication decisions separate:
 
 1. whether an exact repository transition stayed inside authority;
 2. whether an exact immutable candidate satisfies a declared readiness profile;
 3. whether artifacts were demonstrably derived from that candidate;
 4. whether publication is authorized and occurred; and
 5. whether the published result was independently verified.
+
+An adopter may declare no external distribution channel, one channel, or many
+independent channels. Each operation names the exact selected target set;
+applicable channels left unselected retain their lifecycle state and durable
+obligations for a later owner-started operation.
 
 Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](adopting-the-workflow.md). Stable definitions are in [terminology.md](terminology.md).
 
@@ -38,7 +43,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 - Readiness binds to an exact final release candidate assembled from an immutable pre-build source identity plus verified artifacts, release type, channel, profile digest, dependency state, build profile, support matrix, and evidence.
 - Names, dates, mutable references, version strings, and labels do not identify a candidate by themselves.
 - Existing public metadata and earlier releases are witnesses, not automatic truth. Unresolved conflicts HOLD.
-- Package intent, distribution-channel applicability, conditional publication status, and governing scope are independent; applicability is proven before publication status.
+- Package intent, declared channels, per-channel applicability, conditional lifecycle status, selected targets, governing operation scope, target-scoped readiness, unselected-channel obligations, and final states are independent; applicability is proven before lifecycle status.
 - Applicable pre-public products retain first-public positioning and distribution preparation, while positively non-channel packages use exact-reason N/A without invented channel work.
 - A separate positioning writer may research options but only explicit owner decisions are accepted, and positioning cannot edit or validate readiness.
 - Dependency floors are demonstrated and synchronized; newer availability alone is not a reason to raise them.
@@ -50,7 +55,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 - A persisted adopter/run execution plan governs every generated, adjusted, integrated, referenced, artifact, and publication transition. The candidate need not remain current state after authorized execution.
 - Release orchestration consumes documentation, localization, product, security, and policy claims but cannot manufacture or close them.
 - Authority is immutable and external to writer execution. A separate writer cannot self-authorize, self-validate, or expand authority retroactively.
-- `release-ready: true` is binary only for the exact declared candidate, release type, channel, and scope.
+- `release-ready: true` is binary only for the exact declared candidate, release type, selected target set, and operation scope. An unqualified success is invalid whenever it could imply readiness for another applicable channel.
 - Kernel `accept` means only eligibility for independent release revalidation.
 - Readiness never authorizes tagging, signing, pushing, publication, listing submission, deployment, promotion, or communication.
 

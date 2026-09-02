@@ -30,6 +30,20 @@
 | Metadata-only update | | | | | metadata-owned scope only |
 | Post-publication verification/reproduction | | | | | read-only/isolated |
 
+## Distribution channels and staged operations
+
+| Channel ID | Description | Applicability authority/evidence | Lifecycle vocabulary | Artifacts/metadata | Dependencies | Actor/adapter | Publication authority |
+|---|---|---|---|---|---|---|---|
+| | | | | | independent / prerequisite / dependent | | separate |
+
+- Zero-channel policy:
+- Owner target-selection and explicit-deferral authority:
+- Selected-target ordering or simultaneous policy:
+- Unselected applicable obligation-retention rule:
+- Per-target readiness and completion rule:
+- Later-operation selection and evidence-reuse rule:
+- Undeclared-target rejection rule:
+
 ## Release classification and positioning
 
 - Package/release intent vocabulary and evidence:
@@ -109,6 +123,10 @@
 - Release mechanism or adapter identities:
 - Integration strategies and identity transformations:
 - Publication mechanisms:
+- Declared channels and target IDs:
+- Selected-target and unselected-obligation fields:
+- Target dependencies and adopter-declared order:
+- Target-specific actors, adapters, artifacts, and metadata:
 - Actor/automation assignments and authority-envelope retention:
 - Expected ordered transition types:
 - Generated release-owned path selectors:

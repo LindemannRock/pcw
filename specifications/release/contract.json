@@ -67,7 +67,7 @@
     }
   },
   "classificationModel": {
-    "independentDimensions": ["package-release-intent", "distribution-channel-applicability", "distribution-channel-publication-status-when-applicable", "governing-release-scope"],
+    "independentDimensions": ["release-package-or-artifact-intent", "declared-distribution-channels", "channel-applicability", "channel-publication-lifecycle-when-applicable", "selected-publication-targets", "governing-operation-scope", "readiness-per-selected-target", "unselected-applicable-channel-obligations", "final-operation-and-channel-states"],
     "applicabilityValues": ["applicable", "not-applicable", "unknown-or-contradictory"],
     "notApplicableRequiresExactSourceBackedReason": true,
     "publicationStatusEvaluatedOnlyAfterApplicable": true,
@@ -76,6 +76,43 @@
     "applicablePrePublicKeepsFirstPublicPreparation": true,
     "notApplicableUsesNormalPackageScope": true,
     "unknownOrContradictoryBlocksClassification": true
+  },
+  "distributionChannelModel": {
+    "minimumDeclaredExternalChannels": 0,
+    "maximumDeclaredExternalChannels": "unbounded",
+    "channelsAreAdopterDeclared": true,
+    "supportedTopologies": ["one-artifact-one-channel", "one-artifact-many-channels", "target-specific-artifacts-or-metadata", "simultaneous-selected-targets", "staged-adopter-declared-order", "dependent-targets", "independent-targets"],
+    "channelRequiredFields": ["channel-id", "applicability", "applicability-evidence-or-exact-reason", "lifecycle-status-when-applicable", "artifact-and-metadata-requirements", "dependencies", "current-obligations"],
+    "applicabilityBeforeLifecycle": true,
+    "publicationThroughOneChannelProvesAnother": false,
+    "distinctEvidenceUnlessAdopterDeclaresAndProvesRelationship": ["repository-reference", "artifact", "registry-version", "repository-release", "marketplace-listing", "hosted-deployment"],
+    "operationRequiredFields": ["operation-id", "selected-target-ids", "unselected-applicable-channel-ids", "owner-selection-and-deferral-authority", "governing-operation-scope", "target-dependencies-and-order", "target-specific-artifacts-and-metadata", "target-readiness-requirements", "durable-remaining-obligations", "exactly-one-next-action"],
+    "ownerMustSelectExactTargetSet": true,
+    "genericReleaseRequestSelectsTargets": false,
+    "coordinatorMaySelectOrDeferTargets": false,
+    "providerOrAutomationMaySelectOrDeferTargets": false,
+    "unselectedApplicablePreservesApplicabilityLifecycleAndObligations": true,
+    "unselectedApplicableBlocksOnlyWhenDeclaredDependency": true,
+    "laterOperationRequiresFreshOwnerSelection": true,
+    "requiredStateDistinctions": ["not-applicable", "applicable-unselected", "selected-blocked", "selected-ready", "selected-published", "previously-published", "update-pending"]
+  },
+  "targetScopedReadiness": {
+    "componentResults": ["candidate-or-artifact-validation", "preparation-per-applicable-target", "publication-readiness-per-selected-target", "operation-readiness-for-selected-target-set", "lifecycle-per-unselected-applicable-channel", "publication-result-per-executed-target"],
+    "successfulStatementNamesExactTargetSet": true,
+    "unqualifiedSuccessRejectedWhenMultipleApplicableOrAmbiguous": true,
+    "selectedSubsetMayBeReadyWithPendingUnselectedIndependentChannel": true,
+    "selectedSubsetBlockedByDeclaredUnselectedPrerequisite": true,
+    "readinessGrantsPublicationAuthority": false
+  },
+  "multiChannelAuthority": {
+    "roles": ["coordinator", "owner", "positioning-or-channel-policy-writer-when-applicable", "candidate-package-or-artifact-writer", "independent-validator", "integration-authority", "publication-authority-per-target", "provider-or-release-automation"],
+    "ownerTargetSelectionAndDeferralAuthorityRequired": true,
+    "publicationAuthoritySeparatePerExactTarget": true,
+    "authorityEnvelopesImmutable": true,
+    "independentReadinessValidationRequired": true,
+    "writerOrAutomationSelfAcceptanceAllowed": false,
+    "retroactiveApprovalAllowed": false,
+    "providerConfigurationIsEvidenceNotAuthority": true
   },
   "positioningAuthority": {
     "operation": "prepare-positioning",
@@ -103,8 +140,8 @@
     "duplicateDispatchForbiddenWhile": ["DISPATCHED", "RUNNING"]
   },
   "records": [
-    {"id": "lifecycle-readiness", "template": "templates/lifecycle-readiness-record.md", "requiredHeadings": ["Release coordination", "Frozen run", "Trigger and correction chain", "Candidate identities", "Final envelope components", "Compatibility evidence", "Durable record reconciliation", "Release execution plan", "Candidate-to-commit binding", "Release-chain reconciliation", "Readiness", "Immutable publication state at readiness checkpoint"]},
-    {"id": "release-execution-plan", "template": "templates/release-execution-plan.md", "requiredHeadings": ["Plan identity and scope", "Assignments and authority", "Ordered transitions", "Repository and reference relationships", "Artifact and publication evidence", "Checks, invalidation, and recovery"]},
+    {"id": "lifecycle-readiness", "template": "templates/lifecycle-readiness-record.md", "requiredHeadings": ["Release coordination", "Frozen run", "Distribution channels and staged operation", "Trigger and correction chain", "Candidate identities", "Final envelope components", "Compatibility evidence", "Durable record reconciliation", "Release execution plan", "Candidate-to-commit binding", "Release-chain reconciliation", "Target-scoped readiness", "Immutable publication state at readiness checkpoint"]},
+    {"id": "release-execution-plan", "template": "templates/release-execution-plan.md", "requiredHeadings": ["Plan identity and scope", "Distribution channels and selected targets", "Assignments and authority", "Ordered transitions", "Repository and reference relationships", "Artifact and publication evidence", "Checks, invalidation, and recovery"]},
     {"id": "distribution-positioning", "template": "templates/distribution-positioning-record.md", "requiredHeadings": ["Authority and separation", "Evidence and open questions", "Owner decisions", "Positioning result", "Coordinator handoff"]},
     {"id": "writer-authority-and-return", "template": "templates/authorized-release-writer-handoff.md", "requiredHeadings": ["Frozen by authority issuer before delegation", "Writer reconfirmation", "Writer return"]},
     {"id": "candidate-envelope", "template": "templates/release-candidate-envelope.md", "requiredHeadings": ["Canonical preimage", "Derived identity"]},
@@ -186,6 +223,12 @@
       "release-mechanism-or-adapter-identity",
       "integration-strategy-and-identity-transformation",
       "publication-mechanism",
+      "declared-channels-and-applicability",
+      "selected-target-set-and-owner-authority",
+      "unselected-applicable-obligations",
+      "target-dependencies-and-order",
+      "target-specific-actors-adapters-artifacts-and-metadata",
+      "target-scoped-completion-conditions",
       "actor-and-automation-assignments",
       "ordered-expected-transition-types",
       "generated-release-owned-path-selectors",
@@ -257,6 +300,17 @@
     "staleAwaitingStateAfterProvenPublicationAllowed": false,
     "duplicateDispatchForbiddenWhile": ["DISPATCHED", "RUNNING", "ACCEPTED"],
     "independentValidatorRequired": true
+  },
+  "stagedChannelReconciliation": {
+    "reconstructsOnlyAuthorizedSelectedTargetTransitions": true,
+    "undeclaredTargetPublicationRejected": true,
+    "reconcilesExecutedTargetsIndependently": true,
+    "oneTargetEvidenceSatisfiesAnother": false,
+    "preservesUnselectedChannelStateAndObligations": true,
+    "supportsLaterSelectionOfDeferredChannels": true,
+    "recoveryRequiredFields": ["current-selected-operation", "per-channel-applicability-and-lifecycle", "target-selection-authority", "completed-target-transitions", "unselected-applicable-obligations", "reused-or-invalidated-evidence", "exactly-one-next-action"],
+    "recoveryMayInferPreviouslyUnselectedTarget": false,
+    "duplicateDispatchForbidden": true
   },
   "artifactDerivation": {
     "bindsToCandidateSourceIdentity": true,
@@ -362,6 +416,12 @@
     "reuseOnlyUnaffectedRows": true,
     "expensiveRowsRerunForCeremony": false
   },
+  "stagedChannelEvidenceReuse": {
+    "unchangedProofFields": ["candidate-runtime-or-package-bytes", "dependency-resolution", "artifact-composition", "target-metadata", "support-promises", "channel-policy", "required-environment", "prior-evidence-boundary"],
+    "publicationThroughOneChannelInvalidatesUnchangedPackageEvidence": false,
+    "targetSpecificArtifactMetadataOrPolicyMayRequireRevalidation": true,
+    "revalidationIsProportionalToAffectedTargets": true
+  },
   "lifecycleRecordAuthority": {
     "ignoredRecordsMayBeAuthoritative": true,
     "gitCleanlinessProvesRecordCurrentness": false,
@@ -384,15 +444,17 @@
     "immutableReadinessRecord": true,
     "candidateMutationInvalidatesReadiness": true,
     "componentResults": {
-      "positioning-ready": ["yes", "no", "not-applicable"],
-      "package-validation": ["yes", "no"],
-      "distribution-preparation": ["yes", "no", "not-applicable"],
-      "release-ready": ["yes", "no"]
+      "candidate-or-artifact-validation": ["yes", "no"],
+      "preparation-per-applicable-target": ["yes", "no", "not-applicable"],
+      "publication-readiness-per-selected-target": ["yes", "no"],
+      "operation-readiness-for-selected-target-set": ["yes", "no"],
+      "lifecycle-per-unselected-applicable-channel": ["previously-published", "pending", "update-pending"],
+      "publication-result-per-executed-target": ["published", "failed", "partial", "cancelled"]
     },
     "notApplicableRequiresExactReason": true,
-    "applicablePrePublicForbidsPositioningOrDistributionNotApplicable": true,
+    "applicableSelectedTargetForbidsPreparationNotApplicable": true,
     "unknownOrContradictoryApplicabilityProducesNoAndOneResolutionAction": true,
-    "positioningSuccessImpliesPackageValidationOrReleaseReadiness": false,
+    "oneTargetSuccessImpliesAnotherTargetReadinessOrPublication": false,
     "separateStates": ["release-ready", "publication-authorized", "published", "post-publication-verified"]
   },
   "publicationBoundary": {

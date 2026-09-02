@@ -36,6 +36,29 @@ One observed generated, adjusted, integrated, referenced, artifact, or publicati
 step whose before/after identities and exact authority are reconciled against the
 release execution plan. Undeclared transitions stop closed.
 
+**Distribution channel**
+
+An adopter-declared route or destination through which an artifact, package,
+metadata set, deployment, or other release result may be published. Generic PCW
+defines no built-in channel, provider, registry, marketplace, forge, or required
+cardinality.
+
+**Selected publication target set**
+
+The exact channel IDs explicitly chosen by the owner for one publication
+operation, with selection/deferral authority, dependencies, order,
+target-specific requirements, and completion conditions. It is neither inferred
+from a generic release request nor expanded by a coordinator, provider, or
+automation.
+
+**Unselected applicable channel obligation**
+
+The preserved lifecycle, positioning, metadata, artifact, validation,
+submission, or publication work for an applicable declared channel outside the
+current selected target set. It does not block an independent selected target,
+cannot become N/A or published by implication, and requires a later
+owner-started operation before publication.
+
 **Advanced-state recovery**
 
 Read-only reconstruction performed when current repository or publication state
@@ -81,7 +104,12 @@ A blocking unresolved conflict, missing authority, missing evidence, unsafe ambi
 
 **Release ready**
 
-Binary `release-ready: true` for one exact candidate, declared release type, channel, scope, profile digest, artifacts, and evidence after independent validation. A narrow true claim never implies readiness for another channel, environment, package, or release type.
+Binary `release-ready: true` for one exact candidate, declared release type,
+selected target set, operation scope, profile digest, target artifacts, and
+evidence after independent validation. A narrow true claim never implies
+readiness for another channel, environment, package, or release type. When more
+than one applicable channel exists or broader meaning is possible, an
+unqualified success is invalid.
 
 **Publication authorized**
 

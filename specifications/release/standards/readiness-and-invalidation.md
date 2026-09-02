@@ -2,7 +2,7 @@
 
 ## Binary, narrow readiness
 
-`release-ready: true` is valid only for one exact compound candidate identity, release type, channel, destination scope, release-profile digest, artifact inventory, support/compatibility matrix, and evidence set with no open blocker or unchecked required scope.
+`release-ready: true` is valid only for one exact compound candidate identity, release type, explicitly selected target set and destination scope, release-profile digest, artifact inventory, support/compatibility matrix, and evidence set with no open blocker or unchecked required scope. An unqualified success is rejected whenever more than one applicable channel exists or the wording could imply readiness beyond the validated target set.
 
 A package-only, metadata-only, one-channel, one-platform, prerelease, or reproduction conclusion must say so. It never implies repository-wide, all-package, all-channel, all-environment, public, or production readiness.
 
@@ -10,19 +10,20 @@ The main validator alone writes the canonical readiness state after independent 
 
 The accepted readiness record is immutable. The validator remains non-writing for candidate, artifact, public metadata, listing, and preparation files during revalidation; it records readiness only after accepting the exact unchanged result. Any later candidate mutation invalidates that readiness and requires a new identity, snapshot, evidence set, and readiness record rather than an edit to history.
 
-Record four independent component results: `positioning-ready` as yes/no/N/A,
-`package-validation` as yes/no, `distribution-preparation` as yes/no/N/A, and
-`release-ready` as yes/no. Applicable pre-public scope forbids N/A for positioning
-or distribution preparation. A positively non-channel package may use those N/A
-values only with the exact source-backed reason. Unknown or contradictory
-applicability produces NO results and exactly one resolution action. Positioning
-success does not imply any later component.
+Record independent generic results for candidate or artifact validation,
+preparation per applicable target, publication readiness per selected target,
+operation readiness for the exact selected target set, lifecycle status for each
+unselected applicable channel, and final publication result for each executed
+target. A selected subset may become operation-ready while another applicable
+channel remains pending only when adopter policy proves that channel is not a
+dependency. Readiness grants no publication authority.
 
 ## Separate lifecycle states
 
 Keep these fields independent:
 
 - `release-ready`
+- exact selected target set
 - `publication-authorized`
 - `published`
 - `post-publication-verified`
@@ -44,6 +45,13 @@ Every claim records typed dependency selectors and non-path dependencies. Invali
 - edition, feature, listing, or distribution metadata;
 - required scenario, manual observation, external state, or evidence; or
 - release-profile scope, channel, destination, or digest.
+
+Across staged operations, reuse requires unchanged candidate bytes, dependency
+resolution, artifact composition, target metadata, support promises, channel
+policy, required environment, and prior evidence boundary. Invalidate and
+revalidate only affected target evidence when one of those inputs changes.
+Publication through one target alone does not invalidate unchanged candidate
+evidence or satisfy another target.
 
 Exact unaffected claims may carry only through a coherent complete transition. Mutable external state may require expiration or fresh observation even without a repository change.
 
@@ -80,9 +88,12 @@ candidate ownership, and all classification dimensions before positioning. If
 positioning blocks, persist applicable component statuses, exact blocker, exact
 positioning handoff, and exactly one next action before stopping all later
 package, tooling, listing, validation, artifact, and publication work. Recovery
-uses that record, the positioning record, assignment references, returned
-handoffs, and fresh target observations; chat history and owner-directed session
-routing are not authorities.
+uses that record, the selected operation, per-channel applicability and lifecycle,
+owner target-selection authority, completed target transitions, unselected
+obligations, reused or invalidated evidence, assignment references, returned
+handoffs, and fresh target observations. It preserves exactly one next action,
+does not duplicate dispatch, and never infers that an unselected channel should
+run. Chat history and owner-directed session routing are not authorities.
 
 ## Two-transition currentness
 

@@ -35,17 +35,26 @@
 - Release type:
 - Candidate/version intent:
 - Package/release intent:
-- Distribution-channel applicability: applicable / not-applicable / unknown-or-contradictory
-- Applicability evidence or exact not-applicable reason:
-- Distribution-channel publication status: value when applicable / N/A with reason
 - Governing release scope:
-- Channel and destination scope:
+- Owner target-selection/deferral authority ID/digest:
 - Allowed selectors/actions:
 - Denied selectors/actions:
 - Required evidence IDs:
 - Separate authorities explicitly not granted:
 - Preserved unrelated work:
 - Stop conditions:
+
+## Distribution channels and staged operation
+
+| Channel ID | Applicability and evidence/reason | Lifecycle status when applicable | Selected now | Dependency/order | Current obligation | Final reconciled state |
+|---|---|---|---|---|---|---|
+| | | | yes / no | | | |
+
+- Exact selected target IDs:
+- Unselected applicable channel IDs:
+- Target-specific artifacts and metadata:
+- Required readiness and publication authority per selected target:
+- Durable remaining obligations:
 
 ## Trigger and correction chain
 
@@ -112,6 +121,9 @@
 - Complete intended release range:
 - Accepted preparation candidate and owner carrier:
 - Mechanism/adapter, integration, and publication policy:
+- Declared channels, selected targets, and target dependencies/order:
+- Target-specific actors/adapters, artifacts, metadata, and evidence:
+- Unselected applicable obligations and completion conditions:
 - Ordered transition types and assignments:
 - Generated paths and allowed transformations:
 - Required authority envelopes and owner approvals:
@@ -147,6 +159,8 @@
 - Immutable release reference or not required by plan:
 - Artifact manifest/digest/export identity or not required by plan:
 - Registry/publication identity/source/status or not required by plan:
+- Per-executed-target publication results:
+- Unselected applicable channel states and remaining obligations:
 - Reused evidence and unchanged-byte proof:
 - Revalidated evidence and invalidation reason:
 - Applicable durable records reconciled to final proven state:
@@ -154,12 +168,15 @@
 - Duplicate dispatch excluded:
 - Exactly one next action or none:
 
-## Readiness
+## Target-scoped readiness
 
-- `positioning-ready: no`
-- `package-validation: no`
-- `distribution-preparation: no`
-- `release-ready: false`
+- `candidate-or-artifact-validation: no`
+- Preparation result per applicable target:
+- Publication readiness per selected target:
+- `operation-ready: false`
+- Exact selected target set:
+- Lifecycle status per unselected applicable channel:
+- `release-ready: false -- EXACT_SELECTED_TARGET_SET`
 - Exact claimed scope:
 - Open blockers:
 - Unchecked required scope:

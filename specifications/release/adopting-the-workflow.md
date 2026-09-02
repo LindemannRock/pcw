@@ -6,15 +6,22 @@ Complete the [adoption profile](templates/adoption-profile.md) before a run and 
 
 Map product source, release-owned metadata, manifests and locks, generated inputs, documentation, localization, migrations, public support promises, distribution metadata, listing content, workflow records, and lifecycle records. For nested or separate repositories, name each write and publication authority. A parent repository does not absorb independently owned content.
 
-## 2. Declare release types and channels
+## 2. Declare release types, channels, and staged operations
 
 Define report-only readiness audit, patch/minor/major package release, prerelease or release candidate, first-public distribution, metadata-only update, and post-publication verification or reproduction as applicable. Add adopter-defined types without weakening candidate identity, evidence, separation, or readiness invariants.
 
-Channels and destinations are arbitrary adopter data. Define candidate, testing, restricted, public, long-term, or other channels without assuming a particular service.
+Channels and destinations are arbitrary adopter data. An adopter may declare no
+external channel, one, two, or many; may distribute one artifact through several
+channels or use target-specific artifacts and metadata; and may publish
+simultaneously or in an adopter-declared staged order. Define candidate, testing,
+restricted, public, long-term, or other channels without assuming a particular
+service or channel pairing.
 
-Classify four independent dimensions: package/release intent,
-distribution-channel applicability, channel publication status only when
-applicable, and governing release scope. Applicability is `applicable`,
+Classify independently: package/release intent, declared channels, applicability
+per channel, lifecycle status only for applicable channels, the exact selected
+target set for the current operation, governing operation scope, readiness per
+selected target, durable obligations for unselected applicable channels, and
+final operation/channel states. Applicability is `applicable`,
 `not-applicable` with an exact source-backed reason, or
 `unknown-or-contradictory`, which blocks classification. Never infer publication
 status before applicability or treat missing publication evidence as proof that a
@@ -27,6 +34,15 @@ positively non-channel package, use normal package scope, record channel status
 and positioning/distribution preparation as not applicable with the exact reason,
 and require only applicable package gates. Do not create positioning or
 distribution-owned commercial, listing, media, buyer, comparison, or voice work.
+
+The owner selects the exact target set and explicitly authorizes every deferral.
+A generic release request authorizes neither a subset nor all declared channels,
+does not establish order, and cannot turn an unselected applicable channel into
+N/A or published. Record selected target IDs, unselected applicable channel IDs,
+selection/deferral authority, dependencies and order, readiness requirements,
+remaining obligations, and exactly one next action. An unselected applicable
+channel blocks only when adopter policy declares it a dependency of a selected
+target.
 
 ## 3. Declare version and truth policy
 
@@ -83,17 +99,20 @@ Map the authoritative release, audit, documentation, and localization lifecycle 
 Before release execution, complete the
 [release execution plan](templates/release-execution-plan.md). Declare the
 mechanism or adapter, integration strategy and identity transformation,
-publication mechanism, assignments, ordered transition types, generated paths,
+publication mechanism, declared channels, selected targets, unselected
+applicable obligations, target dependencies/order, target-specific actors,
+adapters, artifacts and metadata, assignments, ordered transition types, generated paths,
 allowed transformations, manual adjustment boundaries, approvals, branch/ref
 relationships, immutable-reference policy, artifact identity, publication
 evidence, per-transition checks, failure/cancellation/restart behavior, advanced
-recovery, and exactly one next action. Provider commands and automation identities
+recovery, target-scoped completion conditions, and exactly one next action. Provider commands and automation identities
 are evidence and assignment mechanisms, not authority.
 
 Map immediate commit binding and advanced-state recovery to the same validator
 operation. When current state advanced through the declared chain, the validator
-locates the candidate, reconstructs every transition, verifies integration,
-artifact, and publication identities, and reconciles durable records without
+locates the candidate, reconstructs only authorized selected-target transitions,
+verifies each executed target's integration, artifact, and publication identities
+independently, preserves unselected channel state and obligations, and reconciles durable records without
 asking the owner for discoverable commits or historical sessions. Undeclared or
 unauthorized transitions stop closed.
 
@@ -105,7 +124,8 @@ Release preparation does not authorize product fixes, policy changes, documentat
 
 - [ ] Repository/provider and ownership boundaries are explicit.
 - [ ] Release types, candidates, channels, destinations, and version policy are declared.
-- [ ] Package intent, channel applicability, conditional publication status, and governing scope are independent and evidence-backed.
+- [ ] Package intent, declared channels, per-channel applicability/lifecycle, selected targets, governing scope, target readiness, unselected obligations, and final states are independent and evidence-backed.
+- [ ] Owner selection/deferral authority, target dependencies/order, and target-specific artifacts/metadata are explicit; zero-channel adopters invent no channel.
 - [ ] Unknown/contradictory applicability blocks with exactly one resolution action; non-channel N/A values include an exact reason.
 - [ ] Applicable positioning uses a separate writer and explicit owner decisions without granting readiness authority.
 - [ ] Positioning blockers persist before later work and are recoverable without chat history or duplicate dispatch.
@@ -121,6 +141,8 @@ Release preparation does not authorize product fixes, policy changes, documentat
 - [ ] The established coordinator is the one visible lead; its routing-only boundary, one writable lease, independent validator, durable recovery, and exactly one next action are mapped.
 - [ ] Ignored-record reconciliation, pre-commit candidate identity, automatic post-commit binding, and no-change behavior are mapped.
 - [ ] A durable release execution plan separates every applicable release identity, transition assignment, authority, integration strategy, artifact, and publication relationship.
+- [ ] Readiness success names its exact selected target set; publication through one target cannot satisfy another.
+- [ ] Later staged operations preserve prior results and reuse only unchanged evidence under explicit fresh target selection.
 - [ ] Immediate binding and advanced-state recovery share one validator path; undeclared transitions, retroactive approval, self-validation, and duplicate dispatch stop closed.
 - [ ] Cleanup, privacy, no-network core evaluation, and broken-runner policy are explicit.
 - [ ] Package license and standalone publication decisions remain owner-controlled.
