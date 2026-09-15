@@ -32,6 +32,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 | [standards/truth-dependencies-and-consistency.md](standards/truth-dependencies-and-consistency.md) | Truth reconciliation, dependency floors, and public-promise consistency |
 | [standards/gates-and-compatibility.md](standards/gates-and-compatibility.md) | Candidate gates, environment matrices, lifecycle scenarios, and N/A policy |
 | [standards/readiness-and-invalidation.md](standards/readiness-and-invalidation.md) | Binary narrow readiness, separate publication states, and dependency invalidation |
+| [standards/version-resolution-and-api-consistency.md](standards/version-resolution-and-api-consistency.md) | Explicit strategy selection, candidate-bound projected/authoritative versions, API consistency, and proportional invalidation |
 | [standards/release-chain-reconciliation.md](standards/release-chain-reconciliation.md) | Adopter-declared execution plans, ordered release identities, and advanced-state recovery |
 | [standards/evidence-and-safety.md](standards/evidence-and-safety.md) | Bounded evidence, privacy, cleanup, and broken-runner handling |
 | [templates/](templates/adoption-profile.md) | Portable profile, inventories, matrices, ledgers, handoffs, readiness, publication, and incident records |
@@ -43,6 +44,7 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 - Readiness binds to an exact final release candidate assembled from an immutable pre-build source identity plus verified artifacts, release type, channel, profile digest, dependency state, build profile, support matrix, and evidence.
 - Names, dates, mutable references, version strings, and labels do not identify a candidate by themselves.
 - Existing public metadata and earlier releases are witnesses, not automatic truth. Unresolved conflicts HOLD.
+- Version-strategy discovery is observation-only; adopter selection is explicit, projections and authoritative generated results remain distinct, and version/API-policy conflicts HOLD without automatic rewrites.
 - Package intent, declared channels, per-channel applicability, conditional lifecycle status, selected targets, governing operation scope, target-scoped readiness, unselected-channel obligations, and final states are independent; applicability is proven before lifecycle status.
 - Applicable pre-public products retain first-public positioning and distribution preparation, while positively non-channel packages use exact-reason N/A without invented channel work.
 - A separate positioning writer may research options but only explicit owner decisions are accepted, and positioning cannot edit or validate readiness.

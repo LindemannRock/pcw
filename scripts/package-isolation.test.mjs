@@ -14,7 +14,7 @@ const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'
 test('package-isolation inventory exactly matches every workspace once', () => {
   assert.doesNotThrow(() => validatePackageIsolationInventory(manifest.workspaces, PACKAGES));
   assert.equal(PACKAGES.length, manifest.workspaces.length);
-  assert.equal(PACKAGES.length, 34);
+  assert.equal(PACKAGES.length, 37);
 });
 
 test('package-isolation inventory rejects missing and non-workspace directories', () => {

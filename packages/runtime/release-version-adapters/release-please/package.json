@@ -1,0 +1,20 @@
+{
+  "name": "@proof-carrying-workflows/release-please-version-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["src"],
+  "exports": {
+    ".": "./src/index.mjs",
+    "./contracts": "./src/contracts.mjs",
+    "./inspection": "./src/inspection.mjs",
+    "./resolution": "./src/resolution.mjs"
+  },
+  "engines": {"node": ">=22"},
+  "dependencies": {
+    "@proof-carrying-workflows/git-adapter": "0.1.0",
+    "@proof-carrying-workflows/kernel": "0.1.0",
+    "@proof-carrying-workflows/release-version-resolution": "0.1.0"
+  },
+  "scripts": {"test": "node --test"}
+}

@@ -8,7 +8,9 @@
   },
   "workspaces": [
     "packages/core/kernel",
+    "packages/core/release-version-resolution",
     "packages/runtime/git-adapter",
+    "packages/runtime/release-version-adapters/release-please",
     "packages/runtime/composition",
     "packages/runtime/evidence",
     "packages/runtime/linked-proof",
@@ -24,6 +26,7 @@
     "packages/runtime/custody-adapters/github-repository",
     "packages/runtime/signer-adapters/macos-keychain",
     "packages/profiles/craft-plugin/profile",
+    "packages/profiles/craft-plugin/release-version",
     "packages/profiles/craft-plugin/evidence",
     "packages/profiles/craft-plugin/suite-store",
     "packages/profiles/craft-plugin/quality-gate",

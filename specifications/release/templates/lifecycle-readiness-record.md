@@ -34,6 +34,12 @@
 - Release profile ID/digest:
 - Release type:
 - Candidate/version intent:
+- Selected version strategy/adapter/component and selection digest:
+- Release boundary/current version and complete commit-range digest:
+- Resolution status/version: projected / authoritative / HOLD
+- Mechanism config/manifest/override/evidence digests:
+- First-release annotation consistency result/digest:
+- Version-resolution and annotation invalidation dependencies:
 - Package/release intent:
 - Governing release scope:
 - Owner target-selection/deferral authority ID/digest:

@@ -34,7 +34,7 @@
       "version": "1",
       "entrypoint": "specifications/release/workflow.md",
       "adoptionGuide": "specifications/release/adopting-the-workflow.md",
-      "contentDigest": "sha256:8d81a2ea577b1f412c9b8715d0e529b2fa165e88794eaac6907397fa4d94b116"
+      "contentDigest": "sha256:473a51cce90ac379c527f3b08153184339b45e9048d3b5f2b7c7a2b3204d3af2"
     }
   ]
 }

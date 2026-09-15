@@ -115,10 +115,13 @@ lifecycle/readiness record or validates itself.
 
 ## 4. Inventory candidate truth
 
+Before reconciling other version witnesses, resolve the candidate version through the adopter-selected strategy under [version resolution and API consistency](standards/version-resolution-and-api-consistency.md). Bind the complete local commit range and mechanism inputs. HOLD on absent/ambiguous selection, relevant uncommitted change without version intent, missing official-mechanism evidence, or a conflict between the resolved release version and an applicable first-release annotation.
+
 Use the [candidate/source manifest](templates/candidate-source-manifest.tsv) and [consistency matrix](templates/changelog-version-support-consistency-matrix.tsv). Inventory and reconcile:
 
 - source and result snapshots;
 - version declarations, manifests, and lock or resolution state;
+- selected version-strategy/adapter/component, projected or authoritative result, and first-release annotation consistency;
 - dependency floors and environment constraints;
 - changelog, release notes, public support promises, and migration/schema history;
 - documentation and localization readiness checkpoints;

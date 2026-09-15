@@ -61,6 +61,14 @@
 
 - Snapshot identity scheme:
 - Version policy:
+- Explicit version strategy selection ID:
+- Adapter identity/version and component/package selection:
+- Discovery observation path and unresolved/HOLD rule:
+- Official-mechanism or narrower evidence boundary:
+- Projected versus authoritative generated-result policy:
+- Relevant uncommitted-change HOLD policy:
+- First-release annotation selectors, syntax, and test/support applicability:
+- Version/API conflict resolver and no-auto-rewrite rule:
 - Dependency resolution/lock digest policy:
 - Toolchain/build profile identity:
 - Artifact byte-digest policy:

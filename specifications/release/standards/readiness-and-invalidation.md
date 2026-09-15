@@ -35,6 +35,7 @@ Readiness never advances the other three. Publication authorization names exact 
 Every claim records typed dependency selectors and non-path dependencies. Invalidate matched claims and readiness when any dependent item changes, including:
 
 - source or candidate manifest;
+- candidate head/tree/working state, commit membership/order/classification, release boundary, selected version strategy/adapter/component, mechanism configuration, explicit override, authoritative generated result, or applicable first-release annotation policy/result;
 - version declaration, manifest, lock, resolution, or dependency floor;
 - toolchain or build configuration;
 - generated output, artifact bytes, inventory, or package-content policy;

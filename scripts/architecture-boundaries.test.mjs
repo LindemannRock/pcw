@@ -49,6 +49,37 @@ test('external-engine adapters depend inward and core/runtime packages never dep
   }
 });
 
+test('release-version contracts, provider adapters, and Craft mapping preserve dependency direction', async () => {
+  const generic = await readJson('packages/core/release-version-resolution/package.json');
+  const adapter = await readJson('packages/runtime/release-version-adapters/release-please/package.json');
+  const craft = await readJson('packages/profiles/craft-plugin/release-version/package.json');
+  assert.deepEqual(Object.keys(generic.dependencies), ['@proof-carrying-workflows/kernel']);
+  assert.deepEqual(Object.keys(adapter.exports).sort(), ['.', './contracts', './inspection', './resolution']);
+  assert.deepEqual(Object.keys(adapter.dependencies).sort(), [
+    '@proof-carrying-workflows/git-adapter',
+    '@proof-carrying-workflows/kernel',
+    '@proof-carrying-workflows/release-version-resolution',
+  ]);
+  assert.deepEqual(Object.keys(craft.dependencies).sort(), [
+    '@proof-carrying-workflows/kernel',
+    '@proof-carrying-workflows/release-version-resolution',
+  ]);
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/errors.mjs']) {
+    const source = await readFile(new URL(`packages/core/release-version-resolution/${path}`, root), 'utf8');
+    assert.equal(/release-please|craft|php/iu.test(source), false, `${path} leaks provider or product semantics`);
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads side effects`);
+  }
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/constants.mjs', 'src/errors.mjs']) {
+    const source = await readFile(new URL(`packages/runtime/release-version-adapters/release-please/${path}`, root), 'utf8');
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads inspection capability`);
+  }
+  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/evaluation.mjs']) {
+    const source = await readFile(new URL(`packages/profiles/craft-plugin/release-version/${path}`, root), 'utf8');
+    assert.equal(source.includes('@proof-carrying-workflows/release-please-version-adapter'), false, `${path} depends on a concrete strategy adapter`);
+    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads side effects`);
+  }
+});
+
 test('validation workspaces remain private one-way scenario consumers', async () => {
   const workspaces = await workspaceManifests();
   const validation = workspaces.filter(({directory}) => directory.startsWith('validation/'));

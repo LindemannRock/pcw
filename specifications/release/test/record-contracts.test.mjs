@@ -28,7 +28,7 @@ test('structured release contract binds modes, roles, operations, and real recor
     'format', 'version', 'modes', 'roles', 'operations', 'coordination',
     'classificationModel', 'distributionChannelModel', 'targetScopedReadiness',
     'multiChannelAuthority', 'positioningAuthority', 'blockedStateLifecycle', 'records',
-    'candidateIdentity', 'candidateCommitBinding', 'releaseIdentityModel',
+    'candidateIdentity', 'releaseVersionResolution', 'candidateCommitBinding', 'releaseIdentityModel',
     'releaseExecutionPlan', 'releaseChainReconciliation', 'stagedChannelReconciliation',
     'artifactDerivation', 'extensionModel',
     'transitionModel', 'evidenceExecution', 'compatibilityEvidence',
@@ -226,4 +226,13 @@ test('safe evidence contract distinguishes failed checks from broken runners', a
     'timeout',
     'interruption',
   ]);
+});
+
+test('release contract requires candidate-bound version resolution and API consistency', async () => {
+  const contract = JSON.parse(await text('contract.json'));
+  assert.equal(contract.releaseVersionResolution.strategySelectionAuthority, 'explicit-adopter-profile-only');
+  assert.deepEqual(contract.releaseVersionResolution.resultAuthorities, ['projected', 'authoritative']);
+  assert.equal(contract.releaseVersionResolution.projectionMayClaimAuthoritative, false);
+  assert.equal(contract.releaseVersionResolution.apiConsistency.conflictResult, 'HOLD');
+  assert.equal(contract.releaseVersionResolution.apiConsistency.unchangedHistoricalRewriteCandidate, false);
 });

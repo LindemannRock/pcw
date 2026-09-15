@@ -2,6 +2,8 @@
 
 This private prototype maps Proof-Carrying Workflows to a Craft plugin repository without adding Craft policy to the generic orchestrator profile. It provides a canonical four-workflow profile, a strict adopter-owned configuration contract, a read-only target inspector, and a deterministic domain-authority payload builder.
 
+Candidate release-version strategy and `@since` policy use the separate additive [release-version adoption package](../release-version/) so this package does not acquire a release-mechanism dependency or language-scanning responsibility. A release-version run must supply that explicit companion adoption record; repository discovery cannot fill it in.
+
 The profile declares exactly `audit`, `documentation`, `localization`, and `release`. It does not define executable lifecycle code, issue authority, authenticate an approver, execute checks, change workflow status, or replace an adopter's policy sources. Adopters map their own records, path families, locale policy, shared packages, and quality requirements in a versioned configuration such as [the sanitized example](examples/adoption.json).
 
 ## Repository boundaries

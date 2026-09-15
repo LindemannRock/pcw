@@ -16,11 +16,11 @@ workflow specifications       agent/editor integrations
                |                            |
                +------ generic runtime ----+
                                |
-                    repository adapters
-                               |
-                    versioned data contracts
-                               |
-                       pure evaluator kernel
+          repository adapters        release-version mechanism adapters
+                    |                              |
+                    +----- versioned data contracts+
+                                      |
+                           pure evaluator kernel
 ```
 
 ## Product enforcement boundary
@@ -63,6 +63,16 @@ The implemented committed-revision Git mode resolves each selected revision to a
 The separate working-tree mode resolves one immutable baseline commit/tree and captures tracked final files plus untracked non-ignored regular files from a normal checkout. Two complete bounded scans stream final bytes, validate modes and safe entry types, reject conflicted or hiding index flags, and must produce identical canonical manifests. Clean state reuses the baseline tree snapshot; dirty state is a versioned SHA-256 content identity over the baseline snapshot, explicit inclusion policy, and detailed changed entries. Commit identity and staging layout are excluded from result identity. The adapter observes but does not lock the checkout, and its double scan is detection rather than a guarantee against an actively hostile filesystem.
 
 Adapters are evidence sources, not kernel extensions. The Git adapter emits provider provenance outside the version-1 kernel records; later components may add independently verifiable artifact hashes without changing the kernel boundary.
+
+### Release-version resolution and adapter tier
+
+`packages/core/release-version-resolution/` owns provider-neutral version 1 records for explicit strategy selection, observation-only discovery, candidate binding, projected or authoritative results, and proportional currentness. It is a pure contract package above the kernel: it accepts facts and never inspects a repository, classifies commits, interprets a product language, or chooses an adopter's release authority.
+
+Concrete release mechanisms live once under `packages/runtime/release-version-adapters/<mechanism>/`. They depend inward on the generic resolution contract and may reuse lower-level runtime evidence adapters; neither the kernel nor the generic contract depends back on them. Default/contract entries remain pure, while repository inspection and resolution orchestration are explicit capabilities. Validation scenarios may consume these packages but cannot implement another adapter or registry.
+
+The Release Please adapter's version 1 boundary is deliberately evidence-consuming. Release-specific inspection owns the complete local ancestral commit/message range, but delegates filesystem/index observation to the hardened Git working-tree adapter. It binds the complete Git observation digest, requires that observation's baseline commit/tree/object-format/snapshot to equal the Release Please HEAD/tree, requires an identical second hardened observation around its mechanism-specific reads, and rechecks final HEAD/tree before resolution. This one-way runtime dependency prevents a weaker duplicate scanner from overlooking skip-worktree, assume-unchanged, unmerged, unsafe-entry, invalid-path, or between-scan mutation states. The adapter also binds configuration/manifest/component/policy/override and relevant-working-tree selectors, then validates a strict result from a caller-supplied official pinned tool integration. PCW does not yet execute Release Please; its tests use a simulated official-tool producer, and a PCW-owned executable Release Please evidence producer remains deferred. It does not reproduce Conventional Commit or version-bump algorithms. A local projection therefore depends on externally produced official-tool evidence and is not authoritative generated-release evidence; only separately bound generated-candidate evidence can be labelled authoritative.
+
+`packages/profiles/craft-plugin/release-version/` is an outward product mapping. It owns the explicit adoption strategy reference, observation-only signal mapping, applicable file selectors and annotation syntax, and baseline-versus-candidate `@since` evaluation. It depends only on pure generic contracts, never on the concrete Release Please adapter. This keeps provider semantics out of the Craft policy and Craft/PHP semantics out of the kernel and generic contract.
 
 ### Evidence runners and provenance producers
 
@@ -182,6 +192,7 @@ The current native Ed25519 anchor signature is not relabeled as an in-toto or Re
 
 - The kernel depends only on its own pure contract, validation, matching, and deterministic serialization modules.
 - The Git adapter depends inward on accepted pure path-validation and stable-serialization behavior through the declared `@proof-carrying-workflows/kernel` package boundary.
+- The release-version-resolution contract depends inward only on stable kernel serialization. Concrete release-version adapters depend on that provider-neutral contract and are selected by explicit import; inner packages never depend back on them. The Craft release-version mapping depends on the generic contract, not a concrete mechanism adapter.
 - The composition prototype depends inward on the Git adapter's public capture APIs and the kernel's public validation, evaluation, and stable-serialization APIs through declared package boundaries. Its offline verifier is kept separate from repository acquisition and command execution.
 - The evidence runner depends inward on the working-tree Git adapter and portable kernel serialization/path contracts. Its offline artifact verifier remains separated from repository, filesystem, child-process, and network capabilities. Composition may consume verified extracted kernel records. The two original artifact formats remain independently verifiable and unchanged; linked proof binds complete instances in a separate outer bundle.
 - The linked-proof package depends inward on the existing synchronous offline evidence and evaluation verifiers and stable kernel validation and serialization contracts. Its library path has no repository, filesystem, child-process, or network capability. No accepted inner package depends on linked proof.

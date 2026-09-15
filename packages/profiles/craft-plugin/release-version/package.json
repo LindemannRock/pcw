@@ -1,0 +1,14 @@
+{
+  "name": "@proof-carrying-workflows/craft-plugin-release-version",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["src"],
+  "exports": {".": "./src/index.mjs"},
+  "engines": {"node": ">=22"},
+  "dependencies": {
+    "@proof-carrying-workflows/kernel": "0.1.0",
+    "@proof-carrying-workflows/release-version-resolution": "0.1.0"
+  },
+  "scripts": {"test": "node --test"}
+}

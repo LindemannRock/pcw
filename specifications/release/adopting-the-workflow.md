@@ -48,6 +48,8 @@ target.
 
 Record version syntax, compatibility meaning, prerelease rules, source-of-truth ordering, changelog and release-note ownership, manifest/lock relationships, migration/schema policy, edition or feature metadata, support promises, and conflict resolver. Existing public pages, listings, and earlier releases remain witnesses.
 
+Explicitly select the version strategy, adapter identity/version, and component. Treat repository mechanism discovery as observation-only even when only one signal appears. Adopt the candidate-bound projected/authoritative resolution and API-consistency rules in [version resolution and API consistency](standards/version-resolution-and-api-consistency.md), including the official-behavior/narrow-boundary requirement and dirty-candidate HOLD.
+
 ## 4. Declare dependencies and supported environments
 
 Map direct declared floors, resolved versions, transitive effective floors, optional and peer dependencies, platform/environment floors, channel constraints, security policy, and reproducible resolution requirements. Declare the compatibility matrix across runtime, operating environment, data/storage service, host platform or framework, architecture, and install channel.
@@ -124,6 +126,7 @@ Release preparation does not authorize product fixes, policy changes, documentat
 
 - [ ] Repository/provider and ownership boundaries are explicit.
 - [ ] Release types, candidates, channels, destinations, and version policy are declared.
+- [ ] Version strategy/adapter/component selection is explicit; discovery cannot select authority; candidate-version and API-consistency invalidators are mapped.
 - [ ] Package intent, declared channels, per-channel applicability/lifecycle, selected targets, governing scope, target readiness, unselected obligations, and final states are independent and evidence-backed.
 - [ ] Owner selection/deferral authority, target dependencies/order, and target-specific artifacts/metadata are explicit; zero-channel adopters invent no channel.
 - [ ] Unknown/contradictory applicability blocks with exactly one resolution action; non-channel N/A values include an exact reason.

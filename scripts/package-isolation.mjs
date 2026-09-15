@@ -26,10 +26,46 @@ export const PACKAGES = Object.freeze([
     bins: ['pcw-evaluate'],
   },
   {
+    directory: 'packages/core/release-version-resolution',
+    name: '@proof-carrying-workflows/release-version-resolution',
+    exports: [
+      'ReleaseVersionContractError',
+      'createReleaseVersionResolution',
+      'createReleaseVersionStrategyDiscovery',
+      'digestReleaseVersionRecord',
+      'evaluateReleaseVersionCurrentness',
+      'validateReleaseVersionCandidate',
+      'validateReleaseVersionResolution',
+      'validateReleaseVersionStrategySelection',
+    ],
+  },
+  {
     directory: 'packages/runtime/git-adapter',
     name: '@proof-carrying-workflows/git-adapter',
     exports: ['GitAdapterError', 'captureGitTransition', 'captureGitWorktreeTransition'],
     bins: ['pcw-git-capture', 'pcw-git-worktree-capture'],
+  },
+  {
+    directory: 'packages/runtime/release-version-adapters/release-please',
+    name: '@proof-carrying-workflows/release-please-version-adapter',
+    exports: [
+      'RELEASE_PLEASE_ADAPTER_ID',
+      'RELEASE_PLEASE_ADAPTER_VERSION',
+      'ReleasePleaseAdapterError',
+      'validateReleasePleaseInput',
+      'validateReleasePleaseSelection',
+      'validateReleasePleaseToolResult',
+    ],
+    subpaths: [{
+      name: '@proof-carrying-workflows/release-please-version-adapter/contracts',
+      exports: ['validateReleasePleaseInput', 'validateReleasePleaseSelection', 'validateReleasePleaseToolResult'],
+    }, {
+      name: '@proof-carrying-workflows/release-please-version-adapter/inspection',
+      exports: ['inspectReleasePleaseCandidate'],
+    }, {
+      name: '@proof-carrying-workflows/release-please-version-adapter/resolution',
+      exports: ['resolveReleasePleaseVersion'],
+    }],
   },
   {
     directory: 'packages/runtime/composition',
@@ -468,6 +504,19 @@ export const PACKAGES = Object.freeze([
       name: '@proof-carrying-workflows/craft-plugin-profile/inspection',
       exports: ['inspectCraftPluginTarget', 'verifyResultCandidateCommitments'],
     }],
+  },
+  {
+    directory: 'packages/profiles/craft-plugin/release-version',
+    name: '@proof-carrying-workflows/craft-plugin-release-version',
+    exports: [
+      'CraftSinceError',
+      'computeCraftReleaseVersionPolicyDigest',
+      'evaluateCraftSinceConsistency',
+      'evaluateCraftSinceCurrentness',
+      'observeCraftReleaseStrategySignals',
+      'validateCraftReleaseVersionPolicy',
+      'validateCraftSinceEvaluation',
+    ],
   },
   {
     directory: 'packages/profiles/craft-plugin/evidence',

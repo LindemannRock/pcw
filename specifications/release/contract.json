@@ -172,6 +172,47 @@
     ],
     "mutableNamesSufficient": false
   },
+  "releaseVersionResolution": {
+    "strategySelectionAuthority": "explicit-adopter-profile-only",
+    "discoveryAuthority": "observation-only-hold-until-selected",
+    "providerNeutralContract": true,
+    "requiredBindings": [
+      "strategy-and-adapter-identity-version",
+      "current-version-and-release-boundary",
+      "candidate-head-tree-working-state",
+      "complete-committed-candidate-range-and-digest",
+      "mechanism-configuration-and-manifest-digests",
+      "component-or-package-selection",
+      "configured-versioning-and-breaking-inputs",
+      "explicit-version-override",
+      "version-and-compatibility-policy",
+      "mechanism-result-evidence"
+    ],
+    "resultAuthorities": ["projected", "authoritative"],
+    "projectionMayClaimAuthoritative": false,
+    "officialBehaviorOrExplicitNarrowerBoundaryRequired": true,
+    "relevantUncommittedWithoutIntent": "HOLD",
+    "apiConsistency": {
+      "meaning": "exact-first-released-version",
+      "comparesBoundaryWithCandidate": true,
+      "evaluates": ["new-api", "candidate-changed-annotation"],
+      "unchangedHistoricalRewriteCandidate": false,
+      "resultClasses": ["missing", "malformed", "matching", "mismatching"],
+      "conflictResult": "HOLD",
+      "automaticRewriteAllowed": false
+    },
+    "invalidators": [
+      "candidate-head-tree-working-state",
+      "commit-set-order-message-or-classification",
+      "release-boundary-or-current-version",
+      "mechanism-configuration-or-manifest",
+      "component-or-package-mapping",
+      "explicit-version-override",
+      "version-or-compatibility-policy",
+      "applicable-annotation-or-selector",
+      "authoritative-generated-result"
+    ]
+  },
   "candidateCommitBinding": {
     "preCommitRequiredFields": [
       "starting-head",
