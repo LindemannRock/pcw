@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile, stat} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -53,4 +53,23 @@ test('package-isolation inventory rejects duplicate package names', () => {
     ]),
     /inventory contains duplicate package names/u,
   );
+});
+
+test('every declared package binary is executable at source', async () => {
+  for (const packageDefinition of PACKAGES) {
+    const packageRoot = resolve(root, packageDefinition.directory);
+    const packageManifest = JSON.parse(await readFile(resolve(packageRoot, 'package.json'), 'utf8'));
+    const declaredBins = typeof packageManifest.bin === 'string'
+      ? [packageManifest.bin]
+      : Object.values(packageManifest.bin ?? {});
+
+    for (const binaryPath of declaredBins) {
+      const binaryStat = await stat(resolve(packageRoot, binaryPath));
+      assert.notEqual(
+        binaryStat.mode & 0o111,
+        0,
+        `${packageDefinition.name} binary ${binaryPath} must be executable at source`,
+      );
+    }
+  }
 });
