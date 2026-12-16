@@ -46,6 +46,9 @@
     "validation/scenarios/remote-anchor-custody"
   ],
   "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
+    "hooks:install": "node scripts/install-hooks.mjs",
+    "release:check": "node scripts/check-release.mjs",
     "test": "npm run test:architecture && npm run test --workspaces --if-present",
     "test:architecture": "node --test scripts/*.test.mjs",
     "test:packages": "node scripts/package-isolation.mjs",

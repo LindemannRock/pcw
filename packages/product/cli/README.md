@@ -4,10 +4,10 @@ This package is the single-install distribution surface for the current `pcw` co
 
 The installed command can initialize and validate a project-local version-2 installation record against the exact npm package-lock entry, archive integrity, installed distribution bytes, workflow catalog, and selected built-in profile. It also validates profiles, captures a target snapshot for external authority preparation, and manages or verifies the version-1 local run lifecycle. Installation validation does not grant workflow authority, approve adoption, activate PCW, or claim registry publication.
 
-Install the exact archive or later exact registry version as a project development dependency, then initialize the built-in generic profile:
+Place the downloaded archive in your project root. Replace `<version>` with the downloaded version (without the tag's leading `v`) if reading from source. Keep the archive for subsequent installations and validation.
 
 ```sh
-npm install --save-dev --save-exact ./proof-carrying-workflows-cli-0.1.0.tgz
+npm install --save-dev --save-exact ./proof-carrying-workflows-cli-<version>.tgz
 npx pcw installation init --project . --profile generic-repository
 npx pcw installation validate --project .
 ```

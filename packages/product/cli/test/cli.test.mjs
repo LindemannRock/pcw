@@ -20,6 +20,11 @@ import {buildStandaloneArchive} from '../scripts/build.mjs';
 const execFileAsync = promisify(execFile);
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
+function nextPatch(version) {
+  const [major, minor, patch] = version.split('-')[0].split('.');
+  return [major, minor, Number(patch) + 1].join('.');
+}
+
 test('declares one bounded standalone command surface and bundled runtime owner', async () => {
   const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
   assert.deepEqual(PCW_STANDALONE_DISTRIBUTION, {
@@ -79,7 +84,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     const cache = join(root, 'cache');
     const store = join(root, 'store');
     const archive = await buildStandaloneArchive({outputDirectory: output});
-    const upgradeArchive = await buildStandaloneArchive({outputDirectory: output, packageVersion: '0.1.1'});
+    const upgradeArchive = await buildStandaloneArchive({outputDirectory: output, packageVersion: nextPatch(archive.version)});
     assert.deepEqual(archive.bundled, ['@proof-carrying-workflows/git-adapter', '@proof-carrying-workflows/kernel', '@proof-carrying-workflows/orchestrator']);
     assert.match(archive.distributionManifestDigest, /^sha256:[0-9a-f]{64}$/u);
     assert.match(archive.contentDigest, /^sha256:[0-9a-f]{64}$/u);
@@ -95,7 +100,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
 
     const initialized = JSON.parse((await execFileAsync(pcw, ['installation', 'init', '--project', consumer, '--profile', 'generic-repository', '--json'], {encoding: 'utf8'})).stdout).result;
     assert.equal(initialized.status, 'valid');
-    assert.equal(initialized.packageVersion, '0.1.0');
+    assert.equal(initialized.packageVersion, archive.version);
     assert.equal(initialized.profileId, 'generic-repository');
     assert.equal(initialized.contentDigest, archive.contentDigest);
     assert.deepEqual(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result, initialized);
@@ -172,13 +177,13 @@ test('installs one pinned archive and exercises installation plus an authorized 
       return true;
     });
     const upgraded = JSON.parse((await execFileAsync(pcw, ['installation', 'update', '--project', consumer, '--expected', initialized.installationDigest, '--json'], {encoding: 'utf8'})).stdout).result;
-    assert.equal(upgraded.packageVersion, '0.1.1');
+    assert.equal(upgraded.packageVersion, upgradeArchive.version);
     assert.equal(upgraded.previousInstallationDigest, initialized.installationDigest);
     assert.equal(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result.installationDigest, upgraded.installationDigest);
 
     await execFileAsync('npm', ['install', '--save-dev', '--ignore-scripts', '--offline', `./.pcw/vendor/${archive.filename}`], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
     const rolledBack = JSON.parse((await execFileAsync(pcw, ['installation', 'update', '--project', consumer, '--expected', upgraded.installationDigest, '--json'], {encoding: 'utf8'})).stdout).result;
-    assert.equal(rolledBack.packageVersion, '0.1.0');
+    assert.equal(rolledBack.packageVersion, archive.version);
     assert.equal(rolledBack.installationDigest, initialized.installationDigest);
     assert.equal(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result.installationDigest, initialized.installationDigest);
 
@@ -392,7 +397,7 @@ test('guards installation identity through the packed consumer command', async (
       } finally { await unlink(lock); }
     });
 
-    const upgrade = await buildStandaloneArchive({outputDirectory: consumer, packageVersion: '0.1.1'});
+    const upgrade = await buildStandaloneArchive({outputDirectory: consumer, packageVersion: nextPatch(a.version)});
     await npm([...install, './' + upgrade.filename]);
     await t.test('preserves an occupied temporary pathname on update failure', async () => {
       // exec preserves the shell PID, making the collision independent of scheduling.

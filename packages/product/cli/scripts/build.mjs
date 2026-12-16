@@ -83,10 +83,14 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
   try {
     await copyPackage(packageRoot, staging, true);
     const distributionManifest = JSON.parse(await readFile(join(staging, 'package.json'), 'utf8'));
-    if (packageVersion !== null) {
-      if (typeof packageVersion !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(packageVersion)) throw new Error('standalone.package-version-invalid');
-      distributionManifest.version = packageVersion;
+    if (packageVersion === null) {
+      packageVersion = JSON.parse(await readFile(join(repositoryRoot, 'package.json'), 'utf8')).version;
     }
+    if (typeof packageVersion !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(packageVersion)) throw new Error('standalone.package-version-invalid');
+    distributionManifest.version = packageVersion;
+    const readme = join(staging, 'README.md');
+    const instructions = await readFile(readme, 'utf8');
+    await writeFile(readme, instructions.replace('proof-carrying-workflows-cli-<version>.tgz', `proof-carrying-workflows-cli-${packageVersion}.tgz`));
     delete distributionManifest.scripts;
     distributionManifest.files = [...new Set([...(distributionManifest.files ?? []), 'distribution', 'profiles', 'specifications'])].sort();
     distributionManifest.bundledDependencies = [
