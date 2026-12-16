@@ -167,6 +167,40 @@ function request(fixture, publication, expectedPublicationDigest, expectedProvid
   };
 }
 
+test('local receive-pack does not launch detached maintenance during publication', async () => withFixture(async (fixture) => {
+  const trace = join(fixture.root, 'push.trace');
+  const executeGit = async ({gitExecutable, argumentsList, environment}) => {
+    if (!argumentsList.includes('push')) {
+      assert.equal(environment.GIT_CONFIG_GLOBAL, '/dev/null');
+      return gitResult(gitExecutable, argumentsList, environment);
+    }
+    assert.equal(await readFile(environment.GIT_CONFIG_GLOBAL, 'utf8'), '[receive]\n    autoGC = false\n');
+    return gitResult(gitExecutable, argumentsList, {...environment, GIT_TRACE2_EVENT: trace});
+  };
+  const before = await readFile(join(fixture.remote, 'config'));
+  const result = await publishSuiteAnchorToGit(request(fixture, fixture.first, fixture.firstDigest, null), {executeGit});
+  assert.equal(result.outcome, 'published');
+  const events = (await readFile(trace, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  const commands = events.filter(event => event.event === 'cmd_name').map(event => event.name);
+  assert.ok(commands.includes('receive-pack'));
+  assert.ok(!events.some(event => event.event === 'child_start' &&
+    event.argv?.some(arg => arg === 'maintenance' || arg === 'gc')));
+  assert.ok(!commands.includes('maintenance'));
+  assert.ok(!commands.includes('gc'));
+  assert.deepEqual(await readFile(join(fixture.remote, 'config')), before);
+}));
+
+test('a provider maintenance lock still blocks publication and is preserved', async () => withFixture(async (fixture) => {
+  const lock = join(fixture.remote, 'objects', 'maintenance.lock');
+  await writeFile(lock, 'busy\n', {flag: 'wx'});
+  await assert.rejects(
+    publishSuiteAnchorToGit(request(fixture, fixture.first, fixture.firstDigest, null)),
+    {code: 'git-custody.repository-unsafe'},
+  );
+  assert.equal(await readFile(lock, 'utf8'), 'busy\n');
+  assert.equal((await git(fixture.gitExecutable, ['--git-dir', fixture.remote, 'for-each-ref'], fixture.root)).length, 0);
+}));
+
 test('publishes genesis and successor by exact fast-forward and re-reads exact bare-repository bytes', async () => withFixture(async (fixture) => {
   const first = await publishSuiteAnchorToGit(request(fixture, fixture.first, fixture.firstDigest, null));
   assert.equal(first.outcome, 'published');

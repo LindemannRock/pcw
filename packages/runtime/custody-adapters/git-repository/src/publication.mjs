@@ -11,6 +11,7 @@ import {
 } from 'node:fs/promises';
 import {isAbsolute, join, resolve, sep} from 'node:path';
 import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
 
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {
@@ -46,6 +47,7 @@ import {asGitRepositoryCustodyError, GitRepositoryCustodyError} from './errors.m
 
 const execFileAsync = promisify(execFile);
 const NULL_DEVICE = '/dev/null';
+const RECEIVE_CONFIG = fileURLToPath(new URL('./receive.config', import.meta.url));
 const MAX_OUTPUT = 4 * 1024 * 1024;
 const MAX_ADMIN_ENTRIES = 100_000;
 const PUBLIC_VERSION = '2';
@@ -114,11 +116,11 @@ function gitArguments(argumentsList) {
   ];
 }
 
-async function defaultExecuteGit({gitExecutable, argumentsList}) {
+async function defaultExecuteGit({gitExecutable, argumentsList, environment}) {
   try {
     const result = await execFileAsync(gitExecutable, argumentsList, {
       encoding: 'buffer',
-      env: controlledEnvironment(),
+      env: environment,
       maxBuffer: MAX_OUTPUT,
       timeout: 30_000,
       windowsHide: true,
@@ -133,13 +135,13 @@ async function defaultExecuteGit({gitExecutable, argumentsList}) {
   }
 }
 
-async function execute(context, argumentsList) {
+async function execute(context, argumentsList, globalConfig = NULL_DEVICE) {
   let result;
   try {
     result = await context.executeGit({
       gitExecutable: context.gitExecutable,
       argumentsList: gitArguments(argumentsList),
-      environment: Object.freeze({...controlledEnvironment()}),
+      environment: Object.freeze({...controlledEnvironment(), GIT_CONFIG_GLOBAL: globalConfig}),
     });
   } catch {
     return {code: 127, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0)};
@@ -615,6 +617,11 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
     const remote = await canonicalExistingPath(request.remotePath, 'git-custody.path-invalid');
     requireValue(!pathsOverlap(repository, remote), 'git-custody.repository-overlap');
     await requireSafeAdminPair(repository, remote);
+    requireValue(
+      await regularOrMissing(RECEIVE_CONFIG) === 'regular' &&
+      await readFile(RECEIVE_CONFIG, 'utf8') === '[receive]\n    autoGC = false\n',
+      'git-custody.repository-unsafe',
+    );
     const contract = publicationContract(request.version);
     const publication = contract.canonicalPublication(request.publication);
     requireValue(publication.version === request.version);
@@ -861,7 +868,9 @@ export async function publishSuiteAnchorToGit(request, capabilities = {}) {
     }
 
     await requireSafeAdminPair(repository, remote);
-    await execute(context, ['-C', repository, 'push', '--porcelain', remote, `${localHead}:${REF}`]);
+    // Local receive-pack does not inherit the sender's -c options. Supply only
+    // the bundled receiver policy to this push, never the user's Git config.
+    await execute(context, ['-C', repository, 'push', '--porcelain', remote, `${localHead}:${REF}`], RECEIVE_CONFIG);
     await requireSafeAdminPair(repository, remote);
     const finalRemote = await resolveHead(context, remote, true);
     if (!finalRemote.available) {
