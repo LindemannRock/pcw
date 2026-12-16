@@ -21,16 +21,11 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - name: Require release automation credentials
-        if: github.event_name == 'push'
-        env:
-          TOKEN: ${{ secrets.PCW_RELEASE_TOKEN }}
-        run: test -n "$TOKEN"
       - uses: googleapis/release-please-action@v4
         if: github.event_name == 'push'
         id: release
         with:
-          token: ${{ secrets.PCW_RELEASE_TOKEN }}
+          token: ${{ secrets.PCW_RELEASE_TOKEN || github.token }}
           target-branch: ${{ github.ref_name }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

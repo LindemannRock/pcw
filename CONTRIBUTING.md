@@ -2,9 +2,9 @@
 
 Use Node.js 22 or later and npm. CI uses Node.js 26. Run `npm ci` in a contributor checkout. The root prepare script sets the local Git hooks path to `.githooks` when no hooks path is configured. Set `PCW_SKIP_HOOKS=1` to skip setup or run `npm run hooks:install` later. With custom hooks, call the two scripts from your existing hooks.
 
-Use a short-lived branch and open a pull request into main. Run `npm run test:all` and `npm run release:check`. The first runs the workspace and offline package tests. The second checks the version records and exercises the packed distribution in a clean offline consumer.
+Contributors should open a pull request into main. Maintainers may push directly where repository policy permits. Run `npm run test:all` and `npm run release:check`. The first runs the workspace and offline package tests. The second checks the version records and exercises the packed distribution in a clean offline consumer.
 
-Before pushing, merging or releasing, also run `./scripts/act-quality-gates` with Docker running and [Act](https://github.com/nektos/act) installed. It runs the CI quality job on Linux with Node 26, including package isolation and the distribution check. It does not run release automation. A local pass complements the required GitHub check.
+Before pushing, merging or releasing, also run `./scripts/act-quality-gates` with Docker running and [Act](https://github.com/nektos/act) installed. It runs the CI quality job on Linux with Node 26, including package isolation and the distribution check. It does not run release automation. Check hosted CI after pushing.
 
 ## Commits
 
@@ -17,9 +17,9 @@ Release notes group feat, fix, security, perf and revert. Use docs, style, chore
 ## Maintainer setup
 
 1. Confirm that @bhlindemann has repository write access and can receive issue assignments. Enable private vulnerability reporting. Issue intake uses the form title prefix to classify reports and assigns unowned new issues.
-2. After the first CI run, import the [main ruleset](.github/main-ruleset.json) in GitHub repository settings. Check the required status name against the actual run. Require a PR, block deletion and force pushes, and require quality-gates. The owner merges passing PRs manually.
-3. Configure the repository secret PCW_RELEASE_TOKEN for the release bot with repository contents, issues and pull requests write access. Use a dedicated token that triggers PR checks. Set the repository variable PCW_RELEASES_ENABLED to true only when ready for release PRs. The next push to main runs Release Please.
-4. Review the generated changelog, manifest, root package version and lockfile. Merge the release PR manually after CI passes. Release Please creates the tag and GitHub release. The archive job checks out that tag, verifies its version, and tests the exact archive before attaching it with SHA256SUMS.
+2. Branch protection is optional. To enforce pull requests and CI, review the example [main ruleset](.github/main-ruleset.json) and confirm the check name before importing it.
+3. Release Please uses GitHub's temporary `GITHUB_TOKEN` by default. Allow GitHub Actions to create pull requests in repository settings. Optionally configure `PCW_RELEASE_TOKEN` with contents, issues and pull request write access if your workflow needs a separate bot identity or automatic downstream checks. Set `PCW_RELEASES_ENABLED` to `true` only when ready. The next push to main runs Release Please.
+4. Review the generated changelog, manifest, root package version and lockfile. Run the gates above on the release PR's exact head before merging manually. A bot-created PR may not trigger CI automatically. Confirm any required hosted checks pass. Release Please creates the tag and GitHub release after merge. The archive job checks out that tag, verifies its version, and tests the exact archive before attaching it with SHA256SUMS.
 5. Download both files and run `shasum -a 256 -c SHA256SUMS` in their directory. If an upload failed, inspect any existing assets first. The manual workflow accepts an existing stable tag and retries the asset job. Existing filenames are protected against overwrites. Reconcile partial uploads before retrying.
 
 ### First release
