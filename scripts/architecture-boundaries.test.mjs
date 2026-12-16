@@ -99,15 +99,21 @@ test('validation workspaces remain private one-way scenario consumers', async ()
   }
 });
 
-test('the standalone CLI is a thin product package over the orchestrator API', async () => {
+test('the standalone CLI composes installation identity with the orchestrator without importing implementation tiers', async () => {
   const manifest = await readJson('packages/product/cli/package.json');
   assert.deepEqual(Object.keys(manifest.exports), ['.']);
-  assert.deepEqual(manifest.dependencies, {'@proof-carrying-workflows/orchestrator': '0.1.0'});
+  assert.deepEqual(manifest.dependencies, {
+    '@proof-carrying-workflows/kernel': '0.1.0',
+    '@proof-carrying-workflows/orchestrator': '0.1.0',
+  });
   assert.equal(Object.hasOwn(manifest, 'bundledDependencies'), false);
   const builder = await readFile(new URL('packages/product/cli/scripts/build.mjs', root), 'utf8');
-  assert.match(builder, /bundledDependencies = \['@proof-carrying-workflows\/orchestrator'\]/u);
+  assert.match(builder, /'@proof-carrying-workflows\/kernel',[\s\S]*'@proof-carrying-workflows\/orchestrator'/u);
+  assert.match(builder, /copyPortableSpecifications/u);
+  assert.match(builder, /computeDistributionContentDigest/u);
   const source = await readFile(new URL('packages/product/cli/src/cli.mjs', root), 'utf8');
   assert.match(source, /@proof-carrying-workflows\/orchestrator\/cli-api/u);
+  assert.match(source, /runInstallationCli/u);
   assert.doesNotMatch(source, /packages\/runtime|validation\/|external-adapters/u);
 });
 

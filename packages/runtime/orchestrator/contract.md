@@ -6,6 +6,7 @@ The private version-1 prototype exposes exactly these commands:
 
 ```text
 pcw profile validate --profile <file> [--json]
+pcw target snapshot --target <git-worktree> [--json]
 pcw run start --profile <file> --workflow <id> --target <git-worktree> --authority <file> --store <outside-target-path> [--json]
 pcw run begin --store <path> --run <id> --implementer <declared-id> [--json]
 pcw run submit --store <path> --run <id> --implementer <same-id> --result <artifact-file> [--json]
@@ -18,6 +19,8 @@ pcw run verify --store <path> --run <id> [--json]
 File and directory arguments may be relative at the CLI boundary and are resolved locally. They never enter portable records. Library filesystem APIs require explicit paths. The store path must be a real directory or a new direct child of a real directory; it may not overlap the target worktree in either direction. Inputs and store entries must be regular, non-symlink files. Caller-supplied files are bounded to 8 MiB. A reason is a trimmed, control-character-free line of at most 500 Unicode code points. Unknown commands, flags, fields, versions, and transitions fail closed.
 
 Success exits zero. Invocation and input contract errors exit 2, transition/concurrency conflicts exit 3, and stored-proof verification failures exit 4. Human errors write one non-sensitive code to stderr. With `--json`, stdout contains only canonical JSON and stderr remains empty. Output never prints local paths or artifact contents.
+
+`target snapshot` is read-only acquisition for external authority preparation. It returns the exact working-tree result snapshot, committed baseline snapshot, and change count through the accepted Git adapter. It does not issue, approve, authenticate, persist, or expand authority.
 
 ## Lifecycle
 

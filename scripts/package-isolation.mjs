@@ -293,7 +293,16 @@ export const PACKAGES = Object.freeze([
   {
     directory: 'packages/product/cli',
     name: '@proof-carrying-workflows/cli',
-    exports: ['PCW_STANDALONE_DISTRIBUTION'],
+    exports: [
+      'INSTALLATION_FORMAT',
+      'INSTALLATION_VERSION',
+      'InstallationError',
+      'PCW_STANDALONE_DISTRIBUTION',
+      'initializeInstallation',
+      'updateInstallation',
+      'validateInstallation',
+      'validateInstallationRecord',
+    ],
     bins: ['pcw'],
   },
   {

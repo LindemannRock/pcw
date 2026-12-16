@@ -8,6 +8,7 @@ import {readJsonFile, readSafeFile} from './files.mjs';
 
 const COMMANDS = new Map([
   ['profile validate', {required: ['profile']}],
+  ['target snapshot', {required: ['target']}],
   ['run start', {required: ['profile', 'workflow', 'target', 'authority', 'store']}],
   ['run begin', {required: ['store', 'run', 'implementer']}],
   ['run submit', {required: ['store', 'run', 'implementer', 'result']}],
@@ -60,6 +61,7 @@ function publicSummary(summary) {
 
 function human(command, value) {
   if (command === 'profile validate') return `Profile valid: ${value.id}\nDigest: ${value.digest}\nWorkflows: ${value.workflows.join(', ')}\n`;
+  if (command === 'target snapshot') return `Snapshot: ${value.snapshot}\nBaseline: ${value.baselineSnapshot}\nChanges: ${value.changeCount}\n`;
   const decision = value.decision === null ? '' : `\nDecision: ${value.decision}`;
   return `Run: ${value.runId}\nState: ${value.state}\nWorkflow: ${value.workflowId}\nEvents: ${value.eventCount}${decision}\n`;
 }
@@ -68,6 +70,15 @@ async function execute(command, flags) {
   if (command === 'profile validate') {
     const profile = validateProfile(await readJsonFile(resolve(flags.profile), 'profile.file-invalid'));
     return {id: profile.id, digest: computeProfileDigest(profile), workflows: profile.workflows.map(({id}) => id)};
+  }
+  if (command === 'target snapshot') {
+    const {captureGitWorktreeTransition} = await import('@proof-carrying-workflows/git-adapter');
+    const capture = await captureGitWorktreeTransition({repositoryPath: resolve(flags.target), baselineRevision: 'HEAD'});
+    return {
+      baselineSnapshot: capture.repositoryState.baselineSnapshot,
+      changeCount: capture.changeSet.changes.length,
+      snapshot: capture.repositoryState.resultSnapshot,
+    };
   }
   const common = {storePath: resolve(flags.store), runId: flags.run};
   if (command === 'run start') {

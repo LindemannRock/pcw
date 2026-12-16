@@ -10,4 +10,12 @@ Validate the generic example:
 pcw profile validate --profile ./examples/generic-profile.json
 ```
 
+Acquire the exact current target snapshot needed by an external authority envelope:
+
+```sh
+pcw target snapshot --target ./repository
+```
+
+Snapshot acquisition is read-only and grants no authority.
+
 A caller then obtains a Git working-tree snapshot through the public Git adapter, creates and externally approves a matching authority envelope, and starts a run with `pcw run start`. Subsequent `begin`, `submit`, `validate`, `show`, and `verify` commands operate only on the explicit external run store. The CLI is still a private prototype. Workflow-specific Craft mappings and evidence plans are a later profile milestone.

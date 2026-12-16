@@ -2,9 +2,21 @@
 import {execFile} from 'node:child_process';
 import {cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {dirname, isAbsolute, join, resolve} from 'node:path';
+import {dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+
+import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {computeProfileDigest, validateProfile} from '@proof-carrying-workflows/orchestrator/contracts';
+
+import {
+  computeDistributionContentDigest,
+  digestBytes,
+  DISTRIBUTION_CONTENT_SERIALIZATION,
+  DISTRIBUTION_FORMAT,
+  DISTRIBUTION_MANIFEST_PATH,
+  DISTRIBUTION_VERSION,
+} from '../src/distribution.mjs';
 
 const execFileAsync = promisify(execFile);
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,6 +26,39 @@ const dependencies = Object.freeze([
   {name: '@proof-carrying-workflows/git-adapter', directory: 'packages/runtime/git-adapter'},
   {name: '@proof-carrying-workflows/orchestrator', directory: 'packages/runtime/orchestrator'},
 ]);
+
+async function copyPortableSpecifications(staging) {
+  const source = join(repositoryRoot, 'specifications');
+  const destination = join(staging, 'specifications');
+  const catalogBytes = await readFile(join(source, 'catalog.json'));
+  const catalog = JSON.parse(catalogBytes.toString('utf8'));
+  await mkdir(destination, {recursive: true, mode: 0o700});
+  await writeFile(join(destination, 'catalog.json'), catalogBytes, {mode: 0o600});
+  const directories = [...new Set(catalog.workflows.map(({entrypoint}) => entrypoint.split('/')[1]))].sort();
+  for (const directory of directories) {
+    const workflowSource = join(source, directory);
+    await cp(workflowSource, join(destination, directory), {
+      recursive: true,
+      preserveTimestamps: true,
+      filter(path) {
+        const local = relative(workflowSource, path);
+        if (local === '') return true;
+        const parts = local.split(sep);
+        return !parts.includes('test') && parts.at(-1) !== 'package.json';
+      },
+    });
+  }
+  return {bytes: catalogBytes, path: 'specifications/catalog.json'};
+}
+
+async function copyProfiles(staging) {
+  const destination = join(staging, 'profiles');
+  await mkdir(destination, {recursive: true, mode: 0o700});
+  const profile = validateProfile(JSON.parse(await readFile(join(repositoryRoot, 'packages/runtime/orchestrator/examples/generic-profile.json'), 'utf8')));
+  const path = 'profiles/generic-repository.json';
+  await writeFile(join(staging, ...path.split('/')), stableStringify(profile), {mode: 0o600});
+  return [{digest: computeProfileDigest(profile), id: profile.id, path}];
+}
 
 async function copyPackage(source, destination, includeDevelopment = false) {
   const manifest = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));
@@ -28,7 +73,7 @@ async function copyPackage(source, destination, includeDevelopment = false) {
   if (includeDevelopment) await cp(join(source, 'src'), join(destination, 'src'), {recursive: true, preserveTimestamps: true});
 }
 
-export async function buildStandaloneArchive({outputDirectory, npmExecutable = 'npm'}) {
+export async function buildStandaloneArchive({outputDirectory, npmExecutable = 'npm', packageVersion = null}) {
   if (typeof outputDirectory !== 'string' || !isAbsolute(outputDirectory)) throw new Error('standalone.output-directory-invalid');
   const output = resolve(outputDirectory);
   await mkdir(output, {recursive: true, mode: 0o700});
@@ -38,13 +83,38 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
   try {
     await copyPackage(packageRoot, staging, true);
     const distributionManifest = JSON.parse(await readFile(join(staging, 'package.json'), 'utf8'));
+    if (packageVersion !== null) {
+      if (typeof packageVersion !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(packageVersion)) throw new Error('standalone.package-version-invalid');
+      distributionManifest.version = packageVersion;
+    }
     delete distributionManifest.scripts;
-    distributionManifest.bundledDependencies = ['@proof-carrying-workflows/orchestrator'];
+    distributionManifest.files = [...new Set([...(distributionManifest.files ?? []), 'distribution', 'profiles', 'specifications'])].sort();
+    distributionManifest.bundledDependencies = [
+      '@proof-carrying-workflows/kernel',
+      '@proof-carrying-workflows/orchestrator',
+    ];
     await writeFile(join(staging, 'package.json'), `${JSON.stringify(distributionManifest, null, 2)}\n`, {mode: 0o600});
     for (const dependency of dependencies) {
       const destination = join(staging, 'node_modules', ...dependency.name.split('/'));
       await copyPackage(join(repositoryRoot, dependency.directory), destination);
     }
+    const catalog = await copyPortableSpecifications(staging);
+    const profiles = await copyProfiles(staging);
+    await mkdir(join(staging, 'distribution'), {recursive: true, mode: 0o700});
+    const manifest = {
+      catalog: {digest: digestBytes(catalog.bytes), path: catalog.path},
+      content: {
+        algorithm: 'sha256',
+        digest: await computeDistributionContentDigest(staging),
+        serialization: DISTRIBUTION_CONTENT_SERIALIZATION,
+      },
+      format: DISTRIBUTION_FORMAT,
+      package: {name: distributionManifest.name, version: distributionManifest.version},
+      profiles,
+      version: DISTRIBUTION_VERSION,
+    };
+    const manifestBytes = Buffer.from(stableStringify(manifest), 'utf8');
+    await writeFile(join(staging, ...DISTRIBUTION_MANIFEST_PATH.split('/')), manifestBytes, {mode: 0o600});
     const result = await execFileAsync(npmExecutable, ['pack', '--json', '--ignore-scripts', '--pack-destination', output], {
       cwd: staging,
       encoding: 'utf8',
@@ -63,6 +133,8 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
       archivePath: join(output, record.filename),
       integrity: record.integrity,
       shasum: record.shasum,
+      distributionManifestDigest: digestBytes(manifestBytes),
+      contentDigest: manifest.content.digest,
       bundled,
       entryCount: record.entryCount,
     });

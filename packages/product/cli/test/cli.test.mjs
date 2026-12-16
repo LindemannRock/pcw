@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
-import {mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
+import {copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, unlink, writeFile} from 'node:fs/promises';
+import {computeProfileDigest} from '@proof-carrying-workflows/orchestrator/contracts';
+import {computeDistributionContentDigest} from '../src/distribution.mjs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 
-import {PCW_STANDALONE_DISTRIBUTION} from '../src/index.mjs';
+import {
+  INSTALLATION_FORMAT,
+  INSTALLATION_VERSION,
+  PCW_STANDALONE_DISTRIBUTION,
+  validateInstallationRecord,
+} from '../src/index.mjs';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -15,10 +22,42 @@ const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('declares one bounded standalone command surface and bundled runtime owner', async () => {
   const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
-  assert.deepEqual(PCW_STANDALONE_DISTRIBUTION, {format: 'proof-carrying-workflows.standalone-distribution', version: '1', command: 'pcw', commandSurface: 'orchestrator-v1'});
+  assert.deepEqual(PCW_STANDALONE_DISTRIBUTION, {
+    command: 'pcw',
+    commandSurface: 'product-v1',
+    format: 'proof-carrying-workflows.standalone-distribution',
+    installationContract: '2',
+    orchestratorContract: '1',
+    version: '1',
+  });
   assert.deepEqual(manifest.bin, {pcw: './src/cli.mjs'});
   assert.equal(Object.hasOwn(manifest, 'bundledDependencies'), false);
-  assert.deepEqual(manifest.dependencies, {'@proof-carrying-workflows/orchestrator': '0.1.0'});
+  assert.deepEqual(manifest.dependencies, {
+    '@proof-carrying-workflows/kernel': '0.1.0',
+    '@proof-carrying-workflows/orchestrator': '0.1.0',
+  });
+});
+
+test('installation record validation is strict and versioned separately from the legacy workspace descriptor', () => {
+  const record = {
+    catalog: {digest: `sha256:${'a'.repeat(64)}`, path: 'specifications/catalog.json', pathBase: 'package-root'},
+    format: INSTALLATION_FORMAT,
+    installer: {id: 'npm-package-lock', lockfile: 'package-lock.json', version: '1'},
+    package: {
+      contentDigest: `sha256:${'b'.repeat(64)}`,
+      distributionManifestDigest: `sha256:${'c'.repeat(64)}`,
+      integrity: `sha512-${'A'.repeat(86)}==`,
+      name: '@proof-carrying-workflows/cli',
+      request: '0.1.0',
+      version: '0.1.0',
+    },
+    profile: {digest: `sha256:${'d'.repeat(64)}`, id: 'generic-repository', path: '.pcw/profile.json', pathBase: 'suite-root'},
+    version: INSTALLATION_VERSION,
+  };
+  assert.equal(validateInstallationRecord(record), record);
+  assert.throws(() => validateInstallationRecord({...record, approved: true}), {code: 'installation.record'});
+  assert.throws(() => validateInstallationRecord({...record, version: '1'}), {code: 'installation.version'});
+  assert.throws(() => validateInstallationRecord({...record, package: {...record.package, request: '^0.1.0'}}), {code: 'installation.package-request'});
 });
 
 test('delegates profile validation through the same orchestrator CLI API', async () => {
@@ -32,19 +71,364 @@ test('delegates profile validation through the same orchestrator CLI API', async
   } finally { await rm(root, {recursive: true, force: true}); }
 });
 
-test('builds one archive that installs and runs in an empty offline consumer', async () => {
+test('installs one pinned archive and exercises installation plus an authorized run through only the consumer CLI', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'pcw-standalone-archive.')));
   try {
     const output = join(root, 'output');
     const consumer = join(root, 'consumer');
     const cache = join(root, 'cache');
-    await writeFile(join(root, 'profile.json'), JSON.stringify({format: 'proof-carrying-workflows.profile', version: '1', id: 'archive-fixture', displayName: 'Archive fixture', workflows: [{id: 'review', displayName: 'Review'}]}));
+    const store = join(root, 'store');
     const archive = await buildStandaloneArchive({outputDirectory: output});
+    const upgradeArchive = await buildStandaloneArchive({outputDirectory: output, packageVersion: '0.1.1'});
     assert.deepEqual(archive.bundled, ['@proof-carrying-workflows/git-adapter', '@proof-carrying-workflows/kernel', '@proof-carrying-workflows/orchestrator']);
-    await execFileAsync('npm', ['install', '--offline', '--ignore-scripts', '--prefix', consumer, archive.archivePath], {encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
-    const result = await execFileAsync(join(consumer, 'node_modules', '.bin', 'pcw'), ['profile', 'validate', '--profile', join(root, 'profile.json'), '--json'], {encoding: 'utf8'});
-    assert.equal(result.stderr, '');
-    assert.equal(JSON.parse(result.stdout).result.id, 'archive-fixture');
+    assert.match(archive.distributionManifestDigest, /^sha256:[0-9a-f]{64}$/u);
+    assert.match(archive.contentDigest, /^sha256:[0-9a-f]{64}$/u);
+
+    await mkdir(join(consumer, '.pcw', 'vendor'), {recursive: true});
+    const consumerArchive = join(consumer, '.pcw', 'vendor', archive.filename);
+    const consumerUpgradeArchive = join(consumer, '.pcw', 'vendor', upgradeArchive.filename);
+    await copyFile(archive.archivePath, consumerArchive);
+    await copyFile(upgradeArchive.archivePath, consumerUpgradeArchive);
+    await execFileAsync('npm', ['init', '--yes'], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
+    await execFileAsync('npm', ['install', '--save-dev', '--ignore-scripts', '--offline', `./.pcw/vendor/${archive.filename}`], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
+    const pcw = join(consumer, 'node_modules', '.bin', 'pcw');
+
+    const initialized = JSON.parse((await execFileAsync(pcw, ['installation', 'init', '--project', consumer, '--profile', 'generic-repository', '--json'], {encoding: 'utf8'})).stdout).result;
+    assert.equal(initialized.status, 'valid');
+    assert.equal(initialized.packageVersion, '0.1.0');
+    assert.equal(initialized.profileId, 'generic-repository');
+    assert.equal(initialized.contentDigest, archive.contentDigest);
+    assert.deepEqual(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result, initialized);
+    assert.deepEqual(JSON.parse((await execFileAsync(pcw, ['installation', 'init', '--project', consumer, '--profile', 'generic-repository', '--json'], {encoding: 'utf8'})).stdout).result, initialized);
+
+    const installationBytes = await readFile(join(consumer, '.pcw', 'installation.json'), 'utf8');
+    const profileBytes = await readFile(join(consumer, '.pcw', 'profile.json'), 'utf8');
+    assert.equal(installationBytes.includes(root), false);
+    assert.equal(profileBytes.includes(root), false);
+
+    await writeFile(join(consumer, '.gitignore'), 'node_modules/\n');
+    await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
+    await execFileAsync('git', ['init', '--quiet'], {cwd: consumer});
+    await execFileAsync('git', ['config', 'user.email', 'pcw@example.invalid'], {cwd: consumer});
+    await execFileAsync('git', ['config', 'user.name', 'PCW Consumer Test'], {cwd: consumer});
+    await execFileAsync('git', ['add', '.'], {cwd: consumer});
+    await execFileAsync('git', ['commit', '--quiet', '-m', 'consumer baseline'], {cwd: consumer});
+
+    const snapshot = JSON.parse((await execFileAsync(pcw, ['target', 'snapshot', '--target', consumer, '--json'], {encoding: 'utf8'})).stdout).result;
+    assert.equal(snapshot.changeCount, 0);
+    const authority = {
+      baselineSnapshot: snapshot.snapshot,
+      domainAuthorityDigest: `sha256:${'a'.repeat(64)}`,
+      format: 'proof-carrying-workflows.run-authority',
+      id: 'consumer-authority',
+      profileDigest: initialized.profileDigest,
+      profileId: initialized.profileId,
+      version: '1',
+      workflowId: 'review',
+    };
+    const authorityPath = join(root, 'authority.json');
+    const resultPath = join(root, 'result.txt');
+    const reportPath = join(root, 'report.txt');
+    await writeFile(authorityPath, JSON.stringify(authority));
+    await writeFile(resultPath, 'implemented result\n');
+    await writeFile(reportPath, 'independent validation\n');
+    const started = JSON.parse((await execFileAsync(pcw, ['run', 'start', '--profile', join(consumer, '.pcw', 'profile.json'), '--workflow', 'review', '--target', consumer, '--authority', authorityPath, '--store', store, '--json'], {encoding: 'utf8'})).stdout).result;
+    await execFileAsync(pcw, ['run', 'begin', '--store', store, '--run', started.runId, '--implementer', 'writer-1', '--json'], {encoding: 'utf8'});
+    await execFileAsync(pcw, ['run', 'submit', '--store', store, '--run', started.runId, '--implementer', 'writer-1', '--result', resultPath, '--json'], {encoding: 'utf8'});
+    await execFileAsync(pcw, ['run', 'validate', '--store', store, '--run', started.runId, '--validator', 'validator-1', '--decision', 'valid', '--report', reportPath, '--json'], {encoding: 'utf8'});
+    assert.equal(JSON.parse((await execFileAsync(pcw, ['run', 'show', '--store', store, '--run', started.runId, '--json'], {encoding: 'utf8'})).stdout).result.state, 'validated');
+    assert.equal(JSON.parse((await execFileAsync(pcw, ['run', 'verify', '--store', store, '--run', started.runId, '--json'], {encoding: 'utf8'})).stdout).result.state, 'validated');
+
+    await writeFile(join(consumer, 'README.md'), 'consumer changed\n');
+    const changedSnapshot = JSON.parse((await execFileAsync(pcw, ['target', 'snapshot', '--target', consumer, '--json'], {encoding: 'utf8'})).stdout).result;
+    assert.equal(changedSnapshot.changeCount, 1);
+    assert.notEqual(changedSnapshot.snapshot, snapshot.snapshot);
+    await assert.rejects(execFileAsync(pcw, ['run', 'start', '--profile', join(consumer, '.pcw', 'profile.json'), '--workflow', 'review', '--target', consumer, '--authority', authorityPath, '--store', join(root, 'stale-store'), '--json'], {encoding: 'utf8'}), (error) => {
+      assert.equal(error.code, 2);
+      assert.equal(JSON.parse(error.stdout).error.code, 'run.baseline-mismatch');
+      return true;
+    });
+    await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
+
+    const manifestPath = join(consumer, 'node_modules', '@proof-carrying-workflows', 'cli', 'distribution', 'manifest.json');
+    const originalManifest = await readFile(manifestPath);
+    await writeFile(manifestPath, Buffer.concat([originalManifest, Buffer.from(' ')]));
+    await assert.rejects(execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'}), (error) => {
+      assert.equal(error.code, 2);
+      assert.equal(JSON.parse(error.stdout).error.code, 'installation.archive-manifest');
+      return true;
+    });
+    await writeFile(manifestPath, originalManifest);
+    assert.equal(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result.status, 'valid');
+
+    await execFileAsync('npm', ['install', '--save-dev', '--ignore-scripts', '--offline', `./.pcw/vendor/${upgradeArchive.filename}`], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
+    await assert.rejects(execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'}), (error) => {
+      assert.equal(error.code, 2);
+      assert.equal(JSON.parse(error.stdout).error.code, 'installation.identity-mismatch');
+      return true;
+    });
+    await assert.rejects(execFileAsync(pcw, ['installation', 'update', '--project', consumer, '--expected', `sha256:${'f'.repeat(64)}`, '--json'], {encoding: 'utf8'}), (error) => {
+      assert.equal(JSON.parse(error.stdout).error.code, 'installation.expected-mismatch');
+      return true;
+    });
+    const upgraded = JSON.parse((await execFileAsync(pcw, ['installation', 'update', '--project', consumer, '--expected', initialized.installationDigest, '--json'], {encoding: 'utf8'})).stdout).result;
+    assert.equal(upgraded.packageVersion, '0.1.1');
+    assert.equal(upgraded.previousInstallationDigest, initialized.installationDigest);
+    assert.equal(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result.installationDigest, upgraded.installationDigest);
+
+    await execFileAsync('npm', ['install', '--save-dev', '--ignore-scripts', '--offline', `./.pcw/vendor/${archive.filename}`], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
+    const rolledBack = JSON.parse((await execFileAsync(pcw, ['installation', 'update', '--project', consumer, '--expected', upgraded.installationDigest, '--json'], {encoding: 'utf8'})).stdout).result;
+    assert.equal(rolledBack.packageVersion, '0.1.0');
+    assert.equal(rolledBack.installationDigest, initialized.installationDigest);
+    assert.equal(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result.installationDigest, initialized.installationDigest);
+
     assert.equal(JSON.parse(await readFile(join(consumer, 'node_modules', '@proof-carrying-workflows', 'cli', 'package.json'), 'utf8')).name, '@proof-carrying-workflows/cli');
+    await execFileAsync('npm', ['uninstall', '--ignore-scripts', '--offline', '@proof-carrying-workflows/cli'], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
+    await assert.rejects(readFile(join(consumer, 'node_modules', '@proof-carrying-workflows', 'cli', 'package.json')));
+    assert.equal(JSON.parse(await readFile(join(consumer, '.pcw', 'installation.json'), 'utf8')).format, INSTALLATION_FORMAT);
+    assert.equal(JSON.parse(await readFile(join(consumer, '.pcw', 'profile.json'), 'utf8')).id, 'generic-repository');
+    assert.equal((await readFile(consumerArchive)).length > 0, true);
+  } finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('installed commands reject linked package directories and ancestors without changing adopter records', async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'pcw-local-installation.')));
+  try {
+    const consumer = join(root, 'consumer');
+    await mkdir(consumer);
+    await writeFile(join(consumer, 'package.json'), JSON.stringify({name: 'local-consumer', version: '1.0.0', private: true}));
+    const archive = await buildStandaloneArchive({outputDirectory: consumer});
+    await execFileAsync('npm', ['install', '--save-dev', '--save-exact', '--ignore-scripts', '--offline', `./${archive.filename}`], {
+      cwd: consumer,
+      encoding: 'utf8',
+      env: {...process.env, npm_config_cache: join(root, 'cache'), npm_config_update_notifier: 'false'},
+    });
+    const pcw = join(consumer, 'node_modules', '.bin', 'pcw');
+    const invoke = (...args) => execFileAsync(pcw, ['installation', ...args, '--project', consumer, '--json'], {encoding: 'utf8'});
+    // npm's executable symlink is supported; its package directories must be local.
+    assert.equal((await lstat(pcw)).isSymbolicLink(), true);
+    const accepted = JSON.parse((await invoke('init', '--profile', 'generic-repository')).stdout).result;
+    const state = join(consumer, '.pcw');
+    const originalRecord = await readFile(join(state, 'installation.json'));
+    const originalProfile = await readFile(join(state, 'profile.json'));
+    const rejectLink = async (...args) => assert.rejects(invoke(...args), (error) => {
+      assert.equal(error.code, 2);
+      assert.deepEqual(JSON.parse(error.stdout), {error: {code: 'installation.package-not-local'}, ok: false});
+      assert.equal(error.stderr, '');
+      return true;
+    });
+
+    for (const relative of ['node_modules/@proof-carrying-workflows/cli', 'node_modules/@proof-carrying-workflows', 'node_modules']) {
+      const local = join(consumer, relative);
+      const external = join(root, 'external-package-directory');
+      await rename(local, external);
+      try {
+        await symlink(external, local, 'dir');
+        await rejectLink('validate');
+        await rejectLink('update', '--expected', accepted.installationDigest);
+        await rejectLink('init', '--profile', 'generic-repository');
+        assert.deepEqual(await readFile(join(state, 'installation.json')), originalRecord);
+        assert.deepEqual(await readFile(join(state, 'profile.json')), originalProfile);
+        const savedState = join(root, 'saved-state');
+        await rename(state, savedState);
+        try {
+          await rejectLink('init', '--profile', 'generic-repository');
+          await assert.rejects(lstat(state), {code: 'ENOENT'});
+        } finally { await rename(savedState, state); }
+      } finally {
+        await unlink(local).catch((error) => { if (error.code !== 'ENOENT') throw error; });
+        await rename(external, local);
+      }
+      assert.deepEqual(JSON.parse((await invoke('validate')).stdout).result, accepted);
+    }
+  } finally { await rm(root, {recursive: true, force: true}); }
+});
+
+test('guards installation identity through the packed consumer command', async (t) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'pcw-install-guards.')));
+  const consumer = join(root, 'consumer');
+  const env = {...process.env, npm_config_cache: join(root, 'cache'), npm_config_offline: 'true', npm_config_update_notifier: 'false'};
+  const npm = (args, cwd = consumer) => execFileAsync('npm', args, {cwd, env});
+  const pcw = join(consumer, 'node_modules/.bin/pcw');
+  const invoke = (...args) => execFileAsync(pcw, ['installation', ...args, '--project', consumer, '--json'], {encoding: 'utf8', env});
+  const rejected = (command, code) => assert.rejects(command, (error) => {
+    assert.equal(error.code, 2);
+    assert.equal(JSON.parse(error.stdout).error.code, code);
+    return true;
+  });
+  const record = join(consumer, '.pcw/installation.json');
+  const profile = join(consumer, '.pcw/profile.json');
+  try {
+    await mkdir(consumer);
+    await writeFile(join(consumer, 'package.json'), JSON.stringify({name: 'guard-consumer', version: '1.0.0', private: true}));
+    const a = await buildStandaloneArchive({outputDirectory: consumer});
+    const install = ['install', '--ignore-scripts', '--save-dev', '--offline'];
+    await npm([...install, `./${a.filename}`]);
+    const init = () => invoke('init', '--profile', 'generic-repository');
+    const accepted = JSON.parse((await init()).stdout).result;
+    const update = () => invoke('update', '--expected', accepted.installationDigest);
+    const oldRecord = await readFile(record);
+    const oldProfile = await readFile(profile);
+    const unchanged = async () => {
+      assert.deepEqual(await readFile(record), oldRecord);
+      assert.deepEqual(await readFile(profile), oldProfile);
+    };
+    const freshInit = async (code) => {
+      const state = join(consumer, '.pcw');
+      const saved = join(root, 'saved');
+      await rename(state, saved);
+      try {
+        await rejected(init(), code);
+        await assert.rejects(lstat(state), {code: 'ENOENT'});
+      } finally {
+        await rm(state, {recursive: true, force: true});
+        await rename(saved, state);
+      }
+    };
+
+    await t.test('requires a canonical full SHA-512 lock digest', async () => {
+      const path = join(consumer, 'package-lock.json');
+      const bytes = await readFile(path);
+      const lock = JSON.parse(bytes);
+      try {
+        for (const integrity of ['sha512-AA==', `sha512-${'A'.repeat(85)}B==`]) {
+          lock.packages['node_modules/@proof-carrying-workflows/cli'].integrity = integrity;
+          await writeFile(path, JSON.stringify(lock));
+          await freshInit('installation.lockfile-package');
+          await rejected(invoke('validate'), 'installation.lockfile-package');
+          await rejected(update(), 'installation.lockfile-package');
+          await unchanged();
+        }
+      } finally { await writeFile(path, bytes); }
+    });
+
+    await t.test('verifies a registry pin offline against the cached archive bytes', async () => {
+      const projectPath = join(consumer, 'package.json');
+      const lockPath = join(consumer, 'package-lock.json');
+      const projectBytes = await readFile(projectPath);
+      const lockBytes = await readFile(lockPath);
+      const name = '@proof-carrying-workflows/cli';
+      const project = JSON.parse(projectBytes);
+      const lock = JSON.parse(lockBytes);
+      project.devDependencies[name] = a.version;
+      lock.packages[''].devDependencies[name] = a.version;
+      lock.packages['node_modules/' + name].resolved = 'https://registry.example.invalid/cli.tgz';
+      // The offline file install populated this same content-addressed npm cache.
+      const hex = Buffer.from(a.integrity.slice(7), 'base64').toString('hex');
+      const cached = join(env.npm_config_cache, '_cacache/content-v2/sha512', hex.slice(0, 2), hex.slice(2, 4), hex.slice(4));
+      const saved = join(root, 'saved-cache-entry');
+      try {
+        await writeFile(projectPath, JSON.stringify(project));
+        await writeFile(lockPath, JSON.stringify(lock));
+        const pinned = JSON.parse((await update()).stdout).result;
+        assert.equal(pinned.packageIntegrity, a.integrity);
+        assert.equal(JSON.parse((await invoke('validate')).stdout).result.installationDigest, pinned.installationDigest);
+        await rename(cached, saved);
+        await rejected(invoke('validate'), 'installation.archive-unavailable');
+        await writeFile(cached, 'different archive');
+        await rejected(invoke('validate'), 'installation.archive-integrity');
+      } finally {
+        await writeFile(projectPath, projectBytes);
+        await writeFile(lockPath, lockBytes);
+        await writeFile(record, oldRecord);
+        if (await lstat(saved).catch(() => null)) await rename(saved, cached);
+      }
+    });
+
+    await t.test('binds the lock-selected archive to the installed manifest before profile migration', async () => {
+      await execFileAsync('tar', ['-xzf', a.archivePath, '-C', root]);
+      const staging = join(root, 'package');
+      const path = join(staging, 'profiles/generic-repository.json');
+      const changed = {...JSON.parse(await readFile(path)), displayName: 'Alternate profile'};
+      await writeFile(path, JSON.stringify(changed));
+      const manifestPath = join(staging, 'distribution/manifest.json');
+      const manifest = JSON.parse(await readFile(manifestPath));
+      manifest.profiles[0].digest = computeProfileDigest(changed);
+      manifest.content.digest = await computeDistributionContentDigest(staging);
+      await writeFile(manifestPath, JSON.stringify(manifest));
+      await npm(['pack', '--ignore-scripts', '--pack-destination', root], staging);
+      await rename(join(root, a.filename), join(consumer, 'alternate.tgz'));
+      await npm([...install, '--package-lock-only', './alternate.tgz']);
+      try {
+        await freshInit('installation.archive-manifest');
+        await rejected(invoke('validate'), 'installation.archive-manifest');
+        await rejected(update(), 'installation.archive-manifest');
+        await unchanged();
+        await npm(['ci', '--offline', '--ignore-scripts']);
+        await rejected(update(), 'installation.profile-migration-required');
+        await unchanged();
+      } finally {
+        await npm([...install, './' + a.filename]);
+        await npm(['ci', '--offline', '--ignore-scripts']);
+      }
+    });
+
+    const bins = join(consumer, 'node_modules/@proof-carrying-workflows/cli/node_modules/.bin');
+    await t.test('rejects an extra ordinary file in nested .bin', async () => {
+      const extra = join(bins, 'extra');
+      await writeFile(extra, 'extra');
+      try { await rejected(invoke('validate'), 'installation.bin-entry'); }
+      finally { await unlink(extra); }
+    });
+    await t.test('rejects an incorrect destination for a nested executable', async () => {
+      const bin = join(bins, 'pcw');
+      await rename(bin, join(root, 'saved-bin'));
+      try {
+        await symlink('../@proof-carrying-workflows/kernel/src/cli.mjs', bin);
+        await rejected(invoke('validate'), 'installation.bin-entry');
+      } finally {
+        await unlink(bin);
+        await rename(join(root, 'saved-bin'), bin);
+      }
+    });
+
+    await t.test('preserves a pre-existing update lock', async () => {
+      const lock = join(consumer, '.pcw/.installation-update.lock');
+      await writeFile(lock, 'existing lock bytes');
+      try {
+        await rejected(update(), 'installation.update-busy');
+        assert.equal(await readFile(lock, 'utf8'), 'existing lock bytes');
+        await unchanged();
+      } finally { await unlink(lock); }
+    });
+
+    const upgrade = await buildStandaloneArchive({outputDirectory: consumer, packageVersion: '0.1.1'});
+    await npm([...install, './' + upgrade.filename]);
+    await t.test('preserves an occupied temporary pathname on update failure', async () => {
+      // exec preserves the shell PID, making the collision independent of scheduling.
+      const command = 'file=".pcw/.installation.$$.tmp"; printf "%s" "pre-existing bytes" > "$file"; echo "$file" > "$1"; shift; exec "$@"';
+      const marker = join(root, 'collision-path');
+      await rejected(execFileAsync('sh', ['-c', command, 'fixture', marker, pcw, 'installation', 'update',
+        '--project', consumer, '--expected', accepted.installationDigest, '--json'], {cwd: consumer, encoding: 'utf8'}), 'installation.update-failed');
+      const occupied = join(consumer, (await readFile(marker, 'utf8')).trim());
+      assert.deepEqual(await readFile(occupied), Buffer.from('pre-existing bytes'));
+      await unchanged();
+    });
+    await t.test('allows exactly one simultaneous update of the previous identity', async () => {
+      // Enlarge the final rename window without changing any filesystem result.
+      const preload = join(root, 'slow-rename.mjs');
+      await writeFile(preload, `import fs from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
+import {setTimeout} from 'node:timers/promises';
+const rename = fs.rename;
+fs.rename = async (...args) => { await setTimeout(500); return rename(...args); };
+syncBuiltinESMExports();
+`);
+      const results = await Promise.allSettled(Array.from({length: 6}, () => execFileAsync(pcw,
+        ['installation', 'update', '--expected', accepted.installationDigest, '--project', consumer, '--json'],
+        {env: {...env, NODE_OPTIONS: '--import=' + JSON.stringify(preload)}, encoding: 'utf8'})));
+      const advanced = results.filter(({status}) => status === 'fulfilled').map(({value}) => JSON.parse(value.stdout).result);
+      assert.equal(advanced.length, 1);
+      assert.equal(advanced[0].previousInstallationDigest, accepted.installationDigest);
+      assert.equal(advanced[0].packageIntegrity, upgrade.integrity);
+      for (const {status, reason} of results) {
+        if (status === 'rejected') {
+          assert.equal(reason.code, 2);
+          assert.ok(['installation.update-busy', 'installation.expected-mismatch'].includes(JSON.parse(reason.stdout).error.code));
+        }
+      }
+      assert.equal(JSON.parse((await invoke('validate')).stdout).result.installationDigest, advanced[0].installationDigest);
+      assert.deepEqual(await readFile(profile), oldProfile);
+    });
   } finally { await rm(root, {recursive: true, force: true}); }
 });

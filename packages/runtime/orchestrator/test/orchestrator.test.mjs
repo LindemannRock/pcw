@@ -157,6 +157,18 @@ test('profile validation is strict, canonical, and rejects executable-shaped add
   assert.throws(() => validateProfile({...first, workflows: [...first.workflows, first.workflows[0]]}), {code: 'profile.workflow-duplicate'});
 });
 
+test('target snapshot CLI exposes bounded read-only authority-preparation facts', async () => withFixture(async (value) => {
+  const before = await tree(value.target);
+  const result = await execFileAsync(process.execPath, [cli, 'target', 'snapshot', '--target', value.target, '--json'], {encoding: 'utf8'});
+  assert.equal(result.stderr, '');
+  assert.deepEqual(JSON.parse(result.stdout).result, {
+    baselineSnapshot: value.capture.repositoryState.baselineSnapshot,
+    changeCount: value.capture.changeSet.changes.length,
+    snapshot: value.capture.repositoryState.resultSnapshot,
+  });
+  assert.deepEqual(await tree(value.target), before);
+}));
+
 test('authority validation and digest are strict and canonical', () => {
   const value = authority('git-tree:sha1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
   assert.equal(computeAuthorityDigest(value), computeAuthorityDigest({...value}));
