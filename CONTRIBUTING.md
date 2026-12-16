@@ -4,6 +4,8 @@ Use Node.js 22 or later and npm. CI uses Node.js 26. Run `npm ci` in a contribut
 
 Use a short-lived branch and open a pull request into main. Run `npm run test:all` and `npm run release:check`. The first runs the workspace and offline package tests. The second checks the version records and exercises the packed distribution in a clean offline consumer.
 
+Before pushing, merging or releasing, also run `./scripts/act-quality-gates` with Docker running and [Act](https://github.com/nektos/act) installed. It runs the CI quality job on Linux with Node 26, including package isolation and the distribution check. It does not run release automation. A local pass complements the required GitHub check.
+
 ## Commits
 
 The pre-commit hook checks staged whitespace. The commit-msg hook expects a concrete action starting with a lowercase letter and a subject of at most 100 characters with no trailing period. Use a [listed scope](.githooks/commit-scopes) or omit the scope. Examples include `fix(cli): preserve the prior installation on failure` and `test(store): cover dependency invalidation`. The generated title `chore(main): release X.Y.Z` is the only exception for the main scope.

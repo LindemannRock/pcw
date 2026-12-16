@@ -68,7 +68,7 @@ async function fixture() {
   const trustPolicy = {version: '1', format: 'proof-carrying-workflows.runner-private-network-trust-policy', id: 'quality-gate-policy', generation: 1, keys: [{keyId, algorithm: 'ed25519', publicKey: publicKeyRecordFromKey(publicKey), roles: ['runner-private-network-runner'], status: 'active'}]};
   const expectedTrustPolicyDigest = computeRunnerPrivateNetworkTrustPolicyDigest(trustPolicy);
   const authority = deriveRunnerPrivateNetworkAuthority(plan, {id: trustPolicy.id, generation: trustPolicy.generation, digest: expectedTrustPolicyDigest});
-  const executable = '/usr/bin/true';
+  const executable = await realpath('/usr/bin/true');
   const executableDigest = `sha256:${createHash('sha256').update(await readFile(executable)).digest('hex')}`;
   const evidenceArtifact = await runGitEvidence({repositoryPath: root, baselineRevision: 'HEAD', plan: {version: '1', id: 'quality-gate-evidence', authorizationId: 'authorization:quality-gate-evidence', baselineSnapshot: snapshot, checks: [{id: 'composer-ci-full', executable: {path: executable, sha256: executableDigest}, arguments: [], workingDirectory: '.', environment: {LANG: 'C', PATH: '/usr/bin:/bin'}, timeoutMilliseconds: 5000, maxOutputBytes: 65536}]}});
   const cleanup = {state: 'confirmed', resourceDigests: plan.cleanup.resources.map((kind, index) => ({kind, digest: sha(String(index + 5))})), zeroResidueDigest: sha('f')};

@@ -120,7 +120,7 @@ test('signs and verifies the exact v1 evidence plus cleanup envelope offline', a
     const snapshot = `git-tree:sha1:${tree}`;
     plan.applicationTemplate.candidate = {baselineSnapshot: snapshot, resultSnapshot: snapshot};
     const anchoredAuthority = deriveRunnerPrivateNetworkAuthority(plan, {id: policy.id, generation: policy.generation, digest: policyDigest});
-    const executable = '/usr/bin/true';
+    const executable = await realpath('/usr/bin/true');
     const executableDigest = `sha256:${createHash('sha256').update(await readFile(executable)).digest('hex')}`;
     const artifact = await runGitEvidence({repositoryPath: root, baselineRevision: 'HEAD', plan: {version: '1', id: 'cluster-contract-evidence', authorizationId: 'authorization:cluster-contract-evidence', baselineSnapshot: snapshot, checks: [{id: 'composer-ci-full', executable: {path: executable, sha256: executableDigest}, arguments: [], workingDirectory: '.', environment: {LANG: 'C', PATH: '/usr/bin:/bin'}, timeoutMilliseconds: 5000, maxOutputBytes: 65536}]}});
     const runtime = {applicationContainerDigest: sha('a'), databaseContainerDigest: sha('b'), networkDigest: sha('c'), databaseReadinessDigest: sha('d')};

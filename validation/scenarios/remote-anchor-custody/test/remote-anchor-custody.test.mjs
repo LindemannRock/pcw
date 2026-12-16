@@ -1,21 +1,10 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {access, chmod, mkdtemp, realpath, rm, writeFile} from 'node:fs/promises';
-import {delimiter, join, resolve} from 'node:path';
+import {chmod, mkdtemp, realpath, rm, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import test from 'node:test';
 
 import {runInjectedRemoteAnchorCustodyScenario} from '../src/scenario.mjs';
-
-async function executable(name) {
-  for (const directory of (process.env.PATH ?? '').split(delimiter)) {
-    const candidate = resolve(directory, name);
-    try {
-      await access(candidate);
-      if (await realpath(candidate) === candidate) return candidate;
-    } catch {}
-  }
-  throw new Error(`${name} unavailable`);
-}
 
 test('deletes injected provider and exportable key state before offline verification', async () => {
   const parent = await realpath(await mkdtemp('/tmp/pcw-remote-custody.'));
@@ -27,7 +16,7 @@ test('deletes injected provider and exportable key state before offline verifica
     const result = await runInjectedRemoteAnchorCustodyScenario({
       helperExecutable,
       expectedHelperDigest: `sha256:${createHash('sha256').update(bytes).digest('hex')}`,
-      ghExecutable: await executable('true'),
+      ghExecutable: await realpath('/usr/bin/true'),
     });
     assert.equal(result.expectedHeadMatched, true);
     assert.equal(result.fullPolicyRetained, true);

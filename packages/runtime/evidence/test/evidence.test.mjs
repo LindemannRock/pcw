@@ -480,9 +480,10 @@ test('terminates ordinary descendants after success, nonzero exit, timeout, and 
         `fs.writeFileSync(${JSON.stringify(pidFile)},String(child.pid))`,
         entry.tail,
       ].join(';');
+      // Allow normal Node startup and descendant creation. Only the deliberately
+      // non-terminating case should exhaust the standard check budget.
       const check = await nodeCheck({
         arguments: ['-e', script],
-        timeoutMilliseconds: 80,
         maxOutputBytes: entry.maxOutputBytes ?? 1024,
       });
       const run = runGitEvidence({
@@ -490,9 +491,12 @@ test('terminates ordinary descendants after success, nonzero exit, timeout, and 
         baselineRevision: 'HEAD',
         plan: await basePlan(fixture, [check]),
       });
-      if (entry.expected === null) await run;
-      else await assertCode(run, entry.expected);
+      if (entry.expected === null) {
+        const artifact = await run;
+        assert.equal(artifact.checks[0].classification, entry.name === 'success' ? 'pass' : 'fail');
+      } else await assertCode(run, entry.expected);
       const pid = Number((await waitForFile(pidFile)).trim());
+      assert.ok(Number.isSafeInteger(pid) && pid > 1);
       assert.equal(processExists(pid), false, `${entry.name} descendant survived`);
     });
   }
@@ -508,7 +512,8 @@ test('process interruption is a redacted runner failure and cleans the active de
       "const fs=require('fs')",
       "fs.mkdirSync('runner-output',{recursive:true})",
       "const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'})",
-      `fs.writeFileSync(${JSON.stringify(pidFile)},String(child.pid))`,
+      `fs.writeFileSync('runner-output/starting',String(child.pid))`,
+      `fs.renameSync('runner-output/starting',${JSON.stringify(pidFile)})`,
       'setInterval(()=>{},1000)',
     ].join(';');
     const plan = await basePlan(fixture, [await nodeCheck({
@@ -527,11 +532,17 @@ test('process interruption is a redacted runner failure and cleans the active de
     const stderr = [];
     runner.stdout.on('data', (chunk) => stdout.push(chunk));
     runner.stderr.on('data', (chunk) => stderr.push(chunk));
-    const pid = Number((await waitForFile(pidFile)).trim());
-    runner.kill('SIGTERM');
-    const outcome = await new Promise((resolve) => {
+    const closed = new Promise((resolve) => {
       runner.once('close', (code, signal) => resolve({code, signal}));
     });
+    let pid, outcome;
+    try {
+      pid = Number((await waitForFile(pidFile, 5_000)).trim());
+      assert.ok(Number.isSafeInteger(pid) && pid > 1);
+      assert.equal(runner.kill('SIGTERM'), true);
+    } finally {
+      outcome = await closed;
+    }
     assert.deepEqual(outcome, {code: 2, signal: null});
     assert.equal(Buffer.concat(stderr).length, 0);
     assert.equal(JSON.parse(Buffer.concat(stdout).toString('utf8')).error.code, 'evidence.interrupted');
@@ -548,14 +559,20 @@ test('repeated same and mixed interruption signals cannot bypass active process-
     const processFile = join(fixture.repositoryPath, `runner-output/repeated-${secondSignal}.json`);
     let processGroupId = null;
     try {
-      const descendantSource = "process.on('SIGTERM',()=>{});setInterval(()=>{},1000)";
+      // Publish both identities atomically only after both handlers are active.
+      const descendantSource = [
+        "const fs=require('fs')",
+        "process.on('SIGTERM',()=>{})",
+        "fs.writeFileSync('runner-output/starting',JSON.stringify({groupId:process.ppid,descendantPid:process.pid}))",
+        `fs.renameSync('runner-output/starting',${JSON.stringify(processFile)})`,
+        'setInterval(()=>{},1000)',
+      ].join(';');
       const source = [
         "const {spawn}=require('child_process')",
         "const fs=require('fs')",
-        "process.on('SIGTERM',()=>{})",
+        "process.on('SIGTERM',()=>fs.writeFileSync('runner-output/terminating','ready'))",
         "fs.mkdirSync('runner-output',{recursive:true})",
         `const child=spawn(process.execPath,['-e',${JSON.stringify(descendantSource)}],{stdio:'ignore'})`,
-        `fs.writeFileSync(${JSON.stringify(processFile)},JSON.stringify({groupId:process.pid,descendantPid:child.pid}))`,
         'setInterval(()=>{},1000)',
       ].join(';');
       const plan = await basePlan(fixture, [await nodeCheck({
@@ -574,15 +591,20 @@ test('repeated same and mixed interruption signals cannot bypass active process-
       const stderr = [];
       runner.stdout.on('data', (chunk) => stdout.push(chunk));
       runner.stderr.on('data', (chunk) => stderr.push(chunk));
-      const ownedProcesses = JSON.parse(await waitForFile(processFile));
-      processGroupId = ownedProcesses.groupId;
-
-      assert.equal(runner.kill('SIGTERM'), true);
-      await new Promise((resolve) => setTimeout(resolve, 25));
-      assert.equal(runner.kill(secondSignal), true);
-      const outcome = await new Promise((resolve) => {
+      const closed = new Promise((resolve) => {
         runner.once('close', (code, signal) => resolve({code, signal}));
       });
+      let ownedProcesses, outcome;
+      try {
+        ownedProcesses = JSON.parse(await waitForFile(processFile, 5_000));
+        processGroupId = ownedProcesses.groupId;
+        assert.equal(runner.kill('SIGTERM'), true);
+        // Observe the first signal reaching the group before interrupting cleanup.
+        await waitForFile(join(fixture.repositoryPath, 'runner-output/terminating'));
+        assert.equal(runner.kill(secondSignal), true);
+      } finally {
+        outcome = await closed;
+      }
 
       assert.deepEqual(outcome, {code: 2, signal: null});
       assert.equal(Buffer.concat(stderr).length, 0);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {access, readFile, realpath} from 'node:fs/promises';
-import {delimiter, join, resolve} from 'node:path';
+import {readFile, realpath} from 'node:fs/promises';
+import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import {generateKeyPairSync, sign} from 'node:crypto';
@@ -30,25 +30,6 @@ const REF = `refs/heads/${BRANCH}`;
 
 function objectSha(index) {
   return index.toString(16).padStart(40, '0');
-}
-
-async function findExecutable(name) {
-  for (const directory of (process.env.PATH ?? '').split(delimiter)) {
-    if (directory.length === 0) continue;
-    const candidate = resolve(directory, name);
-    try {
-      await access(candidate);
-      const canonical = await realpath(candidate);
-      if (canonical === candidate) return canonical;
-    } catch {}
-  }
-  for (const candidate of [`/usr/bin/${name}`, `/bin/${name}`]) {
-    try {
-      const canonical = await realpath(candidate);
-      if (canonical === candidate) return canonical;
-    } catch {}
-  }
-  throw new Error(`${name} unavailable`);
 }
 
 class FakeGitHub {
@@ -224,7 +205,7 @@ class FakeGitHub {
 }
 
 async function fixture() {
-  const ghExecutable = await findExecutable('true');
+  const ghExecutable = await realpath('/usr/bin/true');
   const keys = generateKeyPairSync('ed25519');
   const trustPolicy = {
     version: '1',

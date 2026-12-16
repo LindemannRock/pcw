@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+workflow=.github/workflows/quality-gates.yml
+for file in .env .secrets .input .vars; do
+  if ! git check-ignore -q -- "$file"; then
+    echo "Act requires $file to be untracked and ignored" >&2
+    exit 1
+  fi
+done
+for command in 'npm ci --ignore-scripts' 'npm run test:all' 'npm run release:check'; do
+  if ! grep -Fxq "      - run: $command" "$workflow"; then
+    echo "Expected CI step missing: $command" >&2
+    exit 1
+  fi
+done
+
+# Ubuntu 26 tar uses syscalls unavailable under some amd64 emulators.
+case "$(uname -m)" in
+  arm64|aarch64) platform=linux/arm64 ;;
+  *) platform=linux/amd64 ;;
+esac
+exec act push -W "$workflow" -j quality-gates \
+  -P ubuntu-latest=ghcr.io/catthehacker/ubuntu:act-latest \
+  --container-architecture "$platform" --container-daemon-socket - --container-options=--init \
+  --env-file /dev/null --secret-file /dev/null --var-file /dev/null --input-file /dev/null \
+  --use-gitignore=true --rm

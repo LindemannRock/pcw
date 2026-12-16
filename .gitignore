@@ -30,4 +30,7 @@ pilot-residue/
 .env
 .env.*
 !.env.example
+.secrets
+.input
+.vars
 .DS_Store
