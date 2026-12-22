@@ -22,7 +22,7 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
     const workspace = JSON.parse(readFileSync('package.json'));
     for (const file of [...workspace.workspaces.map(dir => dir + '/package.json'),
       'LICENSE', 'scripts/linux-release.mjs', 'scripts/check-release.mjs', 'scripts/check-npm-release.mjs', 'specifications',
-      'packages/core/kernel', 'packages/runtime/git-adapter', 'packages/runtime/orchestrator', 'packages/product/cli']) {
+      'packages/core/kernel', 'packages/runtime/git-adapter', 'packages/runtime/orchestrator', 'packages/runtime/suite-store', 'packages/product/cli']) {
       cpSync(file, join(cwd,file), {recursive:true, filter: path => !/^(?:node_modules|test|\..*)$/.test(path.split('/').at(-1))});
     }
     const version = '1.2.3';

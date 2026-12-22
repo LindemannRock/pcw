@@ -4,7 +4,7 @@ This private package provides the generic multi-repository claim store. It ident
 
 This store remains unkeyed. The separate [suite-checkpoint-anchor](../suite-checkpoint-anchor/) package can authenticate one exact retained portable checkpoint under an independently supplied policy without changing this package's formats or local integrity semantics.
 
-The default entry and `./contracts`, `./evaluation`, and `./verification` are pure. Filesystem reading is available only from `./inspection`; initialization and record writes from `./store`; committed Git capture from `./observation`; and copy-only version-1 orchestrator migration from `./import-v1`. There is no CLI or profile registry in this milestone.
+The default entry and `./contracts`, `./evaluation`, and `./verification` are pure. Filesystem reading is available only from `./inspection`; initialization and record writes from `./store`; committed Git capture from `./observation`; and copy-only version-1 orchestrator migration from `./import-v1`. The [standalone CLI](../../product/cli/README.md#check-recorded-claims) exposes read-only checkpoint evaluation through `pcw status`. Store creation, observation and registration remain library operations. There is no profile registry.
 
 A dependency serializes only `targetId`, `sourceSnapshot`, and sorted typed selectors. The evaluator derives `self` or `cross-target` from equality with the claim subject target. A unique complete chain with no selector match carries the claim forward as current. Matching paths invalidate it, unavailable proof is indeterminate, and missing claims are missing. The only stale condition implemented in this milestone is drift from the claim's exact supporting-run head.
 

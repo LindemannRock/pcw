@@ -1,0 +1,115 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
+import {resolve} from 'node:path';
+import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {inspectRunHandoff, OrchestratorError} from '@proof-carrying-workflows/orchestrator/inspection';
+import {claimIdentityKey, evaluateExpectationSet, SuiteStoreError} from '@proof-carrying-workflows/suite-store';
+import {inspectSuiteStore, readExpectationSet} from '@proof-carrying-workflows/suite-store/inspection';
+
+const header = {format: 'proof-carrying-workflows.status', version: '1', liveTargets: 'unchecked'};
+const runActions = {
+  'externally-authorized': 'Confirm the approved scope and assignment before beginning work.',
+  'in-progress': 'Check ownership and the working tree with the declared implementer before continuing.',
+  'awaiting-validation': 'Have a different reviewer check the submitted result against the approved scope.',
+  'validation-rejected': 'Review the rejection with the owner before requesting a new run.',
+  interrupted: 'Obtain new external authority before starting another run.',
+  validated: 'Check current evidence against the required claims before relying on this result.',
+};
+
+const claimActions = {
+  invalidated: 'Revalidate the affected claim against the changed dependency.',
+  stale: 'Review the changed supporting run before revalidating this claim.',
+  indeterminate: 'Resolve missing or ambiguous observation history before relying on this claim.',
+  missing: 'Obtain the missing claim from its owning workflow.',
+};
+
+function parse(argv) {
+  const flags = Object.create(null);
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i];
+    if (Object.hasOwn(flags, flag)) throw new SuiteStoreError('status.duplicate-flag');
+    if (flag === '--json' || flag === '--strict') flags[flag] = true;
+    else if (['--store', '--run', '--expectations'].includes(flag)) {
+      const value = argv[++i];
+      if (!value || value.startsWith('--')) throw new SuiteStoreError('status.flag-value');
+      flags[flag] = value;
+    } else throw new SuiteStoreError('status.unknown-flag');
+  }
+  if (!flags['--store'] || Boolean(flags['--run']) === Boolean(flags['--expectations'])) {
+    throw new SuiteStoreError('status.usage');
+  }
+  return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations']};
+}
+
+async function report({storePath, runId, expectations}) {
+  if (runId) {
+    const run = await inspectRunHandoff({storePath, runId});
+    return {...header, kind: 'run', history: 'verified', currentness: 'unchecked', run, nextAction: runActions[run.state]};
+  }
+  const required = await readExpectationSet(resolve(expectations));
+  const state = await inspectSuiteStore({storePath});
+  const evaluation = evaluateExpectationSet(required, state);
+  const details = evaluation.results.map(row => {
+    const claim = state.claimHeads.get(claimIdentityKey(row))?.claim;
+    const dependencies = (claim?.dependencies ?? []).map(({targetId, sourceSnapshot, selectors}) => ({
+      targetId, sourceSnapshot, selectors, observedSnapshot: state.targetHeads.get(targetId)?.snapshot ?? null,
+    }));
+    return {
+      targetId: row.targetId, workflowId: row.workflowId, claimId: row.claimId,
+      dependencies, basis: claim?.basis ?? null,
+    };
+  });
+  const first = evaluation.results.find(row => row.status !== 'current');
+  const nextAction = first ? identity(first) + ': ' + claimActions[first.status]
+    : 'Confirm live targets still match the recorded observations before relying on these claims.';
+  return {...header, kind: 'suite', evaluation, details, nextAction};
+}
+
+function identity(row) {
+  return [row.targetId, row.workflowId, row.claimId].join('/');
+}
+
+function human(result) {
+  const lines = [];
+  if (result.kind === 'run') {
+    lines.push('History: verified. Currentness: unchecked. No live targets inspected.');
+    for (const [key, value] of Object.entries(result.run)) lines.push(key + ': ' + (value ?? '—'));
+  } else {
+    const evaluation = result.evaluation;
+    lines.push('Recorded claims: ' + evaluation.status + '. Live targets: unchecked.',
+      'Checkpoint: ' + evaluation.checkpointDigest, 'Expectations: ' + evaluation.expectationSetId);
+    for (const [index, row] of evaluation.results.entries()) {
+      lines.push(identity(row) + ': ' + row.status);
+      const {basis, dependencies} = result.details[index];
+      if (basis) {
+        lines.push('  Authority: ' + basis.authorityDigest);
+        for (const ref of basis.evidence) lines.push('  Evidence: ' + ref.id + ' ' + ref.digest);
+      }
+      for (const dep of dependencies) {
+        lines.push('  ' + dep.targetId + ': ' + dep.sourceSnapshot + ' -> ' + (dep.observedSnapshot ?? 'unknown'));
+        for (const selector of dep.selectors) lines.push('    ' + selector.kind + ': ' + JSON.stringify(selector.value));
+      }
+      for (const change of row.invalidations) {
+        lines.push('  ' + [change.relationship, change.targetId, change.action, JSON.stringify(change.path)].join(' '));
+      }
+    }
+  }
+  return [...lines, 'Next: ' + result.nextAction, ''].join('\n');
+}
+
+export async function runStatusCli(argv, io) {
+  const json = argv.includes('--json');
+  try {
+    const result = await report(parse(argv));
+    io.stdout.write(json ? stableStringify({ok: true, result}) : human(result));
+    return argv.includes('--strict') && result.evaluation?.status !== 'current' ? 1 : 0;
+  } catch (error) {
+    const safe = error instanceof SuiteStoreError || error instanceof OrchestratorError
+      ? error : new SuiteStoreError('status.failed', 4);
+    if (json) io.stdout.write(stableStringify({ok: false, error: {code: safe.code}}));
+    else {
+      io.stderr.write('pcw: ' + safe.code + '\n');
+      if (safe.code === 'status.usage') io.stderr.write('Usage: pcw status --store DIR (--run ID | --expectations FILE) [--json] [--strict]\n');
+    }
+    return safe.exitCode;
+  }
+}

@@ -14,7 +14,8 @@
   "bin": {"pcw": "./src/cli.mjs"},
   "dependencies": {
     "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/orchestrator": "0.1.0"
+    "@proof-carrying-workflows/orchestrator": "0.1.0",
+    "@proof-carrying-workflows/suite-store": "0.1.0"
   },
   "scripts": {"build:archive": "node scripts/build.mjs", "test": "node --test test/*.test.mjs"}
 }

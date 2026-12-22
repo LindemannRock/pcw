@@ -100,12 +100,13 @@ test('validation workspaces remain private one-way scenario consumers', async ()
   }
 });
 
-test('the standalone CLI composes installation identity with the orchestrator without importing implementation tiers', async () => {
+test('the standalone CLI composes installation, orchestration and read-only suite inspection', async () => {
   const manifest = await readJson('packages/product/cli/package.json');
   assert.deepEqual(Object.keys(manifest.exports), ['.']);
   assert.deepEqual(manifest.dependencies, {
     '@proof-carrying-workflows/kernel': '0.1.0',
     '@proof-carrying-workflows/orchestrator': '0.1.0',
+    '@proof-carrying-workflows/suite-store': '0.1.0',
   });
   assert.equal(Object.hasOwn(manifest, 'bundledDependencies'), false);
   const builder = await readFile(new URL('packages/product/cli/scripts/build.mjs', root), 'utf8');

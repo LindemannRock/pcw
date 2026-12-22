@@ -26,6 +26,7 @@ const dependencies = Object.freeze([
   {name: '@proof-carrying-workflows/kernel', directory: 'packages/core/kernel'},
   {name: '@proof-carrying-workflows/git-adapter', directory: 'packages/runtime/git-adapter'},
   {name: '@proof-carrying-workflows/orchestrator', directory: 'packages/runtime/orchestrator'},
+  {name: '@proof-carrying-workflows/suite-store', directory: 'packages/runtime/suite-store'},
 ]);
 
 // Explicit, reviewable inputs. Never enumerate the surrounding checkout.
@@ -65,6 +66,10 @@ async function copyProfiles(staging) {
 async function copyPackage(source, destination) {
   const manifest = JSON.parse(await readFile(await sourceFile(join(source, 'package.json')), 'utf8'));
   await mkdir(destination, {recursive: true, mode: 0o700});
+  // Only ship the suite reader. Do not advertise absent writer or import modules.
+  if (manifest.name === '@proof-carrying-workflows/suite-store') {
+    for (const key of ['./store', './observation', './import-v1']) delete manifest.exports[key];
+  }
   await writeFile(join(destination, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', {mode: 0o600});
   await copyListed(source, destination);
 }
@@ -98,6 +103,7 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
     distributionManifest.bundledDependencies = [
       '@proof-carrying-workflows/kernel',
       '@proof-carrying-workflows/orchestrator',
+      '@proof-carrying-workflows/suite-store',
     ];
     await writeFile(join(staging, 'package.json'), `${JSON.stringify(distributionManifest, null, 2)}\n`, {mode: 0o600});
     for (const dependency of dependencies) {

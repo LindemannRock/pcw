@@ -50,7 +50,7 @@ This [demonstration](validation/scenarios/suite-store-governance/) uses the repo
 ## What you can use today
 
 - **CLI:** [Install `pcw` in a project](packages/product/cli/README.md), verify the installation, capture a Git snapshot and record a run from authorization through submission and separate review. See the [run lifecycle](packages/runtime/orchestrator/README.md).
-- **Library:** The [suite store](packages/runtime/suite-store/) evaluates claims against recorded changes, including changes in shared dependencies. This isn't yet a one-command status report in the CLI.
+- **Status:** [Resume a review or inspect recorded claims](packages/product/cli/README.md#continue-in-another-session) with `pcw status`. A run tells you what happened. A [suite store](packages/runtime/suite-store/) and a checkpoint-bound list of required claims tell you which results still hold through the last recorded changes. Neither checks the live working tree.
 - **Workflow guides:** Use the specifications below to plan reviews, decide what evidence to collect and hand work between people or agents. Installing the CLI doesn't automatically run these workflows.
 
 | Workflow | Question it helps you answer |
@@ -61,6 +61,8 @@ This [demonstration](validation/scenarios/suite-store-governance/) uses the repo
 | [Release](specifications/release/) | Which publication targets are ready, and which are still pending? |
 
 ## Working with agents and CI
+
+To switch agents, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$STORE" --run "$RUN_ID" --json`. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
 
 A skill tells an agent how to work. CI runs checks. PCW connects a result to the scope, code and evidence it was based on. You can use the [optional agent skill and CI template](integrations/agent-ci/) or work directly with the CLI.
 

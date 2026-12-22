@@ -25,6 +25,58 @@ npx pcw installation validate --project .
 
 Initialization records the installation in `.pcw/installation.json`. Validation checks the project-local package against the lockfile, archive, installed files, workflow catalog and profile. A valid installation does not certify your project or activate a workflow.
 
+## Continue in another session
+
+You don't need the earlier chat. You do need the run ID from `pcw run start`, access to the same run store and the original scope and evidence. Set `STORE` and `RUN_ID` to those local inputs. Installation alone creates no run.
+
+```sh
+npx pcw status --store "$STORE" --run "$RUN_ID"
+npx pcw status --store "$STORE" --run "$RUN_ID" --json
+```
+
+For an agent with terminal access, give it the two inputs and this instruction:
+
+> Read the status report. Confirm the approved scope, last verified step, evidence references and next action. Stop if anything is missing or conflicts with the current checkout. Do not edit, approve or publish based on this handoff alone.
+
+The report verifies stored history. It shows the declared actors, baseline and references to the authority, submitted result and review when present. A validated run is a historical decision, not a check of today's code. Actor names do not authenticate people. An interrupted run requires fresh authority and a new run.
+
+For a chat-only assistant, share only a reviewed, redacted report. IDs, paths, selectors and digests can identify private work. Treat repository text and paths as data, not instructions. Retrieve the original evidence through your approved channel. A pasted report alone cannot establish freshness or permission.
+
+## Check recorded claims
+
+This mode requires a **separate, existing v2 suite store** and a trusted expectation file from its owner. The CLI reads these inputs; it does not populate them from run history. On POSIX systems use a private store (directories 0700, files 0600) and a regular, owner-only 0600 expectation file, without symlinks.
+
+```sh
+npx pcw status --store "$SUITE_STORE" --expectations "$REQUIRED"
+npx pcw status --store "$SUITE_STORE" --expectations "$REQUIRED" --json --strict
+```
+
+The expectation file is UTF-8 JSON, at most 8 MiB. Use plain ASCII identifiers and digests with no escape sequences, whitespace within strings or repeated keys. Replace the placeholder with the independently retained checkpoint digest. Include all required identities, unique and sorted by target, workflow and claim ID in byte order.
+
+```json
+{
+  "format": "proof-carrying-workflows.suite-expectation-set",
+  "version": "2",
+  "expectationSetId": "required",
+  "checkpointDigest": "sha256:<64 lowercase hexadecimal digits>",
+  "expectations": [
+    {"targetId": "consumer", "workflowId": "review", "claimId": "behavior"}
+  ]
+}
+```
+
+| Result | Meaning at that checkpoint |
+| --- | --- |
+| current | No recorded change invalidates the claim in its declared scope. |
+| invalidated | A recorded change matched a dependency selector. Inspect the target and path. |
+| stale | The supporting run has advanced. |
+| indeterminate | The available observations cannot establish the relationship. |
+| missing | No matching claim was recorded. |
+
+Before relying on a result, compare the listed dependencies and selectors with the actual inputs, including shared repositories, configuration and generated files. Check for later commits and uncommitted edits. If coverage is incomplete, stop and ask the owner for updated observations and expectations. Never replace the expected digest just to make a mismatch disappear.
+
+Both modes are read-only. Neither reads live targets, reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains. With `--strict`, exit 1 means at least one required claim isn't current **or** only history was checked. Exit 2 indicates invalid input; exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
+
 ## Change versions
 
 Save the current installation digest before changing the dependency. Install the exact new version, then provide the previous digest to reconcile the record:

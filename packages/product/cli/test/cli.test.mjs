@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import {copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, unlink, writeFile} from 'node:fs/promises';
 import {computeProfileDigest} from '@proof-carrying-workflows/orchestrator/contracts';
-import {computeDistributionContentDigest} from '../src/distribution.mjs';
+import {computeDistributionContentDigest, digestBytes} from '../src/distribution.mjs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
@@ -41,6 +41,7 @@ test('declares one bounded standalone command surface and bundled runtime owner'
   assert.deepEqual(manifest.dependencies, {
     '@proof-carrying-workflows/kernel': '0.1.0',
     '@proof-carrying-workflows/orchestrator': '0.1.0',
+    '@proof-carrying-workflows/suite-store': '0.1.0',
   });
 });
 
@@ -86,7 +87,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     const store = join(root, 'store');
     const archive = await buildStandaloneArchive({outputDirectory: output});
     const upgradeArchive = await buildStandaloneArchive({outputDirectory: output, packageVersion: nextPatch(archive.version)});
-    assert.deepEqual(archive.bundled, ['@proof-carrying-workflows/git-adapter', '@proof-carrying-workflows/kernel', '@proof-carrying-workflows/orchestrator']);
+    assert.deepEqual(archive.bundled, ['@proof-carrying-workflows/git-adapter', '@proof-carrying-workflows/kernel', '@proof-carrying-workflows/orchestrator', '@proof-carrying-workflows/suite-store']);
     assert.match(archive.distributionManifestDigest, /^sha256:[0-9a-f]{64}$/u);
     assert.match(archive.contentDigest, /^sha256:[0-9a-f]{64}$/u);
 
@@ -139,14 +140,33 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await writeFile(resultPath, 'implemented result\n');
     await writeFile(reportPath, 'independent validation\n');
     const started = JSON.parse((await execFileAsync(pcw, ['run', 'start', '--profile', join(consumer, '.pcw', 'profile.json'), '--workflow', 'review', '--target', consumer, '--authority', authorityPath, '--store', store, '--json'], {encoding: 'utf8'})).stdout).result;
+    const handoffArgs = ['status', '--store', store, '--run', started.runId];
+    const handoff = async () => JSON.parse((await execFileAsync(pcw, [...handoffArgs, '--json'])).stdout).result;
+    assert.equal((await handoff()).run.state, 'externally-authorized');
     await execFileAsync(pcw, ['run', 'begin', '--store', store, '--run', started.runId, '--implementer', 'writer-1', '--json'], {encoding: 'utf8'});
+    assert.equal((await handoff()).run.implementer, 'writer-1');
     await execFileAsync(pcw, ['run', 'submit', '--store', store, '--run', started.runId, '--implementer', 'writer-1', '--result', resultPath, '--json'], {encoding: 'utf8'});
+    const pending = await handoff();
+    assert.equal(pending.run.state, 'awaiting-validation');
+    assert.equal(pending.run.validator, null);
+    assert.match(pending.nextAction, /different reviewer/);
+    assert.equal(pending.run.resultDigest, digestBytes(await readFile(resultPath)));
+    const human = (await execFileAsync(pcw, handoffArgs)).stdout;
+    assert.ok(human.includes(pending.nextAction));
+    assert.ok(!human.includes(root) && !human.includes('implemented result'));
     await execFileAsync(pcw, ['run', 'validate', '--store', store, '--run', started.runId, '--validator', 'validator-1', '--decision', 'valid', '--report', reportPath, '--json'], {encoding: 'utf8'});
     assert.equal(JSON.parse((await execFileAsync(pcw, ['run', 'show', '--store', store, '--run', started.runId, '--json'], {encoding: 'utf8'})).stdout).result.state, 'validated');
     assert.equal(JSON.parse((await execFileAsync(pcw, ['run', 'verify', '--store', store, '--run', started.runId, '--json'], {encoding: 'utf8'})).stdout).result.state, 'validated');
 
     await writeFile(join(consumer, 'README.md'), 'consumer changed\n');
     const changedSnapshot = JSON.parse((await execFileAsync(pcw, ['target', 'snapshot', '--target', consumer, '--json'], {encoding: 'utf8'})).stdout).result;
+    const historical = await handoff();
+    assert.equal(historical.run.validator, 'validator-1');
+    assert.equal(historical.run.reportDigest, digestBytes(await readFile(reportPath)));
+    assert.equal(historical.run.state, 'validated');
+    assert.equal(historical.history, 'verified');
+    assert.equal(historical.currentness, 'unchecked');
+    await assert.rejects(execFileAsync(pcw, [...handoffArgs, '--strict']), {code: 1});
     assert.equal(changedSnapshot.changeCount, 1);
     assert.notEqual(changedSnapshot.snapshot, snapshot.snapshot);
     await assert.rejects(execFileAsync(pcw, ['run', 'start', '--profile', join(consumer, '.pcw', 'profile.json'), '--workflow', 'review', '--target', consumer, '--authority', authorityPath, '--store', join(root, 'stale-store'), '--json'], {encoding: 'utf8'}), (error) => {
@@ -155,6 +175,24 @@ test('installs one pinned archive and exercises installation plus an authorized 
       return true;
     });
     await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
+
+    for (const terminal of ['interrupted', 'validation-rejected']) {
+      await writeFile(authorityPath, JSON.stringify({...authority, id: terminal}));
+      const invoke = async (...args) => JSON.parse((await execFileAsync(pcw, [...args, '--store', store, '--json'])).stdout).result;
+      const {runId} = await invoke('run', 'start', '--profile', join(consumer, '.pcw/profile.json'),
+        '--workflow', 'review', '--target', consumer, '--authority', authorityPath);
+      if (terminal === 'interrupted') {
+        await invoke('run', 'interrupt', '--run', runId, '--actor', 'owner', '--reason', 'private context');
+      } else {
+        await invoke('run', 'begin', '--run', runId, '--implementer', 'writer-1');
+        await invoke('run', 'submit', '--run', runId, '--implementer', 'writer-1', '--result', resultPath);
+        await invoke('run', 'validate', '--run', runId, '--validator', 'validator-1', '--decision', 'invalid', '--report', reportPath);
+      }
+      const last = await invoke('status', '--run', runId);
+      assert.equal(last.run.state, terminal);
+      assert.match(last.nextAction, terminal === 'interrupted' ? /new external authority/ : /rejection with the owner/);
+      assert.ok(!JSON.stringify(last).includes('private context'));
+    }
 
     const manifestPath = join(consumer, 'node_modules', '@lindemannrock', 'pcw', 'distribution', 'manifest.json');
     const originalManifest = await readFile(manifestPath);
