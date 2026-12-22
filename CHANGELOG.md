@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.20.0...v0.21.0) (2026-12-22)
+
+
+### Added
+
+* **cli:** prepare @lindemannrock/pcw for npm distribution ([9a399d5](https://github.com/LindemannRock/proof-carrying-workflows/commit/9a399d5e8b8becc49a6f63c6036acff1d0ce5f95))
+
 ## 0.20.0 (2026-12-16)
 
 
