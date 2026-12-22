@@ -16,6 +16,10 @@ npm install --save-dev --save-exact ./lindemannrock-pcw-<version>.tgz
 
 Keep the archive in place for validation and reinstalls. If your exact version is available on npm, you can instead use `npm install --save-dev --save-exact @lindemannrock/pcw@<version>`. Registry installs need the cached archive for offline validation. If you clear the cache, run `npm ci` with registry access and the unchanged lockfile.
 
+## Try it before initialization
+
+Run `npx pcw --help` to see where to start, then `npx pcw demo`. The demo uses synthetic data in memory. It does not inspect or change your project. A shared package changes twice: a README edit leaves the review current, then an edit under `src/` invalidates it. Run `npx pcw demo --json` to see the matching path. This illustrates the evaluator, not a real verification result.
+
 ## Verify the installation
 
 ```sh
@@ -27,7 +31,7 @@ Initialization records the installation in `.pcw/installation.json`. Validation 
 
 ## Continue in another session
 
-You don't need the earlier chat. You do need the run ID from `pcw run start`, access to the same run store and the original scope and evidence. Set `STORE` and `RUN_ID` to those local inputs. Installation alone creates no run.
+You don't need the earlier chat. You do need the run ID from `pcw run start`, access to the same run store and the original scope and evidence. Set `STORE` and `RUN_ID` to those local inputs. Installation alone creates no run. Use physical paths without symlinks, including parent directories. On macOS, use `pwd -P` in the store directory to resolve aliases such as `/tmp`.
 
 ```sh
 npx pcw status --store "$STORE" --run "$RUN_ID"
@@ -75,7 +79,7 @@ The expectation file is UTF-8 JSON, at most 8 MiB. Use plain ASCII identifiers a
 
 Before relying on a result, compare the listed dependencies and selectors with the actual inputs, including shared repositories, configuration and generated files. Check for later commits and uncommitted edits. If coverage is incomplete, stop and ask the owner for updated observations and expectations. Never replace the expected digest just to make a mismatch disappear.
 
-Both modes are read-only. Neither reads live targets, reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains. With `--strict`, exit 1 means at least one required claim isn't current **or** only history was checked. Exit 2 indicates invalid input; exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
+Both modes are read-only. Neither reads live targets, reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains. With `--strict`, exit 1 means at least one required claim isn't current **or** only history was checked. Exit 2 indicates invalid input (including a missing or unsafe run store path); exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
 
 ## Change versions
 

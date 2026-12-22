@@ -36,6 +36,34 @@ test('installed status evaluates only retained observations and rejects stale ch
   await exec('npm', ['install', '--save-dev', '--offline', '--ignore-scripts', archive.archivePath],
     {cwd: project, env: {...process.env, npm_config_cache: join(root, 'cache')}});
   const pcw = join(project, 'node_modules/.bin/pcw');
+  await t.test('a new user can discover and try the evaluator offline without creating project state', async () => {
+    const empty = join(root, 'empty');
+    await mkdir(empty);
+    const invoke = (...args) => exec(pcw, args, {cwd: empty});
+    for (const flag of ['--help', '-h', 'help']) assert.match((await invoke(flag)).stdout, /pcw demo/);
+    assert.match((await invoke('status', '--help')).stdout, /No live checkout/);
+    const human = (await invoke('demo')).stdout;
+    assert.match(human, /synthetic data/);
+    assert.match(human, /README.md → consumer review: current/);
+    assert.match(human, /src\/shared.mjs → consumer review: invalidated/);
+    const {stdout, stderr} = await invoke('demo', '--json');
+    assert.equal(stderr, '');
+    assert.equal((await invoke('demo', '--json')).stdout, stdout);
+    const {result} = JSON.parse(stdout);
+    assert.equal(result.synthetic, true);
+    assert.equal(result.liveTargets, 'unchecked');
+    assert.deepEqual(result.steps.map(row => row.status), ['current', 'invalidated']);
+    assert.deepEqual(result.steps[0].invalidations, []);
+    const [cause] = result.steps[1].invalidations;
+    assert.equal(cause.relationship, 'cross-target');
+    assert.equal(cause.targetId, 'base');
+    assert.equal(cause.path, 'src/shared.mjs');
+    for (const args of [['--store', 'other'], ['--strict'], ['--json']]) {
+      await assert.rejects(invoke('demo', '--json', ...args), e => e.code === 2 &&
+        e.stderr === '' && JSON.parse(e.stdout).error.code === 'demo.usage');
+    }
+    assert.deepEqual(await readdir(empty), []);
+  });
   const reader = join(project, 'node_modules/@lindemannrock/pcw/node_modules/@proof-carrying-workflows/suite-store');
   const manifest = JSON.parse(await readFile(join(reader, 'package.json')));
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './evaluation', './inspection', './verification']);
@@ -68,7 +96,7 @@ test('installed status evaluates only retained observations and rejects stale ch
     basis: {authorityDigest: digest, recordInputs: [{id: 'input', digest}], evidence: [{id: 'test', digest}], supportingRun: null},
     dependencies: [
       {targetId: 'base', sourceSnapshot: baseSnapshot, selectors: [{kind: 'path', value: 'shared.js'}]},
-      {targetId: 'consumer', sourceSnapshot: snapshot, selectors: [{kind: 'path', value: 'app.js'}]},
+      {targetId: 'consumer', sourceSnapshot: snapshot, selectors: [{kind: 'path', value: 'app.js'}, {kind: 'path', value: 'z\u202e\u2028\u009b.js'}]},
     ], previousClaimDigest: null,
   }});
   async function retain(expectations = [identity]) {
@@ -85,6 +113,10 @@ test('installed status evaluates only retained observations and rejects stale ch
   const before = await inventory(storePath);
   const initial = await report('--strict');
   assert.equal(initial.evaluation.status, 'current');
+  assert.equal(initial.details[0].dependencies[1].selectors[1].value, 'z\u202e\u2028\u009b.js');
+  const display = (await status()).stdout;
+  assert.ok(display.includes('z\\u{202e}\\u{2028}\\u{9b}.js'));
+  assert.doesNotMatch(display, /[\u202e\u2028\u009b]/u);
   assert.equal(initial.liveTargets, 'unchecked');
   await writeFile(join(base, 'shared.js'), 'dirty');
   assert.deepEqual(await report(), initial);

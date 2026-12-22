@@ -68,6 +68,11 @@ function identity(row) {
   return [row.targetId, row.workflowId, row.claimId].join('/');
 }
 
+function displayPath(path) {
+  return JSON.stringify(path).replace(/[\p{Cf}\p{Zl}\p{Zp}\u0080-\u009f]/gu, char =>
+    '\\u{' + char.codePointAt(0).toString(16) + '}');
+}
+
 function human(result) {
   const lines = [];
   if (result.kind === 'run') {
@@ -86,10 +91,10 @@ function human(result) {
       }
       for (const dep of dependencies) {
         lines.push('  ' + dep.targetId + ': ' + dep.sourceSnapshot + ' -> ' + (dep.observedSnapshot ?? 'unknown'));
-        for (const selector of dep.selectors) lines.push('    ' + selector.kind + ': ' + JSON.stringify(selector.value));
+        for (const selector of dep.selectors) lines.push('    ' + selector.kind + ': ' + displayPath(selector.value));
       }
       for (const change of row.invalidations) {
-        lines.push('  ' + [change.relationship, change.targetId, change.action, JSON.stringify(change.path)].join(' '));
+        lines.push('  ' + [change.relationship, change.targetId, change.action, displayPath(change.path)].join(' '));
       }
     }
   }

@@ -22,6 +22,10 @@ You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots
 
 ## See it happen
 
+If your installed version lists `demo` in `npx pcw --help`, run `npx pcw demo`. It uses synthetic data and the same evaluator as `pcw status`. It neither reads your project nor creates a store. Use `npx pcw demo --json` to inspect the exact change that invalidated the review.
+
+### Try it with real Git history
+
 This example creates two temporary Git repositories: a shared package and a consumer. The consumer's claim depends on source files in both repositories. The example changes the shared package twice and leaves the consumer untouched.
 
 From a checkout of this repository, with Git, Node.js 22 or newer and npm:
