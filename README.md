@@ -4,15 +4,15 @@
 
 Proof-Carrying Workflows (PCW) helps you check whether an earlier review still applies to the code you have today. It records what was authorized, what changed and what evidence supported the result.
 
-## Why I built it
+## Why we built PCW
 
-I maintain more than twenty Craft CMS plugins at LindemannRock. Before a release, I need to know whether the audit is closed, the documentation matches the product and the translations are complete.
+At LindemannRock, we maintain more than twenty Craft CMS plugins. Before a release, we need to know whether the audit is closed, the documentation matches the product and the translations are complete.
 
-Those checks take time, so I keep the results. But many plugins share a base package. I can change that package on Monday and open a plugin on Friday to find every checklist still says “done”. Which checks can I trust?
+Those checks take time, so we keep the results. Many of our plugins share a base package. If we change that package on Monday, every plugin’s checklist might still say “done” on Friday. Which results can we still trust?
 
 Think of a house after an inspection. Repainting a bedroom shouldn't invalidate the kitchen's electrical inspection. Rewiring the kitchen should. The certificate on the wall looks the same either way.
 
-I built PCW to make that distinction visible. **An invalidated review doesn't mean the code is broken. It means the old evidence no longer answers the question.**
+We built PCW to make that distinction visible. **An invalidated review doesn't mean the code is broken. It means the old evidence no longer answers the question.**
 
 ## Development status
 
@@ -87,4 +87,4 @@ Copyright (c) 2026 LindemannRock. Licensed under the [MIT License](LICENSE).
 
 ---
 
-Developed by **Bilal Harry Lindemann** at [LindemannRock](https://lindemannrock.com).
+Created by **Bilal Harry Lindemann** at [LindemannRock](https://lindemannrock.com).
