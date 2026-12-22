@@ -20,7 +20,8 @@ export const INSTALLATION_FORMAT = 'proof-carrying-workflows.installation';
 export const INSTALLATION_VERSION = '2';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PACKAGE_NAME = '@proof-carrying-workflows/cli';
+const PACKAGE_NAME = '@lindemannrock/pcw';
+const OLD_NAME = '@proof-carrying-workflows/cli';
 const DIGEST = /^sha256:[0-9a-f]{64}$/u;
 const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u;
@@ -180,12 +181,21 @@ async function inspectProject(projectPath, profileId = null) {
   if (digestBytes(catalogBytes) !== distribution.catalog.digest) fail('installation.catalog-mismatch');
 
   const projectManifest = await readJson(join(project, 'package.json'), 'installation.project-manifest');
+  const declaresLegacy = manifest => ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
+    .some(key => Object.hasOwn(manifest?.[key] ?? {}, OLD_NAME));
+  const legacyPath = 'node_modules/' + OLD_NAME;
+  const legacy = await lstat(join(project, legacyPath)).catch(error => {
+    if (error.code !== 'ENOENT') fail('installation.package-conflict');
+    return null;
+  });
+  if (legacy || declaresLegacy(projectManifest)) fail('installation.package-conflict');
   const sections = ['dependencies', 'devDependencies'].filter((section) => Object.hasOwn(projectManifest[section] ?? {}, PACKAGE_NAME));
   if (sections.length !== 1) fail('installation.package-request');
   const request = portableRequest(projectManifest[sections[0]][PACKAGE_NAME], distribution.package.version);
 
   const lock = await readJson(join(project, 'package-lock.json'), 'installation.lockfile');
   if (lock.lockfileVersion !== 3 || lock.packages === null || typeof lock.packages !== 'object') fail('installation.lockfile');
+  if (declaresLegacy(lock.packages['']) || Object.hasOwn(lock.packages, legacyPath)) fail('installation.package-conflict');
   if ((lock.packages['']?.[sections[0]]?.[PACKAGE_NAME]) !== request) fail('installation.lockfile-request');
   const locked = lock.packages[`node_modules/${PACKAGE_NAME}`];
   const resolved = locked?.resolved;
@@ -330,8 +340,34 @@ export async function updateInstallation({projectPath, expectedInstallationDiges
   }
 }
 
+// Only the published v0.20.0 archive is a supported predecessor. Its relative
+// archive location varies by adopter. Never accept this identity for init/validate.
+function priorRecord(record) {
+  if (record?.package?.name !== OLD_NAME) return validateInstallationRecord(record);
+  const request = record.package.request;
+  if (typeof request !== 'string' || !request.startsWith('file:')) fail('installation.package');
+  portableRequest(request, '0.20.0');
+  const expected = {
+    format: INSTALLATION_FORMAT,
+    version: INSTALLATION_VERSION,
+    installer: {id: 'npm-package-lock', lockfile: 'package-lock.json', version: '1'},
+    package: {
+      name: OLD_NAME, version: '0.20.0', request,
+      integrity: 'sha512-LpxOhVifDs5lHmJ4wOCFBNXwe9Z3No/IN27JiXEDrtwrHZYr40H3bIsVls9fe03OEanriIuapkfCU015NRxb0Q==',
+      distributionManifestDigest: 'sha256:e3389e9a0e6ccf3450e695aff9ce77d3bbd74517576c5ea5d1f87ef103fc1972',
+      contentDigest: 'sha256:f03d15a70c0399947f0d8aad26defb0b2507cfdf8ba66f5104db4c252d32191b',
+    },
+    catalog: {pathBase: 'package-root', path: 'specifications/catalog.json',
+      digest: 'sha256:d837ff630399573219569ea833f77d0390c721d627e4a99e524fb86a4539435a'},
+    profile: {id: 'generic-repository', pathBase: 'suite-root', path: '.pcw/profile.json',
+      digest: 'sha256:fc73007bd03ff9088af4df481b57327e0881d0f38ab2a2dfb50d3b5fc13af533'},
+  };
+  if (stableStringify(record) !== stableStringify(expected)) fail('installation.package');
+  return record;
+}
+
 async function replaceInstallation(project, state, expectedInstallationDigest) {
-  const previous = validateInstallationRecord(await readJson(state.installationPath, 'installation.record-file'));
+  const previous = priorRecord(await readJson(state.installationPath, 'installation.record-file'));
   if (installationDigest(previous) !== expectedInstallationDigest) fail('installation.expected-mismatch');
   const previousProfile = validateProfile(await readJson(state.profilePath, 'installation.profile-file'));
   if (previousProfile.id !== previous.profile.id || computeProfileDigest(previousProfile) !== previous.profile.digest) fail('installation.profile-mismatch');
@@ -349,7 +385,7 @@ async function replaceInstallation(project, state, expectedInstallationDigest) {
     const file = await open(temporary, 'wx', 0o644);
     owned = true;
     try { await file.writeFile(stableStringify(next)); } finally { await file.close(); }
-    const current = validateInstallationRecord(await readJson(state.installationPath, 'installation.record-file'));
+    const current = priorRecord(await readJson(state.installationPath, 'installation.record-file'));
     if (installationDigest(current) !== expectedInstallationDigest) fail('installation.concurrent-change');
     await rename(temporary, state.installationPath);
   } catch (error) {

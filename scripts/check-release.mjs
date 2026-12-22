@@ -25,14 +25,21 @@ const root = await mkdtemp(join(tmpdir(), 'pcw-release-'));
 try {
   const archive = await buildStandaloneArchive({outputDirectory: resolve(root)});
   assert.equal(archive.version, version);
+  assert.equal(archive.name, '@lindemannrock/pcw');
+  assert.equal(archive.filename, 'lindemannrock-pcw-' + version + '.tgz');
   const run = (cmd, args) => execFileSync(cmd, args, {
     cwd: root, encoding: 'utf8',
     env: {...process.env, npm_config_cache: join(root,'cache'), npm_config_offline:'true', npm_config_update_notifier:'false'},
   });
   await writeFile(join(root, 'package.json'), '{"name":"release-smoke","private":true}');
   run('npm', ['install','--save-dev','--save-exact','--offline','--ignore-scripts','./' + archive.filename]);
-  const readme = await readFile(join(root, 'node_modules/@proof-carrying-workflows/cli/README.md'), 'utf8');
+  const pkg = await json(join(root, 'node_modules/@lindemannrock/pcw/package.json'));
+  assert.equal(pkg.private, undefined);
+  assert.equal(pkg.scripts, undefined);
+  assert.deepEqual(pkg.publishConfig, {access: 'public', tag: 'next'});
+  const readme = await readFile(join(root, 'node_modules/@lindemannrock/pcw/README.md'), 'utf8');
   assert.equal(readme.match(/^npm install .*$/m)?.[0], 'npm install --save-dev --save-exact ./' + archive.filename);
+  assert.ok(readme.includes('`npm install --save-dev --save-exact @lindemannrock/pcw@' + version + '`'));
   const cli = join(root, 'node_modules/.bin/pcw');
   const check = (...args) => JSON.parse(run(cli, ['installation', ...args, '--project', '.', '--json'])).result;
   const installed = check('init', '--profile', 'generic-repository');

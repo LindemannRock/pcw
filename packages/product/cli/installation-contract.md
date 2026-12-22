@@ -2,7 +2,7 @@
 
 ## Boundary
 
-Installation version 2 binds one adopter project to one exact project-local `@proof-carrying-workflows/cli` package, npm lock entry, installed distribution, portable workflow catalog, and built-in profile. It replaces no version-1 record: existing workspace-checkout descriptors remain legacy adopter state until a separately authorized migration.
+Installation version 2 binds one adopter project to one exact project-local `@lindemannrock/pcw` package, npm lock entry, installed distribution, portable workflow catalog, and built-in profile. It replaces no version-1 record: existing workspace-checkout descriptors remain legacy adopter state until a separately authorized migration.
 
 The supported package request is either:
 
@@ -45,6 +45,15 @@ The strict installation record has exact format `proof-carrying-workflows.instal
 No absolute path, package source URL, local cache path, timestamp, username, or environment value enters either record. Initialization preserves unrelated `.pcw/` entries, is idempotent only for the same exact identity, and refuses partial or contradictory existing state.
 
 `pcw installation validate` recomputes every binding from the project dependency, lockfile, installed package, distribution manifest, catalog, and profile. It does not repair or update state.
+
+## Package rename
+
+Only the original GitHub v0.20.0 file installation of `@proof-carrying-workflows/cli` is supported as a predecessor. Repacked archives are different identities. The old name is never accepted for a new installation.
+
+1. With the old CLI, run `npx pcw installation validate --project .`. Save its digest and back up package.json, package-lock.json, .pcw/installation.json, .pcw/profile.json and the original archive together. Pause concurrent changes.
+2. Run `npm uninstall @proof-carrying-workflows/cli`. Install the new exact distribution as described in the README. Never install both commands side by side. The new CLI rejects the old name in dependency, dev, optional or peer declarations, root lock entries, and top-level node_modules, including unsaved installs. Check that the project-local pcw link resolves to the new CLI before updating.
+3. Run the guarded update below using the saved digest, not init. Validate again. The profile must still match.
+4. To roll back across the rename, restore the complete backed-up set together, run `npm ci`, then validate using the restored CLI and compare the original digest. Do not ask the old CLI to process the new package name.
 
 ## Upgrade and rollback
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import {execFile} from 'node:child_process';
-import {cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
+import {cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {dirname, isAbsolute, join, relative, resolve, sep} from 'node:path';
+import {dirname, isAbsolute, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 
@@ -27,50 +27,45 @@ const dependencies = Object.freeze([
   {name: '@proof-carrying-workflows/orchestrator', directory: 'packages/runtime/orchestrator'},
 ]);
 
-async function copyPortableSpecifications(staging) {
-  const source = join(repositoryRoot, 'specifications');
-  const destination = join(staging, 'specifications');
-  const catalogBytes = await readFile(join(source, 'catalog.json'));
-  const catalog = JSON.parse(catalogBytes.toString('utf8'));
-  await mkdir(destination, {recursive: true, mode: 0o700});
-  await writeFile(join(destination, 'catalog.json'), catalogBytes, {mode: 0o600});
-  const directories = [...new Set(catalog.workflows.map(({entrypoint}) => entrypoint.split('/')[1]))].sort();
-  for (const directory of directories) {
-    const workflowSource = join(source, directory);
-    await cp(workflowSource, join(destination, directory), {
-      recursive: true,
-      preserveTimestamps: true,
-      filter(path) {
-        const local = relative(workflowSource, path);
-        if (local === '') return true;
-        const parts = local.split(sep);
-        return !parts.includes('test') && parts.at(-1) !== 'package.json';
-      },
-    });
+// Explicit, reviewable inputs. Never enumerate the surrounding checkout.
+const inputs = JSON.parse(await readFile(new URL('./distribution-files.json', import.meta.url)));
+async function sourceFile(path) {
+  if (await realpath(path) !== path || !(await lstat(path)).isFile()) throw new Error('standalone.input-unsafe');
+  return path;
+}
+
+async function copyListed(source, destination) {
+  const prefix = source.slice(repositoryRoot.length + 1) + '/';
+  for (const file of inputs) {
+    if (!file.startsWith(prefix)) continue;
+    const local = file.slice(prefix.length);
+    if (!local.split('/').every(part => /^[a-z0-9][a-z0-9._-]*$/i.test(part))) throw new Error('standalone.input-unsafe');
+    const target = join(destination, local);
+    await mkdir(dirname(target), {recursive: true});
+    await cp(await sourceFile(join(source, local)), target);
   }
-  return {bytes: catalogBytes, path: 'specifications/catalog.json'};
+}
+
+async function copyPortableSpecifications(staging) {
+  await copyListed(join(repositoryRoot, 'specifications'), join(staging, 'specifications'));
+  const path = 'specifications/catalog.json';
+  return {bytes: await readFile(join(staging, path)), path};
 }
 
 async function copyProfiles(staging) {
   const destination = join(staging, 'profiles');
   await mkdir(destination, {recursive: true, mode: 0o700});
-  const profile = validateProfile(JSON.parse(await readFile(join(repositoryRoot, 'packages/runtime/orchestrator/examples/generic-profile.json'), 'utf8')));
+  const profile = validateProfile(JSON.parse(await readFile(await sourceFile(join(repositoryRoot, 'packages/runtime/orchestrator/examples/generic-profile.json')), 'utf8')));
   const path = 'profiles/generic-repository.json';
   await writeFile(join(staging, ...path.split('/')), stableStringify(profile), {mode: 0o600});
   return [{digest: computeProfileDigest(profile), id: profile.id, path}];
 }
 
-async function copyPackage(source, destination, includeDevelopment = false) {
-  const manifest = JSON.parse(await readFile(join(source, 'package.json'), 'utf8'));
+async function copyPackage(source, destination) {
+  const manifest = JSON.parse(await readFile(await sourceFile(join(source, 'package.json')), 'utf8'));
   await mkdir(destination, {recursive: true, mode: 0o700});
-  await writeFile(join(destination, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`, {mode: 0o600});
-  for (const entry of manifest.files ?? []) await cp(join(source, entry), join(destination, entry), {recursive: true, preserveTimestamps: true});
-  for (const entry of ['README.md', 'LICENSE', 'LICENCE']) {
-    await cp(join(source, entry), join(destination, entry), {preserveTimestamps: true}).catch((error) => {
-      if (error?.code !== 'ENOENT') throw error;
-    });
-  }
-  if (includeDevelopment) await cp(join(source, 'src'), join(destination, 'src'), {recursive: true, preserveTimestamps: true});
+  await writeFile(join(destination, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', {mode: 0o600});
+  await copyListed(source, destination);
 }
 
 export async function buildStandaloneArchive({outputDirectory, npmExecutable = 'npm', packageVersion = null}) {
@@ -81,16 +76,19 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
   const staging = join(root, 'package');
   const cache = join(root, 'npm-cache');
   try {
-    await copyPackage(packageRoot, staging, true);
+    await copyPackage(packageRoot, staging);
     const distributionManifest = JSON.parse(await readFile(join(staging, 'package.json'), 'utf8'));
     if (packageVersion === null) {
       packageVersion = JSON.parse(await readFile(join(repositoryRoot, 'package.json'), 'utf8')).version;
     }
     if (typeof packageVersion !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(packageVersion)) throw new Error('standalone.package-version-invalid');
+    distributionManifest.name = '@lindemannrock/pcw';
     distributionManifest.version = packageVersion;
+    delete distributionManifest.private;
+    distributionManifest.publishConfig = {access: 'public', tag: 'next'};
     const readme = join(staging, 'README.md');
     const instructions = await readFile(readme, 'utf8');
-    await writeFile(readme, instructions.replace('proof-carrying-workflows-cli-<version>.tgz', `proof-carrying-workflows-cli-${packageVersion}.tgz`));
+    await writeFile(readme, instructions.replaceAll('<version>', packageVersion));
     delete distributionManifest.scripts;
     distributionManifest.files = [...new Set([...(distributionManifest.files ?? []), 'distribution', 'profiles', 'specifications'])].sort();
     distributionManifest.bundledDependencies = [

@@ -52,7 +52,7 @@ test('installation record validation is strict and versioned separately from the
       contentDigest: `sha256:${'b'.repeat(64)}`,
       distributionManifestDigest: `sha256:${'c'.repeat(64)}`,
       integrity: `sha512-${'A'.repeat(86)}==`,
-      name: '@proof-carrying-workflows/cli',
+      name: '@lindemannrock/pcw',
       request: '0.1.0',
       version: '0.1.0',
     },
@@ -155,7 +155,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     });
     await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
 
-    const manifestPath = join(consumer, 'node_modules', '@proof-carrying-workflows', 'cli', 'distribution', 'manifest.json');
+    const manifestPath = join(consumer, 'node_modules', '@lindemannrock', 'pcw', 'distribution', 'manifest.json');
     const originalManifest = await readFile(manifestPath);
     await writeFile(manifestPath, Buffer.concat([originalManifest, Buffer.from(' ')]));
     await assert.rejects(execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'}), (error) => {
@@ -187,9 +187,9 @@ test('installs one pinned archive and exercises installation plus an authorized 
     assert.equal(rolledBack.installationDigest, initialized.installationDigest);
     assert.equal(JSON.parse((await execFileAsync(pcw, ['installation', 'validate', '--project', consumer, '--json'], {encoding: 'utf8'})).stdout).result.installationDigest, initialized.installationDigest);
 
-    assert.equal(JSON.parse(await readFile(join(consumer, 'node_modules', '@proof-carrying-workflows', 'cli', 'package.json'), 'utf8')).name, '@proof-carrying-workflows/cli');
-    await execFileAsync('npm', ['uninstall', '--ignore-scripts', '--offline', '@proof-carrying-workflows/cli'], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
-    await assert.rejects(readFile(join(consumer, 'node_modules', '@proof-carrying-workflows', 'cli', 'package.json')));
+    assert.equal(JSON.parse(await readFile(join(consumer, 'node_modules', '@lindemannrock', 'pcw', 'package.json'), 'utf8')).name, '@lindemannrock/pcw');
+    await execFileAsync('npm', ['uninstall', '--ignore-scripts', '--offline', '@lindemannrock/pcw'], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
+    await assert.rejects(readFile(join(consumer, 'node_modules', '@lindemannrock', 'pcw', 'package.json')));
     assert.equal(JSON.parse(await readFile(join(consumer, '.pcw', 'installation.json'), 'utf8')).format, INSTALLATION_FORMAT);
     assert.equal(JSON.parse(await readFile(join(consumer, '.pcw', 'profile.json'), 'utf8')).id, 'generic-repository');
     assert.equal((await readFile(consumerArchive)).length > 0, true);
@@ -223,7 +223,7 @@ test('installed commands reject linked package directories and ancestors without
       return true;
     });
 
-    for (const relative of ['node_modules/@proof-carrying-workflows/cli', 'node_modules/@proof-carrying-workflows', 'node_modules']) {
+    for (const relative of ['node_modules/@lindemannrock/pcw', 'node_modules/@lindemannrock', 'node_modules']) {
       const local = join(consumer, relative);
       const external = join(root, 'external-package-directory');
       await rename(local, external);
@@ -291,13 +291,65 @@ test('guards installation identity through the packed consumer command', async (
       }
     };
 
+    await t.test('rejects peer, lock-only and unsaved top-level legacy installations', async () => {
+      const legacy = join(root,'legacy');
+      await mkdir(legacy);
+      await writeFile(join(legacy,'package.json'), JSON.stringify({
+        name:'@proof-carrying-workflows/cli', version:'0.20.0', bin:{pcw:'old.mjs'},
+      }));
+      await writeFile(join(legacy,'old.mjs'), '#!/usr/bin/env node\nprocess.exit(99);\n');
+      await npm(['pack','--ignore-scripts'],legacy);
+      const archive = join(legacy,'proof-carrying-workflows-cli-0.20.0.tgz');
+      const path = join(consumer,'package.json');
+      const lock = join(consumer,'package-lock.json');
+      const original = await readFile(path);
+      const lockBytes = await readFile(lock);
+      // Invoke the new entry directly even when npm gives the legacy binary the link.
+      const cli = join(consumer,'node_modules/@lindemannrock/pcw/src/cli.mjs');
+      const conflict = async (...args) => rejected(execFileAsync(process.execPath,
+        [cli,'installation',...args,'--project',consumer,'--json'], {env,encoding:'utf8'}), 'installation.package-conflict');
+      const check = async () => {
+        await conflict('init','--profile','generic-repository');
+        await conflict('validate');
+        await conflict('update','--expected',accepted.installationDigest);
+        await unchanged();
+      };
+      const restore = async () => {
+        await writeFile(path,original);
+        await writeFile(lock,lockBytes);
+        await npm(['ci','--ignore-scripts']);
+      };
+      try {
+        await npm(['install','--save-peer','--ignore-scripts',archive]);
+        await npm(['ci','--ignore-scripts']);
+        assert.ok(JSON.parse(await readFile(path)).peerDependencies['@proof-carrying-workflows/cli']);
+        const oldPath = join(consumer,'node_modules/@proof-carrying-workflows/cli');
+        assert.ok((await lstat(oldPath)).isDirectory());
+        await check();
+        const peerLock = await readFile(lock);
+        const peerManifest = await readFile(path);
+        await restore();
+        await writeFile(lock,peerLock);
+        await check();
+        await writeFile(lock,lockBytes);
+        await writeFile(path,peerManifest);
+        await check();
+        await writeFile(path,original);
+        await npm(['install','--no-save','--ignore-scripts',archive]);
+        assert.ok((await lstat(oldPath)).isDirectory());
+        assert.deepEqual(await readFile(lock),lockBytes);
+        await check();
+      } finally { await restore(); }
+      await invoke('validate');
+    });
+
     await t.test('requires a canonical full SHA-512 lock digest', async () => {
       const path = join(consumer, 'package-lock.json');
       const bytes = await readFile(path);
       const lock = JSON.parse(bytes);
       try {
         for (const integrity of ['sha512-AA==', `sha512-${'A'.repeat(85)}B==`]) {
-          lock.packages['node_modules/@proof-carrying-workflows/cli'].integrity = integrity;
+          lock.packages['node_modules/@lindemannrock/pcw'].integrity = integrity;
           await writeFile(path, JSON.stringify(lock));
           await freshInit('installation.lockfile-package');
           await rejected(invoke('validate'), 'installation.lockfile-package');
@@ -307,12 +359,45 @@ test('guards installation identity through the packed consumer command', async (
       } finally { await writeFile(path, bytes); }
     });
 
+    await t.test('requires an exact guarded transition from the published legacy identity', async () => {
+      const legacy = JSON.parse(oldRecord);
+      legacy.package = {
+        name: '@proof-carrying-workflows/cli', version: '0.20.0',
+        request: 'file:vendor/proof-carrying-workflows-cli-0.20.0.tgz',
+        integrity: 'sha512-LpxOhVifDs5lHmJ4wOCFBNXwe9Z3No/IN27JiXEDrtwrHZYr40H3bIsVls9fe03OEanriIuapkfCU015NRxb0Q==',
+        distributionManifestDigest: 'sha256:e3389e9a0e6ccf3450e695aff9ce77d3bbd74517576c5ea5d1f87ef103fc1972',
+        contentDigest: 'sha256:f03d15a70c0399947f0d8aad26defb0b2507cfdf8ba66f5104db4c252d32191b',
+      };
+      legacy.catalog.digest = 'sha256:d837ff630399573219569ea833f77d0390c721d627e4a99e524fb86a4539435a';
+      legacy.profile.digest = 'sha256:fc73007bd03ff9088af4df481b57327e0881d0f38ab2a2dfb50d3b5fc13af533';
+      const {stableStringify} = await import('@proof-carrying-workflows/kernel');
+      const {digestBytes} = await import('../src/distribution.mjs');
+      const bytes = Buffer.from(stableStringify(legacy));
+      const expected = digestBytes(bytes);
+      try {
+        await writeFile(record, bytes);
+        await rejected(invoke('validate'), 'installation.package');
+        await rejected(init(), 'installation.package');
+        await rejected(update(), 'installation.expected-mismatch');
+        assert.deepEqual(await readFile(record), bytes);
+        legacy.package.version = '0.20.1';
+        const altered = Buffer.from(stableStringify(legacy));
+        await writeFile(record, altered);
+        await rejected(invoke('update', '--expected', digestBytes(altered)), 'installation.package');
+        assert.deepEqual(await readFile(record), altered);
+        await writeFile(record, bytes);
+        const result = JSON.parse((await invoke('update', '--expected', expected)).stdout).result;
+        assert.equal(result.previousInstallationDigest, expected);
+        await unchanged();
+      } finally { await writeFile(record, oldRecord); }
+    });
+
     await t.test('verifies a registry pin offline against the cached archive bytes', async () => {
       const projectPath = join(consumer, 'package.json');
       const lockPath = join(consumer, 'package-lock.json');
       const projectBytes = await readFile(projectPath);
       const lockBytes = await readFile(lockPath);
-      const name = '@proof-carrying-workflows/cli';
+      const name = '@lindemannrock/pcw';
       const project = JSON.parse(projectBytes);
       const lock = JSON.parse(lockBytes);
       project.devDependencies[name] = a.version;
@@ -368,7 +453,7 @@ test('guards installation identity through the packed consumer command', async (
       }
     });
 
-    const bins = join(consumer, 'node_modules/@proof-carrying-workflows/cli/node_modules/.bin');
+    const bins = join(consumer, 'node_modules/@lindemannrock/pcw/node_modules/.bin');
     await t.test('rejects an extra ordinary file in nested .bin', async () => {
       const extra = join(bins, 'extra');
       await writeFile(extra, 'extra');

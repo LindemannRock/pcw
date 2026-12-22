@@ -48,13 +48,20 @@ jobs:
         with:
           ref: refs/tags/${{ needs.release.outputs.tag }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
           node-version: '26'
-      - run: npm ci --ignore-scripts
       - run: |
           mkdir assets
-          npm run release:check -- "${{ needs.release.outputs.tag }}" assets
+          tag="${{ needs.release.outputs.tag }}"
+          if [[ "$tag" == v0.20.0 ]]; then
+            # Original archive predates the pinned Linux builder and the rename.
+            npm ci --ignore-scripts
+            npm run release:check -- "$tag" assets
+          else
+            node scripts/linux-release.mjs "$tag" assets
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: pcw

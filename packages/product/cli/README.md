@@ -4,10 +4,14 @@ This package is the single-install distribution surface for the current `pcw` co
 
 The installed command can initialize and validate a project-local version-2 installation record against the exact npm package-lock entry, archive integrity, installed distribution bytes, workflow catalog, and selected built-in profile. It also validates profiles, captures a target snapshot for external authority preparation, and manages or verifies the version-1 local run lifecycle. Installation validation does not grant workflow authority, approve adoption, activate PCW, or claim registry publication.
 
+The distribution is `@lindemannrock/pcw`; the command stays `pcw`. If your exact release is available on npm, install with `npm install --save-dev --save-exact @lindemannrock/pcw@<version>` instead of installing the archive below. Keep the npm cache available for offline validation. If cleared, use `npm ci` with registry access and the unchanged lockfile to restore it.
+
+Upgrading from the original v0.20.0 GitHub archive? Follow the [package rename procedure](installation-contract.md#package-rename) before changing dependencies.
+
 Place the downloaded archive in your project root. Replace `<version>` with the downloaded version (without the tag's leading `v`) if reading from source. Keep the archive for subsequent installations and validation.
 
 ```sh
-npm install --save-dev --save-exact ./proof-carrying-workflows-cli-<version>.tgz
+npm install --save-dev --save-exact ./lindemannrock-pcw-<version>.tgz
 npx pcw installation init --project . --profile generic-repository
 npx pcw installation validate --project .
 ```
