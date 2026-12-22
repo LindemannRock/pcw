@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const ERROR_MESSAGES = Object.freeze({
   'adapter.argument-invalid': 'The capture input is invalid.',
   'adapter.change-duplicate': 'The repository transition contains a duplicate changed path.',

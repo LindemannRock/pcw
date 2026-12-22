@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {verifyStoredRun} from '@proof-carrying-workflows/orchestrator/inspection';
 import {canonicalize} from '@proof-carrying-workflows/kernel';
 

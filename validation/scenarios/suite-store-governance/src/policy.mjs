@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
 import {digestRecord} from './digests.mjs';
 import {SuiteGovernanceScenarioError} from './errors.mjs';

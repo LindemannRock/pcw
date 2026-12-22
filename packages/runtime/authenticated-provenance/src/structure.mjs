@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 
 import {AuthenticatedProvenanceError} from './errors.mjs';

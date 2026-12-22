@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {buildSuiteCheckpoint, evaluateExpectationSet} from './evaluation.mjs';
 import {readSuiteStore} from './store-read.mjs';
 

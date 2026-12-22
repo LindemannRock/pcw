@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {
   verifyExternalRuntimeAttestation,
 } from '@proof-carrying-workflows/authenticated-provenance/runtime-v2';

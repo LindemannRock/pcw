@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {constants as fsConstants} from 'node:fs';
 import {chmod, link, lstat, mkdir, open, realpath, unlink} from 'node:fs/promises';
 import {join, resolve} from 'node:path';

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize} from '@proof-carrying-workflows/kernel';
 import {deriveCraftPluginTargetId} from '@proof-carrying-workflows/craft-plugin-suite-store';
 import {computeClaimDigest, validateClaim} from '@proof-carrying-workflows/suite-store/contracts';

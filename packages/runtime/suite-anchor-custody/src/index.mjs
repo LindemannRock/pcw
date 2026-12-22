@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export {
   SUITE_ANCHOR_PUBLICATION_FORMAT,
   canonicalSuiteAnchorProviderReceipt,

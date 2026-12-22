@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import path from 'node:path';
 
 import {DEFAULT_IMAGE, VALIDATED_PLATFORM} from './constants.mjs';

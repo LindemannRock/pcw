@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {verifyEvaluationArtifact} from '@proof-carrying-workflows/composition/verification';
 import {
   evidenceRecordsFromArtifact,

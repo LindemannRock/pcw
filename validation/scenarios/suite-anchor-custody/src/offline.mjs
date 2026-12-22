@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize} from '@proof-carrying-workflows/kernel';
 import {verifySuiteAnchorPublicationChain} from '@proof-carrying-workflows/suite-anchor-custody/verification';
 

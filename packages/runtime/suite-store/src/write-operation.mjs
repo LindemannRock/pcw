@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {randomBytes} from 'node:crypto';
 import {constants as fsConstants} from 'node:fs';
 import {link, lstat, open, unlink} from 'node:fs/promises';

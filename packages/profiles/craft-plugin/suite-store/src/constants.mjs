@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const POLICY_FORMAT = 'proof-carrying-workflows.craft-plugin-suite-policy';
 export const PROPOSAL_FORMAT = 'proof-carrying-workflows.craft-plugin-suite-proposal';

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {constants as fsConstants} from 'node:fs';
 import {mkdir, open, rmdir, unlink} from 'node:fs/promises';
 import {basename, join} from 'node:path';

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize} from '@proof-carrying-workflows/kernel';
 import {publicKeyFromRecord} from '@proof-carrying-workflows/authenticated-provenance/keys';
 

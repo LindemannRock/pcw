@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '2';
 export const STORE_FORMAT = 'proof-carrying-workflows.suite-store';
 export const EVENT_FORMAT = 'proof-carrying-workflows.suite-ledger-event';

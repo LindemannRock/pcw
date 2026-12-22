@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '2';
 export const PLAN_FORMAT = 'proof-carrying-workflows.external-runtime-plan';
 export const AUTHORITY_FORMAT = 'proof-carrying-workflows.external-runtime-authority';

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export {
   SUITE_CHECKPOINT_ANCHOR_ROLE,
   SUITE_CHECKPOINT_ANCHOR_SUBJECT_FORMAT,

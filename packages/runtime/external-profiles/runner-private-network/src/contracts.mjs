@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
 import {validateExternalRuntimePlan, deriveExternalRuntimeAuthority} from '@proof-carrying-workflows/external-runtime/contracts';
 import {verifyEvidenceRunArtifact} from '@proof-carrying-workflows/evidence/verification';

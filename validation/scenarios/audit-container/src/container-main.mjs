@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {chmod, mkdir, rm} from 'node:fs/promises';
 import path from 'node:path';
 

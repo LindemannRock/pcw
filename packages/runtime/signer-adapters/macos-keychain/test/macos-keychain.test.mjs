@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {createPrivateKey, createPublicKey, generateKeyPairSync, sign} from 'node:crypto';
 import {mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';

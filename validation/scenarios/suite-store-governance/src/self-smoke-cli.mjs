@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {runPcwSelfGovernanceScenario} from './self-smoke.mjs';
 

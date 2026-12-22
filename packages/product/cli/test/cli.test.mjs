@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import {copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, unlink, writeFile} from 'node:fs/promises';

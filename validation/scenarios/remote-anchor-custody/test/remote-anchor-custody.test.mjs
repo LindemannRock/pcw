@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {chmod, mkdtemp, realpath, rm, writeFile} from 'node:fs/promises';

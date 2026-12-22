@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {constants as fsConstants} from 'node:fs';
 import {lstat, mkdir, open, readdir, realpath, rm} from 'node:fs/promises';
 import {join, relative, resolve, sep} from 'node:path';

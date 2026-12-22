@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const BUNDLE_FORMAT = 'proof-carrying-workflows.linked-proof-bundle';
 export const AUTHORITY_PREIMAGE_FORMAT =

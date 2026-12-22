@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
 import {lstat, readFile, readdir, readlink} from 'node:fs/promises';
 import {join} from 'node:path';

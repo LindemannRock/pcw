@@ -2,7 +2,7 @@
 
 This Node.js 22 package executes an externally supplied, hash-pinned evidence plan against a stable Git working-tree candidate. It has declared workspace dependencies on the Git adapter and kernel and emits a separate deterministic evidence-run artifact whose kernel evidence records can be verified and extracted offline.
 
-The package is an unpublished private prototype. It is not a command sandbox, authorization issuer, workflow approver, signature system, or publication-readiness claim. No license or standalone-distribution decision is declared.
+The package is an unpublished private prototype. It is not a command sandbox, authorization issuer, workflow approver, signature system, or publication-readiness claim. No standalone-distribution decision is declared.
 
 ## Public API
 

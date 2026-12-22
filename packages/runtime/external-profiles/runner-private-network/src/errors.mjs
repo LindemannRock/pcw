@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export class RunnerPrivateNetworkError extends Error {
   constructor(code = 'runner-private-network.invalid') {
     super(code);

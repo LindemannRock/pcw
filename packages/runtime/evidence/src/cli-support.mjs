@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {readFile} from 'node:fs/promises';
 
 import {stableStringify} from '@proof-carrying-workflows/kernel';

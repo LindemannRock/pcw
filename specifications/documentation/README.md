@@ -56,4 +56,4 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 
 This package is a workflow specification with portable records, prompts, a sanitized example, and executable mapping tests. It is not a documentation generator, semantic judge, repository adapter, command runner, publishing system, or complete product integration.
 
-No license, publication readiness, or distribution availability is declared.
+No publication readiness, or distribution availability is declared.

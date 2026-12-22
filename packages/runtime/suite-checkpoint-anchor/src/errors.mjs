@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const MESSAGES = Object.freeze({
   'suite-checkpoint-anchor.attestation-invalid': 'The suite checkpoint anchor is invalid.',
   'suite-checkpoint-anchor.checkpoint-anchor-mismatch': 'The suite checkpoint does not match the external checkpoint anchor.',

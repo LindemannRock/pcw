@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createPublicKey, KeyObject} from 'node:crypto';
 
 import {publicKeyRecordFromKey, keyIdFromPublicKey} from '@proof-carrying-workflows/authenticated-provenance/keys';

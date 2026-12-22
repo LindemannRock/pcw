@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const PUBLICATION_FORMAT = 'proof-carrying-workflows.suite-anchor-publication';
 export const PUBLICATION_CONTENT_FORMAT = `${PUBLICATION_FORMAT}-content`;

@@ -1,29 +1,42 @@
 # PCW standalone CLI package
 
-This package is the single-install distribution surface for the current `pcw` command. Its npm archive bundles the orchestrator and that package's complete runtime dependency closure plus the portable workflow catalog and built-in generic profile, so an empty consumer can install one archive offline and invoke `pcw` without access to this monorepo or an npm registry.
+Created by **Bilal Harry Lindemann** at [LindemannRock](https://lindemannrock.com). Copyright (c) 2026 LindemannRock. Licensed under the [MIT License](../../../LICENSE).
 
-The installed command can initialize and validate a project-local version-2 installation record against the exact npm package-lock entry, archive integrity, installed distribution bytes, workflow catalog, and selected built-in profile. It also validates profiles, captures a target snapshot for external authority preparation, and manages or verifies the version-1 local run lifecycle. Installation validation does not grant workflow authority, approve adoption, activate PCW, or claim registry publication.
+Use `pcw` to capture a Git snapshot, record an authorized run and check the result of a separate review. The CLI bundles a generic repository profile and four workflow guides. It doesn't run those guides automatically or grant approval to change a project.
 
-The distribution is `@lindemannrock/pcw`; the command stays `pcw`. If your exact release is available on npm, install with `npm install --save-dev --save-exact @lindemannrock/pcw@<version>` instead of installing the archive below. Keep the npm cache available for offline validation. If cleared, use `npm ci` with registry access and the unchanged lockfile to restore it.
+## Install in a project
 
-Upgrading from the original v0.20.0 GitHub archive? Follow the [package rename procedure](installation-contract.md#package-rename) before changing dependencies.
+Use Node.js 22 or newer, npm with a version 3 package lock and `tar` for archive verification. Git snapshots require Git 2.29 or newer. Run the commands from your project root. If you're moving from the original v0.20.0 GitHub archive, follow the [package rename procedure](installation-contract.md#package-rename) first.
 
-Place the downloaded archive in your project root. Replace `<version>` with the downloaded version (without the tag's leading `v`) if reading from source. Keep the archive for subsequent installations and validation.
+Download the CLI archive and `SHA256SUMS` from the same [GitHub release](https://github.com/LindemannRock/proof-carrying-workflows/releases). Verify the archive checksum, then put the archive in your project root. If reading from source, replace `<version>` with the release number without the leading `v`.
 
 ```sh
 npm install --save-dev --save-exact ./lindemannrock-pcw-<version>.tgz
+```
+
+Keep the archive in place for validation and reinstalls. If your exact version is available on npm, you can instead use `npm install --save-dev --save-exact @lindemannrock/pcw@<version>`. Registry installs need the cached archive for offline validation. If you clear the cache, run `npm ci` with registry access and the unchanged lockfile.
+
+## Verify the installation
+
+```sh
 npx pcw installation init --project . --profile generic-repository
 npx pcw installation validate --project .
 ```
 
-The command must resolve from that project's `node_modules`, and the package request must be either the exact installed version or a portable relative `file:` archive reference. Semver ranges, mutable tags, Git/HTTP requests, global commands, missing lock integrity, source overlays, and mismatched installed bytes stop closed. The generated `.pcw/installation.json` contains no absolute path.
+Initialization records the installation in `.pcw/installation.json`. Validation checks the project-local package against the lockfile, archive, installed files, workflow catalog and profile. A valid installation does not certify your project or activate a workflow.
 
-After explicitly installing a different exact package identity, reconcile the durable record against the previously accepted installation digest:
+## Change versions
+
+Save the current installation digest before changing the dependency. Install the exact new version, then provide the previous digest to reconcile the record:
 
 ```sh
 npx pcw installation update --project . --expected sha256:<previous-installation-digest>
 ```
 
-The update is compare-and-swap guarded and changes only `installation.json`. A profile-byte change requires a separate future profile migration instead of being silently accepted. Rolling the package dependency back and running the same command against the current digest restores the earlier installation identity.
+The update changes only the installation record. A changed profile requires separate migration. See the [installation contract](installation-contract.md#upgrade-and-rollback) for rollback and recovery.
 
-Build it with `npm run build:standalone -- --output /absolute/output/directory`. Repository validation builds the archive, installs only that archive as an exact dependency of a new offline consumer, initializes and revalidates its installation, performs a complete externally authorized run lifecycle through the installed command, checks negative identity boundaries and the bundled dependency closure, and deletes the artifact, store, and consumer.
+## Support
+
+- **Issues**: [GitHub Issues](https://github.com/LindemannRock/proof-carrying-workflows/issues)
+- **Email**: [support@lindemannrock.com](mailto:support@lindemannrock.com)
+- **Security**: Follow the [security policy](https://github.com/LindemannRock/proof-carrying-workflows/blob/main/SECURITY.md) or email [security@lindemannrock.com](mailto:security@lindemannrock.com) privately.

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const PROFILE_FORMAT = 'proof-carrying-workflows.profile';
 export const AUTHORITY_FORMAT = 'proof-carrying-workflows.run-authority';

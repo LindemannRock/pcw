@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 

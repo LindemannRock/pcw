@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createSuitePublicCheckpointAnchorWithSigner} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-external-signing-v2';
 
 import {asSuiteAnchorCustodyError} from './errors.mjs';

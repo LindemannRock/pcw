@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const ERROR_MESSAGES = Object.freeze({
   'composition.artifact-invalid': 'The evaluation artifact is invalid.',
   'composition.capture-failed': 'Repository capture could not be completed.',

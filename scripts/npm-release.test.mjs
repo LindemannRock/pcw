@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
@@ -20,7 +21,7 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
     // Limit the fixture to workspace manifests and actual build inputs.
     const workspace = JSON.parse(readFileSync('package.json'));
     for (const file of [...workspace.workspaces.map(dir => dir + '/package.json'),
-      'scripts/linux-release.mjs', 'scripts/check-release.mjs', 'scripts/check-npm-release.mjs', 'specifications',
+      'LICENSE', 'scripts/linux-release.mjs', 'scripts/check-release.mjs', 'scripts/check-npm-release.mjs', 'specifications',
       'packages/core/kernel', 'packages/runtime/git-adapter', 'packages/runtime/orchestrator', 'packages/product/cli']) {
       cpSync(file, join(cwd,file), {recursive:true, filter: path => !/^(?:node_modules|test|\..*)$/.test(path.split('/').at(-1))});
     }
@@ -42,6 +43,22 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
     git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','-qm','fixture');
     git('tag',tag);
     const native = run(process.execPath,'scripts/check-release.mjs',tag,assets);
+    const rejectDocs = (file, change, reason) => {
+      const original = readFileSync(join(cwd, file), 'utf8');
+      try {
+        put(file, change(original));
+        assert.throws(() => run(process.execPath, 'scripts/check-release.mjs', tag), reason);
+      } finally {
+        put(file, original);
+      }
+    };
+    rejectDocs('packages/product/cli/README.md', text => text + '\n[Missing](missing.md)\n',
+      /Broken package link in README.md: missing.md/);
+    rejectDocs('packages/product/cli/README.md', text => text + '\n[Missing](installation-contract.md#missing)\n',
+      /Broken package link in README.md: installation-contract.md#missing/);
+    rejectDocs('packages/product/cli/scripts/distribution-files.json',
+      text => JSON.stringify([...JSON.parse(text), 'packages/core/kernel/README.md'].sort()),
+      /Contributor README in distribution/);
     for (const path of ['specifications/audit/fixture.key', 'packages/product/cli/src/local.pem',
       'packages/runtime/git-adapter/src/.internal/private.mjs', 'packages/runtime/orchestrator/examples/.internal/notes.md']) {
       mkdirSync(join(cwd, path, '..'), {recursive:true});

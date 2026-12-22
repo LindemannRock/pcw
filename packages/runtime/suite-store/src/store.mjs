@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat, readdir} from 'node:fs/promises';
 import {createStoreManifest, validateClaim, validateTransition} from './contracts.mjs';
 import {SuiteStoreError} from './errors.mjs';

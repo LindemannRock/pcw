@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const REFERENCE_FORMAT = 'proof-carrying-workflows.macos-keychain-signing-key';
 export const HELPER_REQUEST_FORMAT = 'proof-carrying-workflows.macos-keychain-helper-request';

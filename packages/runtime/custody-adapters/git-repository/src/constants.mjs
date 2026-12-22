@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const PROVIDER_KIND = 'git-repository';
 export const PROVIDER_SCOPE = 'local-bare-repository';

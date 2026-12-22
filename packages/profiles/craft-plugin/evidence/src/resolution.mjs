@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat, realpath} from 'node:fs/promises';
 import {isAbsolute, join, resolve} from 'node:path';
 import {canonicalize} from '@proof-carrying-workflows/kernel';

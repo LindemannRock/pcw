@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {generateKeyPairSync} from 'node:crypto';
 import {join} from 'node:path';
 

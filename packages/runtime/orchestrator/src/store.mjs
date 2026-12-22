@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {randomBytes} from 'node:crypto';
 import {link, lstat, mkdir, open, readFile, readdir, rmdir, rm, unlink} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';

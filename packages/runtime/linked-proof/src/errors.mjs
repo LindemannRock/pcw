@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const ERROR_MESSAGES = Object.freeze({
   'linked-proof.artifact-invalid': 'An embedded artifact is invalid.',
   'linked-proof.authority-anchor-mismatch': 'The authority does not match the external anchor.',

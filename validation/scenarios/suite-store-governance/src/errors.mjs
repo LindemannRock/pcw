@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export class SuiteGovernanceScenarioError extends Error {
   constructor(code, exitCode = 3) {
     super(code);

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {verify} from 'node:crypto';
 
 import {publicKeyFromRecord} from '@proof-carrying-workflows/authenticated-provenance/keys';

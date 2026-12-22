@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {execFileSync, spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {lstat, mkdir, open, readFile, realpath, rename, rmdir, unlink, writeFile} from 'node:fs/promises';

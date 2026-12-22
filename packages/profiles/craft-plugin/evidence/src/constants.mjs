@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const EXECUTION_CONTRACT = 'local-posix-process-v1';
 export const RESOLUTION_FORMAT = 'proof-carrying-workflows.craft-plugin-evidence-resolution';

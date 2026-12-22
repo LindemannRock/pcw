@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export class CraftSuiteStoreError extends Error {
   constructor(code, exitCode = 2) {
     super(code);

@@ -46,4 +46,4 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 
 This package is a specification, record set, prompts, example, and executable mapping tests. It is not a translator, linguistic oracle, repository adapter, command runner, publisher, or complete dynamic-call-site analyzer.
 
-Authority and provenance are unauthenticated. Version-1 evidence and evaluation artifacts use unkeyed integrity and are not cryptographically linked. No standalone distribution claim, license, publication readiness, or product availability is declared.
+Authority and provenance are unauthenticated. Version-1 evidence and evaluation artifacts use unkeyed integrity and are not cryptographically linked. No standalone distribution claim, publication readiness, or product availability is declared.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {runOptInDockerPilot} from './pilot.mjs';
 
 const result = await runOptInDockerPilot();

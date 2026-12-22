@@ -65,4 +65,4 @@ Start with [workflow.md](workflow.md), then complete [adopting-the-workflow.md](
 
 This package is a specification, record set, prompts, example, and executable mapping tests. It is not a build system, package manager, test harness, vulnerability scanner, signer, attestor, publisher, deployment system, catalog client, or semantic or product oracle.
 
-External and dynamic environment claims hold only inside their declared evidence boundaries. Authority and provenance are unauthenticated. Version-1 evidence and evaluation artifacts use unkeyed integrity and are not cryptographically linked. No license, standalone distribution, publication readiness, or product availability claim is declared.
+External and dynamic environment claims hold only inside their declared evidence boundaries. Authority and provenance are unauthenticated. Version-1 evidence and evaluation artifacts use unkeyed integrity and are not cryptographically linked. No standalone distribution, publication readiness, or product availability claim is declared.

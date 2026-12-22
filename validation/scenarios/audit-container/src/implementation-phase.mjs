@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @copyright Copyright (c) 2026 LindemannRock */
 import path from 'node:path';
 import {writeFile} from 'node:fs/promises';
 

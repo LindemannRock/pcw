@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize, compareStrings} from '@proof-carrying-workflows/kernel';
 import {
   computeCheckpointDigest,

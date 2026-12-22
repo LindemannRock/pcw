@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const MESSAGES = Object.freeze({
   'craft-evidence.input-invalid': 'The Craft evidence input is invalid.',
   'craft-evidence.binding-mismatch': 'The externally anchored Craft evidence binding does not match.',

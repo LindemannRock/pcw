@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {verifyRunHistory} from '@proof-carrying-workflows/orchestrator/verification';
 import {digestBytes, digestRecord} from './digests.mjs';

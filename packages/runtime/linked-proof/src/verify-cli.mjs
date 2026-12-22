@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @copyright Copyright (c) 2026 LindemannRock */
 
 import {failureEnvelope, parseNamedArguments, readJson, writeJson} from './cli-support.mjs';
 import {LinkedProofError} from './errors.mjs';

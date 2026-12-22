@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const ADOPTION_FORMAT = 'proof-carrying-workflows.craft-plugin-adoption';
 export const REPORT_FORMAT = 'proof-carrying-workflows.craft-plugin-adoption-report';

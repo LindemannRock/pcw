@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {constants as fsConstants} from 'node:fs';
 import {lstat, open, realpath} from 'node:fs/promises';
 import {isAbsolute, relative, resolve, sep} from 'node:path';

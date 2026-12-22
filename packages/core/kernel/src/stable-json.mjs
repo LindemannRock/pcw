@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 /**
  * Recursively order object keys so JSON output does not depend on insertion
  * order. Arrays retain their caller-defined order; the evaluator sorts every

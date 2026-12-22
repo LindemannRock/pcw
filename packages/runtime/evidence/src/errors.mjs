@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const ERROR_MESSAGES = Object.freeze({
   'evidence.artifact-invalid': 'The evidence-run artifact is invalid.',
   'evidence.baseline-mismatch': 'The evidence plan does not match the captured repository baseline.',

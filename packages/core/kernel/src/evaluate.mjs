@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {matchesPathSelector} from './paths.mjs';
 import {compareStrings, stableStringify} from './stable-json.mjs';
 import {validateEvaluationInput} from './validation.mjs';

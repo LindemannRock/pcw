@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize} from '@proof-carrying-workflows/kernel';
 import {canonicalSuitePublicCheckpointAnchorRecord} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-verification-v2';
 

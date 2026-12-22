@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export class SuiteStoreError extends Error {
   constructor(code, exitCode = 2) {
     super(code);

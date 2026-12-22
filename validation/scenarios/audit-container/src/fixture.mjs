@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {chmod, mkdir, realpath, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 

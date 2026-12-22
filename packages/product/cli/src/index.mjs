@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const PCW_STANDALONE_DISTRIBUTION = Object.freeze({
   format: 'proof-carrying-workflows.standalone-distribution',
   version: '1',

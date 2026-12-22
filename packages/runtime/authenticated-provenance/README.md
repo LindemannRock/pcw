@@ -100,4 +100,4 @@ Every flag is required exactly once. The command reads only those inputs, writes
 
 ## Current boundary
 
-Version 1 uses only Ed25519 through Node's `crypto.sign(null, ...)` and `crypto.verify(null, ...)`. Ed25519 signing is deterministic, so identical semantic subject, policy, and key produce byte-identical attestations. There is no CA, multi-signature quorum, transparency log, trusted timestamp, HSM/KMS integration, remote signing protocol, policy registry, incident-response system, or standalone release. The package is private and unpublished; no license or publication-readiness claim is made.
+Version 1 uses only Ed25519 through Node's `crypto.sign(null, ...)` and `crypto.verify(null, ...)`. Ed25519 signing is deterministic, so identical semantic subject, policy, and key produce byte-identical attestations. There is no CA, multi-signature quorum, transparency log, trusted timestamp, HSM/KMS integration, remote signing protocol, policy registry, incident-response system, or standalone release. The package is private and unpublished; no publication-readiness claim is made.

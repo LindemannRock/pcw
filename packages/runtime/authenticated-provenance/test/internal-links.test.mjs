@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {access, readFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';

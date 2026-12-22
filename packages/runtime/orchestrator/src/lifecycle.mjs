@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
 import {canonicalize} from '@proof-carrying-workflows/kernel';
 import {EVENT_FORMAT, ID_PATTERN, MAX_INPUT_BYTES, MAX_REASON_LENGTH, VERSION} from './constants.mjs';

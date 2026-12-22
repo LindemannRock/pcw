@@ -1,6 +1,6 @@
 # Git Repository Adapter
 
-This package is a read-only Git adapter for Proof-Carrying Workflows. It has separate capture modes for immutable committed revisions and for the final filesystem working tree relative to an immutable baseline. It is an unpublished private prototype; no license, distribution, or publication-readiness decision is declared.
+This package is a read-only Git adapter for Proof-Carrying Workflows. It has separate capture modes for immutable committed revisions and for the final filesystem working tree relative to an immutable baseline. The [standalone CLI](../../product/cli/README.md) bundles this private workspace package. The examples here are for contributors using the adapter directly from the repository.
 
 The package requires Node.js 22 or newer and Git 2.29 or newer. It uses ESM and depends only on the workspace kernel plus Node.js and Git. Core capture is local-only and performs no fetch, network request, telemetry, checkout, archive, content filtering, authorization, evidence execution, or workflow decision.
 

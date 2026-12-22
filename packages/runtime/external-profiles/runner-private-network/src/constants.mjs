@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const VERSION = '1';
 export const PLAN_FORMAT = 'proof-carrying-workflows.runner-private-network-plan';
 export const AUTHORITY_FORMAT = 'proof-carrying-workflows.runner-private-network-authority';

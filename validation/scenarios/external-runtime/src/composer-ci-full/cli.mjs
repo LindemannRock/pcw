@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {runComposerCiFullPilot} from './pilot.mjs';
 
 const result = await runComposerCiFullPilot();

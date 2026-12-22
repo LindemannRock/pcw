@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {constants as fileConstants} from 'node:fs';
 import {lstat, open, readdir, realpath} from 'node:fs/promises';
 import {createHash} from 'node:crypto';

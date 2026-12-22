@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const MESSAGES = Object.freeze({
   'git-custody.input-invalid': 'The Git custody publication input is invalid.',
   'git-custody.path-invalid': 'A Git custody repository path is invalid.',

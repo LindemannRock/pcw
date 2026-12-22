@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const UNSUPPORTED_PATTERN_CHARACTERS = /[\[\]{}()]/u;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/u;
 const WINDOWS_DRIVE_PATH = /^[A-Za-z]:\//u;

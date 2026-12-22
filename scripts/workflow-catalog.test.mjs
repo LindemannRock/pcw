@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdir, mkdtemp, opendir, readFile, rm, stat, symlink, writeFile} from 'node:fs/promises';
@@ -51,6 +52,9 @@ async function collectBundleFiles(workflow, repositoryRoot = root) {
       assertSafeRelativePath(bundlePath, `${workflow.id}.bundlePath`);
       if (entry.isDirectory()) await visit(bundlePath);
       else if (entry.isFile()) {
+        // Finder metadata belongs to the checkout, never the portable bundle.
+        // Only skip regular files; links must still fail the entry checks.
+        if (entry.name === '.DS_Store') continue;
         if (bundlePath !== 'package.json' && !bundlePath.startsWith('test/')) files.push(`${bundleRoot}/${bundlePath}`);
       } else throw new Error(`workflow bundle contains unsupported entry: ${bundleRoot}/${bundlePath}`);
     }
@@ -63,10 +67,12 @@ async function collectBundleFiles(workflow, repositoryRoot = root) {
   return files;
 }
 
-async function digestWorkflow(workflow, repositoryRoot = root) {
+async function digestWorkflow(workflow, repositoryRoot = root, expectedFiles) {
+  const files = await collectBundleFiles(workflow, repositoryRoot);
+  if (expectedFiles) assert.deepEqual(files, expectedFiles, `${workflow.id} source and distribution inventories differ`);
   const hash = createHash('sha256');
   hash.update('proof-carrying-workflows.workflow-bundle\0v1\0');
-  for (const relativePath of await collectBundleFiles(workflow, repositoryRoot)) {
+  for (const relativePath of files) {
     const bytes = await readFile(path.join(repositoryRoot, relativePath));
     hash.update(`${Buffer.byteLength(relativePath)}\0${relativePath}\0${bytes.byteLength}\0`);
     hash.update(bytes);
@@ -114,9 +120,12 @@ test('workflow catalog paths are safe, canonical, and present', async () => {
 
 test('workflow content digests reproduce from complete portable specification bundles', async () => {
   const catalog = await readCatalog();
+  const inputs = JSON.parse(await readFile(path.join(root, 'packages/product/cli/scripts/distribution-files.json'), 'utf8'));
   for (const workflow of catalog.workflows) {
+    const prefix = path.posix.dirname(workflow.entrypoint) + '/';
+    const shipped = inputs.filter(file => file.startsWith(prefix)).sort(compareUtf8);
     assert.match(workflow.contentDigest, digestPattern);
-    assert.equal(workflow.contentDigest, await digestWorkflow(workflow), workflow.id);
+    assert.equal(workflow.contentDigest, await digestWorkflow(workflow, root, shipped), workflow.id);
   }
 });
 
@@ -138,6 +147,12 @@ test('workflow bundle digests detect included add, change, and removal but exclu
   };
 
   const baseline = await digestWorkflow(workflow, fixtureRoot);
+  await writeFile(path.join(bundleRoot, '.DS_Store'), 'local metadata');
+  await writeFile(path.join(bundleRoot, 'standards/.DS_Store'), 'nested metadata');
+  assert.equal(await digestWorkflow(workflow, fixtureRoot), baseline);
+  await writeFile(path.join(bundleRoot, 'standards/.rule.md'), 'not metadata');
+  assert.notEqual(await digestWorkflow(workflow, fixtureRoot), baseline);
+  await rm(path.join(bundleRoot, 'standards/.rule.md'));
   await writeFile(path.join(bundleRoot, 'standards/rule.md'), 'rule two\n');
   assert.notEqual(await digestWorkflow(workflow, fixtureRoot), baseline);
   await writeFile(path.join(bundleRoot, 'standards/rule.md'), 'rule one\n');
@@ -159,10 +174,14 @@ test('workflow bundle scanning rejects symbolic links and non-regular entries', 
   await mkdir(bundleRoot, {recursive: true});
   await writeFile(path.join(bundleRoot, 'workflow.md'), 'workflow\n');
   await writeFile(path.join(bundleRoot, 'adopting-the-workflow.md'), 'adoption\n');
-  await symlink('workflow.md', path.join(bundleRoot, 'linked-workflow.md'));
-  await assert.rejects(() => digestWorkflow({
-    id: 'audit',
-    entrypoint: 'specifications/audit/workflow.md',
-    adoptionGuide: 'specifications/audit/adopting-the-workflow.md',
-  }, fixtureRoot), /unsupported entry/u);
+  for (const name of ['linked-workflow.md', '.DS_Store']) {
+    const link = path.join(bundleRoot, name);
+    await symlink('workflow.md', link);
+    await assert.rejects(() => digestWorkflow({
+      id: 'audit',
+      entrypoint: 'specifications/audit/workflow.md',
+      adoptionGuide: 'specifications/audit/adopting-the-workflow.md',
+    }, fixtureRoot), /unsupported entry/u);
+    await rm(link);
+  }
 });

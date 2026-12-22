@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {execFile} from 'node:child_process';
 import {createHash, generateKeyPairSync} from 'node:crypto';
 import {cp, lstat, mkdir, mkdtemp, open, readFile, realpath, readdir, rm, writeFile} from 'node:fs/promises';

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {compareStrings, stableStringify} from '@proof-carrying-workflows/kernel';
 
 export const ADOPTION_READINESS_FORMAT = 'proof-carrying-workflows.adoption-readiness';

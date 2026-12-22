@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const FORMAT = 'proof-carrying-workflows.audit-container-smoke';
 export const VERSION = '1';
 export const DEFAULT_IMAGE = 'node:24-bookworm';

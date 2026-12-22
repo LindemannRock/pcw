@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {openExistingRunStore, readReferencedObjects, readRun} from './store-read.mjs';
 import {verifyRunHistory} from './verification.mjs';
 

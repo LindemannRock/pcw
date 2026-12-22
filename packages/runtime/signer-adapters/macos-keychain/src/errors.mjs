@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export class MacosKeychainSignerError extends Error {
   constructor(code) {
     super(code);

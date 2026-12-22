@@ -531,7 +531,7 @@
       "catalog-client",
       "semantic-or-product-oracle"
     ],
-    "licenseDeclared": false,
+    "licenseDeclared": true,
     "standaloneDistributionDeclared": false,
     "publicationReadinessDeclared": false,
     "productAvailabilityDeclared": false,

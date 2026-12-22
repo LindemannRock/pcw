@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {lstat, readFile, realpath} from 'node:fs/promises';

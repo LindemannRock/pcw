@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash, generateKeyPairSync} from 'node:crypto';
 import {cp, mkdir, mkdtemp, realpath, readdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';

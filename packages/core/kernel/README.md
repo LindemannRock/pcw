@@ -4,11 +4,11 @@ This package is a dependency-free, read-only evaluator for proof-carrying workfl
 
 The kernel does not decide whether work should be authorized. Approval remains external. The kernel only verifies that a recorded authorization matches the transition baseline and that submitted changes and evidence stay within that record.
 
-The package requires Node.js 22 or newer, uses ESM, has no runtime or test dependencies, and is marked private. It follows the standalone [product requirements](../../../product/requirements.md) and [architecture](../../../product/architecture.md). No distribution license or publishability decision is declared here.
+The package requires Node.js 22 or newer, uses ESM, has no runtime or test dependencies, and is marked private. It follows the standalone [product requirements](../../../product/requirements.md) and [architecture](../../../product/architecture.md). The [standalone CLI](../../product/cli/README.md) bundles the kernel. The commands below are for contributors working in this repository, not commands exposed by `pcw`.
 
 ## Object model
 
-The CLI consumes four JSON objects. Every object has a version so a future contract can be introduced without silently changing version 1 semantics. Version 1 is an unpublished prototype corrected in place to model an explicit transition and typed path selectors. Old ambiguous fields, including the former string-array selector fields, are unknown and rejected rather than treated as aliases.
+The CLI consumes four JSON objects. Every object has a version so a future contract can be introduced without silently changing version 1 semantics. Version 1 models an explicit transition and typed path selectors. Old ambiguous fields, including the former string-array selector fields, are unknown and rejected rather than treated as aliases.
 
 ### Repository state
 

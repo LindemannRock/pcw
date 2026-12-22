@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createPublicKey, KeyObject, sign} from 'node:crypto';
 
 import {canonicalize} from '@proof-carrying-workflows/kernel';

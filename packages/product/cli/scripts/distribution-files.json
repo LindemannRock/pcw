@@ -1,5 +1,4 @@
 [
-  "packages/core/kernel/README.md",
   "packages/core/kernel/src/cli.mjs",
   "packages/core/kernel/src/evaluate.mjs",
   "packages/core/kernel/src/index.mjs",
@@ -13,7 +12,6 @@
   "packages/product/cli/src/index.mjs",
   "packages/product/cli/src/installation-cli.mjs",
   "packages/product/cli/src/installation.mjs",
-  "packages/runtime/git-adapter/README.md",
   "packages/runtime/git-adapter/src/capture.mjs",
   "packages/runtime/git-adapter/src/cli.mjs",
   "packages/runtime/git-adapter/src/errors.mjs",
@@ -21,7 +19,6 @@
   "packages/runtime/git-adapter/src/index.mjs",
   "packages/runtime/git-adapter/src/worktree-cli.mjs",
   "packages/runtime/git-adapter/src/worktree.mjs",
-  "packages/runtime/orchestrator/README.md",
   "packages/runtime/orchestrator/contract.md",
   "packages/runtime/orchestrator/examples/generic-profile.json",
   "packages/runtime/orchestrator/src/cli-api.mjs",

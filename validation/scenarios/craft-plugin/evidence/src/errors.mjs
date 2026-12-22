@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export class CraftEvidenceValidationError extends Error {
   constructor(code, cause) {
     super(code);

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export const PUBLIC_VERSION = '2';
 export const PUBLIC_POLICY_FORMAT = 'proof-carrying-workflows.suite-public-checkpoint-anchor-trust-policy';
 export const PUBLIC_POLICY_CONTENT_FORMAT = `${PUBLIC_POLICY_FORMAT}-content`;

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const ERROR_MESSAGES = Object.freeze({
   'authenticated-provenance.attestation-invalid': 'The evidence attestation is invalid.',
   'authenticated-provenance.evidence-invalid': 'The evidence artifact is invalid.',

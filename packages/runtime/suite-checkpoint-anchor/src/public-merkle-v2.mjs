@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
 
 import {canonicalize, compareStrings, stableStringify} from '@proof-carrying-workflows/kernel';

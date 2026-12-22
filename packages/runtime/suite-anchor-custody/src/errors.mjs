@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 const MESSAGES = Object.freeze({
   'suite-anchor-custody.anchor-invalid': 'The suite checkpoint anchor is invalid.',
   'suite-anchor-custody.chain-invalid': 'The suite anchor publication chain is invalid.',

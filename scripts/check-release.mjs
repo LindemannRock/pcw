@@ -1,11 +1,41 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {constants} from 'node:fs';
-import {copyFile, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {copyFile, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {dirname, join, resolve} from 'node:path';
 import {buildStandaloneArchive} from '../packages/product/cli/scripts/build.mjs';
+
+// Check the installed distribution, not the checkout: repository-only paths
+// can resolve locally even when the consumer receives a broken link.
+async function checkDocumentation(directory) {
+  const files = new Set(await readdir(directory, {recursive: true}));
+  const required = ['README.md', 'installation-contract.md'];
+  for (const workflow of ['audit', 'documentation', 'localization', 'release']) {
+    required.push(`specifications/${workflow}/README.md`, `specifications/${workflow}/prompts/README.md`);
+  }
+  for (const file of required) assert.ok(files.has(file), 'Missing consumer guide: ' + file);
+  for (const file of files) {
+    if (!file.endsWith('.md')) continue;
+    assert.ok(!/^node_modules\/.*\/README\.md$/.test(file), 'Contributor README in distribution: ' + file);
+    const markdown = await readFile(join(directory, file), 'utf8');
+    for (const [, href] of markdown.matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^(https?:|mailto:)/i.test(href)) continue;
+      const [path, fragment] = href.split('#');
+      const target = path ? join(dirname(file), decodeURIComponent(path)).replace(/\/$/, '') : file;
+      const message = `Broken package link in ${file}: ${href}`;
+      assert.ok(!path.startsWith('/') && files.has(target), message);
+      if (fragment && target.endsWith('.md')) {
+        const text = await readFile(join(directory, target), 'utf8');
+        const anchors = Array.from(text.matchAll(/^#+ +(.+)$/gm), m =>
+          m[1].toLowerCase().replace(/[^\w -]/g, '').replaceAll(' ', '-'));
+        assert.ok(anchors.includes(fragment), message);
+      }
+    }
+  }
+}
 
 const json = async path => JSON.parse(await readFile(path, 'utf8'));
 const {version} = await json('package.json');
@@ -33,11 +63,22 @@ try {
   });
   await writeFile(join(root, 'package.json'), '{"name":"release-smoke","private":true}');
   run('npm', ['install','--save-dev','--save-exact','--offline','--ignore-scripts','./' + archive.filename]);
-  const pkg = await json(join(root, 'node_modules/@lindemannrock/pcw/package.json'));
+  const directory = join(root, 'node_modules/@lindemannrock/pcw');
+  await checkDocumentation(directory);
+  const pkg = await json(join(directory, 'package.json'));
   assert.equal(pkg.private, undefined);
+  assert.equal(pkg.license, 'MIT');
+  assert.equal(pkg.author.name, 'Bilal Harry Lindemann');
+  const license = await readFile('LICENSE');
+  assert.match(license.toString(), /Copyright \(c\) 2026 LindemannRock/);
+  assert.deepEqual(await readFile(join(root, 'node_modules/@lindemannrock/pcw/LICENSE')), license);
   assert.equal(pkg.scripts, undefined);
   assert.deepEqual(pkg.publishConfig, {access: 'public', tag: 'next'});
   const readme = await readFile(join(root, 'node_modules/@lindemannrock/pcw/README.md'), 'utf8');
+  const sourceReadme = await readFile('packages/product/cli/README.md', 'utf8');
+  assert.ok(sourceReadme.includes('[MIT License](../../../LICENSE)'));
+  assert.ok(readme.includes('[MIT License](LICENSE)'));
+  assert.ok(!readme.includes('../../../LICENSE'));
   assert.equal(readme.match(/^npm install .*$/m)?.[0], 'npm install --save-dev --save-exact ./' + archive.filename);
   assert.ok(readme.includes('`npm install --save-dev --save-exact @lindemannrock/pcw@' + version + '`'));
   const cli = join(root, 'node_modules/.bin/pcw');

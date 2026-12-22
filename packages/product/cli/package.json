@@ -2,6 +2,11 @@
   "name": "@proof-carrying-workflows/cli",
   "version": "0.1.0",
   "private": true,
+  "author": {
+    "name": "Bilal Harry Lindemann",
+    "url": "https://lindemannrock.com"
+  },
+  "license": "MIT",
   "type": "module",
   "engines": {"node": ">=22"},
   "files": ["README.md", "installation-contract.md", "src"],

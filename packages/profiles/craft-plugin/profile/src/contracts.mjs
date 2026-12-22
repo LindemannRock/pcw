@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {canonicalize, compareStrings, stableStringify} from '@proof-carrying-workflows/kernel';
 import {computeProfileDigest, validateProfile} from '@proof-carrying-workflows/orchestrator/contracts';
 import {createHash} from 'node:crypto';

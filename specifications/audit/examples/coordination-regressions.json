@@ -5,6 +5,7 @@
     {
       "id": "paused-dirty-batch-new-approved-candidate",
       "incident": "Formie Paragraph PR6.3/PR6.4/PR6.5",
+      "context": "Illustrative regression based on resolved historical findings, not a transcript or a current product assessment.",
       "target": "target:formie-paragraph:primary-worktree",
       "baselineSnapshot": "snapshot:pr6-baseline",
       "currentSnapshot": "snapshot:batch-a-dirty",
@@ -63,6 +64,7 @@
     {
       "id": "already-dispatched-and-unauthorized-review",
       "incident": "Logging Library 34.1",
+      "context": "Illustrative regression based on resolved historical findings, not a transcript or a current product assessment.",
       "providerModes": ["managed-workers", "manual-sessions", "hybrid"],
       "target": "target:logging-library:primary-worktree",
       "baselineSnapshot": "snapshot:logging-34.1-baseline",

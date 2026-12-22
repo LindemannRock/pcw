@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export {
   GITHUB_REPOSITORY_CUSTODY_BRANCH,
   GITHUB_REPOSITORY_CUSTODY_PROVIDER_KIND,

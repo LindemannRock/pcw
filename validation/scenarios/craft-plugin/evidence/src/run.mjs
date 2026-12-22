@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash, generateKeyPairSync} from 'node:crypto';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @copyright Copyright (c) 2026 LindemannRock */
 
 import {readFile} from 'node:fs/promises';
 import process from 'node:process';

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {execFile} from 'node:child_process';
 import {access, lstat, realpath} from 'node:fs/promises';
 import {isAbsolute, resolve} from 'node:path';

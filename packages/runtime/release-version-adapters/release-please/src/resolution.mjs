@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {digestReleaseVersionRecord, createReleaseVersionResolution} from '@proof-carrying-workflows/release-version-resolution';
 
 import {releasePleaseToolResultDigest, validateReleasePleaseToolResult} from './contracts.mjs';

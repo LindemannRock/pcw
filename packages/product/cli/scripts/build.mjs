@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {execFile} from 'node:child_process';
 import {cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -77,6 +78,7 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
   const cache = join(root, 'npm-cache');
   try {
     await copyPackage(packageRoot, staging);
+    await cp(await sourceFile(join(repositoryRoot, 'LICENSE')), join(staging, 'LICENSE'));
     const distributionManifest = JSON.parse(await readFile(join(staging, 'package.json'), 'utf8'));
     if (packageVersion === null) {
       packageVersion = JSON.parse(await readFile(join(repositoryRoot, 'package.json'), 'utf8')).version;
@@ -88,7 +90,9 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
     distributionManifest.publishConfig = {access: 'public', tag: 'next'};
     const readme = join(staging, 'README.md');
     const instructions = await readFile(readme, 'utf8');
-    await writeFile(readme, instructions.replaceAll('<version>', packageVersion));
+    await writeFile(readme, instructions
+      .replace('[MIT License](../../../LICENSE)', '[MIT License](LICENSE)')
+      .replaceAll('<version>', packageVersion));
     delete distributionManifest.scripts;
     distributionManifest.files = [...new Set([...(distributionManifest.files ?? []), 'distribution', 'profiles', 'specifications'])].sort();
     distributionManifest.bundledDependencies = [

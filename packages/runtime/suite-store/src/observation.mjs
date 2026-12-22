@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {captureGitTransition} from '@proof-carrying-workflows/git-adapter';
 import {TRANSITION_FORMAT, VERSION} from './constants.mjs';
 import {validateTransition} from './contracts.mjs';

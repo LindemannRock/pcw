@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {getPathError, getPatternError} from './paths.mjs';
 import {compareStrings} from './stable-json.mjs';
 

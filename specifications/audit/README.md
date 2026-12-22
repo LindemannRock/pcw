@@ -27,6 +27,7 @@ Start with [workflow.md](workflow.md). Teams adopting the package should then co
 | [templates/](templates/pre-release-audit.md) | Lifecycle records, inventories, evidence, and handoffs |
 | [standards/](standards/finding-admission.md) | Admission, scope, safety, repository, and release standards |
 | [examples/minimal-sanitized-example.md](examples/minimal-sanitized-example.md) | Small fictional end-to-end example |
+| [Coordination regressions](examples/coordination-regressions.json) | Illustrative handoffs and failure cases. Named incidents inspired the scenarios; the steps are simulations, not transcripts or current product findings. |
 
 The package includes executable mapping tests for the shared kernel. They prove that a separately owner-approved, baseline-bound fix result can be checked for exact change authority, result-bound evidence, and claim invalidation before main-audit revalidation. Kernel acceptance is not an audit disposition, closure decision, release approval, owner authentication, or execution-provenance claim.
 
@@ -51,10 +52,9 @@ The package includes executable mapping tests for the shared kernel. They prove 
 
 The package is structurally ready to copy as a directory or publish as documentation after an owner chooses:
 
-- a software/content license;
 - a versioning and changelog policy;
 - a distribution location and package name;
 - whether downstream adaptations may change the core role boundaries;
 - whether to create tool-specific integrations, such as a Codex skill or editor plugin.
 
-No license is included. Absence of a license is an unresolved distribution decision, not permission to assume one. This package is intentionally not a `SKILL.md`, agent plugin, or tool-specific extension.
+The repository's MIT License covers this specification. Include the license when distributing copies. This package is intentionally not a `SKILL.md`, agent plugin, or tool-specific extension.

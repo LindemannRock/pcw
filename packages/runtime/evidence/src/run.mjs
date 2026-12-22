@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 

@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export function syntheticAdoptionConfig() {
   const ddev = (id, command, classification = 'mutating-action') => ({
     id,

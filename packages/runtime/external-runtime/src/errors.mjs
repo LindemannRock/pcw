@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export class ExternalRuntimeError extends Error {
   constructor(code, options = {}) {
     super(code, options);

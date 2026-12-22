@@ -1,3 +1,4 @@
+/** @copyright Copyright (c) 2026 LindemannRock */
 export {
   RELEASE_VERSION_CANDIDATE_FORMAT,
   RELEASE_VERSION_CONTRACT_VERSION,
