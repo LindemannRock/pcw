@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.21.0...v0.21.1) (2026-12-22)
+
+
+### Fixed
+
+* **packaging:** include MIT license and align public documentation ([036dfd6](https://github.com/LindemannRock/proof-carrying-workflows/commit/036dfd6ed9ccf386c91da3cad2f3e671020b66d8))
+
 ## [0.21.0](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.20.0...v0.21.0) (2026-12-22)
 
 
