@@ -504,6 +504,18 @@ test('deterministic between-scan mutation rejects unstable worktree', async () =
   });
 });
 
+test('root comparison refuses HEAD movement even when the working files are unchanged', async () => {
+  await temporary(async directory => {
+    const path = await repository(directory);
+    await fixture(path, 'file.txt', 'baseline\n');
+    await commit(path);
+    await errorCode(captureGitWorktreeTransitionForTest(options(path), {
+      requireRoot: true,
+      betweenScans: () => git(path, ['commit', '--quiet', '--allow-empty', '-m', 'same tree']),
+    }), 'adapter.worktree-unstable');
+  });
+});
+
 test('configured entry and byte limits fail safely', async () => {
   await temporary(async (directory) => {
     const path = await repository(directory);

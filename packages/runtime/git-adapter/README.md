@@ -6,7 +6,7 @@ The package requires Node.js 22 or newer and Git 2.29 or newer. It uses ESM and 
 
 ## Library contract
 
-The public library exports `captureGitTransition(options)`, `captureGitWorktreeTransition(options)`, and `GitAdapterError` from [`src/index.mjs`](src/index.mjs). Committed-revision capture accepts exactly:
+The public library exports `captureGitTransition(options)`, `captureGitWorktreeTransition(options)`, `captureGitWorktreeRoot(repositoryPath)`, and `GitAdapterError` from [`src/index.mjs`](src/index.mjs). Committed-revision capture accepts exactly:
 
 ```js
 {
@@ -26,6 +26,8 @@ Working-tree capture is a distinct API and accepts exactly:
 ```
 
 `repositoryPath` is process-local input and is never included in portable output or errors. Each revision must be a non-empty, control-free string no longer than 1,024 code units. The adapter passes the revision after Git's `--end-of-options` marker and appends `^{commit}`, so option-like values cannot become Git options and the selected object must peel to a commit. Other Git revision expressions are accepted only to the extent that this bounded expression and the installed Git version accept them.
+
+The root-only helper used by `pcw target compare` requires the selected directory to resolve to the Git worktree root, captures against HEAD and checks that HEAD still resolves to the same commit after scanning. It does not lock the checkout.
 
 Each caller revision is resolved exactly once to a commit object ID. The adapter then resolves each validated commit object ID to its tree object ID. Ref movement after those resolutions cannot alter the object IDs used by the remaining capture. Objects must remain locally available for the duration of capture; the adapter never fetches missing objects.
 

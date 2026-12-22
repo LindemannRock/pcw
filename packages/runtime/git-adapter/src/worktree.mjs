@@ -524,7 +524,7 @@ function resultSnapshot(baselineSnapshot, detailedEntries) {
   return `git-worktree:sha256:${digest}`;
 }
 
-async function resolveContext(options) {
+async function resolveContext(options, requireRoot) {
   const repositoryPath = resolve(options.repositoryPath);
   const objectFormat = validateObjectFormat(parseSingleLine(
     await runGit(repositoryPath, ['rev-parse', '--show-object-format'], 'adapter.repository-unavailable'),
@@ -544,6 +544,9 @@ async function resolveContext(options) {
   const worktreeRoot = await realpath(worktreeRootText).catch(() => {
     throw new GitAdapterError('adapter.repository-unavailable');
   });
+  if (requireRoot && worktreeRoot !== await realpath(repositoryPath)) {
+    throw new GitAdapterError('adapter.worktree-root-required');
+  }
   const baselineCommitObjectId = await resolveCommit(worktreeRoot, options.baselineRevision, objectFormat);
   const baselineTreeObjectId = await resolveTree(worktreeRoot, baselineCommitObjectId, objectFormat);
   const baselineEntries = await readAndValidateTree(worktreeRoot, baselineTreeObjectId, objectFormat);
@@ -565,16 +568,19 @@ async function resolveContext(options) {
   };
 }
 
-async function capture(options, testControls = {}) {
+async function capture(options, testControls = {}, requireRoot = false) {
   validateArguments(options);
   const limits = testControls.limits ?? DEFAULT_LIMITS;
   validateLimits(limits);
-  const context = await resolveContext(options);
+  const context = await resolveContext(options, requireRoot);
   const baselineSnapshot = snapshotId(context.objectFormat, context.baselineTreeObjectId);
   const first = await scanWorktree(context, limits);
   await testControls.betweenScans?.();
   const second = await scanWorktree(context, limits);
   if (stableStringify(first) !== stableStringify(second)) {
+    throw new GitAdapterError('adapter.worktree-unstable');
+  }
+  if (requireRoot && context.baselineCommitObjectId !== await resolveCommit(context.worktreeRoot, 'HEAD', context.objectFormat)) {
     throw new GitAdapterError('adapter.worktree-unstable');
   }
   const snapshot = resultSnapshot(baselineSnapshot, second.detailedEntries);
@@ -623,11 +629,20 @@ export async function captureGitWorktreeTransition(options) {
   }
 }
 
+/** Capture HEAD only at the explicitly selected worktree root. */
+export async function captureGitWorktreeRoot(repositoryPath) {
+  try {
+    return await capture({repositoryPath, baselineRevision: 'HEAD'}, {}, true);
+  } catch (error) {
+    throw asGitAdapterError(error);
+  }
+}
+
 // Deliberately absent from the package index and public options. Isolated tests use this
 // seam to force a between-pass mutation and exercise safe configured limits.
 export async function captureGitWorktreeTransitionForTest(options, testControls) {
   try {
-    return await capture(options, testControls);
+    return await capture(options, testControls, testControls?.requireRoot === true);
   } catch (error) {
     throw asGitAdapterError(error);
   }

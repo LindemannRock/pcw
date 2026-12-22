@@ -170,6 +170,54 @@ test('target snapshot CLI exposes bounded read-only authority-preparation facts'
   assert.deepEqual(await tree(value.target), before);
 }));
 
+test('target compare checks an explicit root and retained snapshot, not claim validity', async () => withFixture(async value => {
+  const expected = value.capture.repositoryState.resultSnapshot;
+  const invoke = (id, target = value.target, ...extra) => execFileAsync(process.execPath,
+    [cli, 'target', 'compare', '--target', target, '--expected', id, '--json', ...extra]);
+  const before = await tree(value.target);
+  const first = await invoke(expected);
+  assert.equal(first.stderr, '');
+  assert.deepEqual(JSON.parse(first.stdout).result, {
+    baselineSnapshot: expected, changeCount: 0, snapshot: expected, expected, matches: true,
+  });
+  assert.deepEqual(await tree(value.target), before);
+  for (const id of ['invalid', expected + '\n', expected.toUpperCase(), expected.slice(0, -1)]) {
+    await assert.rejects(invoke(id), e => e.code === 2 && JSON.parse(e.stdout).error.code === 'target.expected-invalid');
+  }
+  await assert.rejects(invoke(expected, value.target, '--expected', expected), {code: 2});
+  const nested = join(value.target, 'nested');
+  await mkdir(nested);
+  await assert.rejects(invoke(expected, nested), e => e.code === 2 &&
+    JSON.parse(e.stdout).error.code === 'adapter.worktree-root-required' && !e.stdout.includes(nested));
+  const fresh = join(nested, 'untracked');
+  await writeFile(fresh, 'not for output');
+  async function different(changeCount) {
+    let observed;
+    await assert.rejects(invoke(expected), e => {
+      assert.equal(e.code, 1);
+      assert.equal(e.stderr, '');
+      assert.ok(!e.stdout.includes('not for output') && !e.stdout.includes(value.root));
+      const {ok, result} = JSON.parse(e.stdout);
+      assert.equal(ok, true);
+      assert.equal(result.matches, false);
+      assert.equal(result.changeCount, changeCount);
+      assert.notEqual(result.snapshot, expected);
+      observed = result.snapshot;
+      return true;
+    });
+    return observed;
+  }
+  const dirty = await different(1);
+  assert.equal(JSON.parse((await invoke(dirty)).stdout).result.matches, true);
+  await git(value.target, ['add', 'nested/untracked']);
+  assert.equal(await different(1), dirty);
+  await git(value.target, ['commit', '--quiet', '-m', 'new baseline']);
+  const next = await different(0);
+  assert.notEqual(next, dirty);
+  await git(value.target, ['commit', '--quiet', '--allow-empty', '-m', 'same tree']);
+  assert.equal(JSON.parse((await invoke(next)).stdout).result.matches, true);
+}));
+
 test('authority validation and digest are strict and canonical', () => {
   const value = authority('git-tree:sha1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
   assert.equal(computeAuthorityDigest(value), computeAuthorityDigest({...value}));

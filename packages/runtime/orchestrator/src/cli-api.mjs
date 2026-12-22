@@ -9,6 +9,7 @@ import {readJsonFile, readSafeFile} from './files.mjs';
 
 const COMMANDS = new Map([
   ['profile validate', {required: ['profile']}],
+  ['target compare', {required: ['target', 'expected']}],
   ['target snapshot', {required: ['target']}],
   ['run start', {required: ['profile', 'workflow', 'target', 'authority', 'store']}],
   ['run begin', {required: ['store', 'run', 'implementer']}],
@@ -62,6 +63,10 @@ function publicSummary(summary) {
 
 function human(command, value) {
   if (command === 'profile validate') return `Profile valid: ${value.id}\nDigest: ${value.digest}\nWorkflows: ${value.workflows.join(', ')}\n`;
+  if (command === 'target compare') {
+    return 'Expected: ' + value.expected + '\n' + human('target snapshot', value) +
+      'Comparison: ' + (value.matches ? 'matches' : 'differs') + '. No claims verified.\n';
+  }
   if (command === 'target snapshot') return `Snapshot: ${value.snapshot}\nBaseline: ${value.baselineSnapshot}\nChanges: ${value.changeCount}\n`;
   const decision = value.decision === null ? '' : `\nDecision: ${value.decision}`;
   return `Run: ${value.runId}\nState: ${value.state}\nWorkflow: ${value.workflowId}\nEvents: ${value.eventCount}${decision}\n`;
@@ -72,14 +77,30 @@ async function execute(command, flags) {
     const profile = validateProfile(await readJsonFile(resolve(flags.profile), 'profile.file-invalid'));
     return {id: profile.id, digest: computeProfileDigest(profile), workflows: profile.workflows.map(({id}) => id)};
   }
-  if (command === 'target snapshot') {
-    const {captureGitWorktreeTransition} = await import('@proof-carrying-workflows/git-adapter');
-    const capture = await captureGitWorktreeTransition({repositoryPath: resolve(flags.target), baselineRevision: 'HEAD'});
-    return {
+  if (command === 'target snapshot' || command === 'target compare') {
+    const repositoryPath = resolve(flags.target);
+    if (command === 'target compare') {
+      if (!/^(?:git-tree:sha1:[0-9a-f]{40}|git-(?:tree|worktree):sha256:[0-9a-f]{64})$/u.test(flags.expected)) {
+        throw new OrchestratorError('target.expected-invalid');
+      }
+    }
+    const {captureGitWorktreeTransition, captureGitWorktreeRoot, GitAdapterError} = await import('@proof-carrying-workflows/git-adapter');
+    let capture;
+    try {
+      capture = command === 'target compare'
+        ? await captureGitWorktreeRoot(repositoryPath)
+        : await captureGitWorktreeTransition({repositoryPath, baselineRevision: 'HEAD'});
+    } catch (error) {
+      if (command === 'target compare' && error instanceof GitAdapterError) throw new OrchestratorError(error.code);
+      throw error;
+    }
+    const observation = {
       baselineSnapshot: capture.repositoryState.baselineSnapshot,
       changeCount: capture.changeSet.changes.length,
       snapshot: capture.repositoryState.resultSnapshot,
     };
+    if (command === 'target snapshot') return observation;
+    return {...observation, expected: flags.expected, matches: observation.snapshot === flags.expected};
   }
   const common = {storePath: resolve(flags.store), runId: flags.run};
   if (command === 'run start') {
@@ -113,7 +134,7 @@ export async function runPcwCli(argv, io) {
     json = parsed.flags.json === true;
     const result = await execute(parsed.command, parsed.flags);
     io.stdout.write(json ? stableStringify({ok: true, result}) : human(parsed.command, result));
-    return 0;
+    return parsed.command === 'target compare' && !result.matches ? 1 : 0;
   } catch (error) {
     const safe = asOrchestratorError(error);
     if (json) io.stdout.write(stableStringify({error: {code: safe.code}, ok: false}));

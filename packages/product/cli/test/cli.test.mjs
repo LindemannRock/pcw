@@ -123,6 +123,14 @@ test('installs one pinned archive and exercises installation plus an authorized 
 
     const snapshot = JSON.parse((await execFileAsync(pcw, ['target', 'snapshot', '--target', consumer, '--json'], {encoding: 'utf8'})).stdout).result;
     assert.equal(snapshot.changeCount, 0);
+    assert.match((await execFileAsync(pcw, [])).stdout, /target compare/);
+    for (const topic of ['demo', 'status']) {
+      for (const args of [['help', topic], [topic, '-h'], [topic, '--help']]) {
+        assert.ok((await execFileAsync(pcw, args)).stdout.includes('Usage: pcw ' + topic));
+      }
+    }
+    const compareArgs = ['target', 'compare', '--target', consumer, '--expected', snapshot.snapshot];
+    assert.match((await execFileAsync(pcw, compareArgs)).stdout, /Comparison: matches. No claims verified/);
     const authority = {
       baselineSnapshot: snapshot.snapshot,
       domainAuthorityDigest: `sha256:${'a'.repeat(64)}`,
@@ -160,6 +168,8 @@ test('installs one pinned archive and exercises installation plus an authorized 
 
     await writeFile(join(consumer, 'README.md'), 'consumer changed\n');
     const changedSnapshot = JSON.parse((await execFileAsync(pcw, ['target', 'snapshot', '--target', consumer, '--json'], {encoding: 'utf8'})).stdout).result;
+    await assert.rejects(execFileAsync(pcw, [...compareArgs, '--json']), error =>
+      error.code === 1 && JSON.parse(error.stdout).result.snapshot === changedSnapshot.snapshot);
     const historical = await handoff();
     assert.equal(historical.run.validator, 'validator-1');
     assert.equal(historical.run.reportDigest, digestBytes(await readFile(reportPath)));

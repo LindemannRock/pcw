@@ -24,6 +24,7 @@ const ERROR_MESSAGES = Object.freeze({
   'adapter.worktree-byte-limit': 'Working-tree capture exceeded the configured hashed-byte limit.',
   'adapter.worktree-entry-limit': 'Working-tree capture exceeded the configured changed-entry limit.',
   'adapter.worktree-nonregular': 'The working tree contains an unsupported non-regular entry.',
+  'adapter.worktree-root-required': 'Select the Git worktree root.',
   'adapter.worktree-skip-worktree': 'The index contains a skip-worktree or sparse entry.',
   'adapter.worktree-unstable': 'The working tree changed during capture.',
 });

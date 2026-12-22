@@ -29,6 +29,19 @@ npx pcw installation validate --project .
 
 Initialization records the installation in `.pcw/installation.json`. Validation checks the project-local package against the lockfile, archive, installed files, workflow catalog and profile. A valid installation does not certify your project or activate a workflow.
 
+## Has my checkout changed?
+
+At the Git root, run `npx pcw target snapshot --target .`. Keep the **Snapshot** value outside the checkout with your review. In a later session, set `EXPECTED` to that saved value, not a newly captured snapshot.
+
+```sh
+npx pcw target compare --target . --expected "$EXPECTED"
+npx pcw target compare --target . --expected "$EXPECTED" --json
+```
+
+Exit 0 means the snapshots match. Exit 1 means they differ, even if there are zero changes relative to today's HEAD. Exit 2 means the comparison could not be performed. In JSON, check `result.matches`; `ok` only indicates whether comparison succeeded.
+
+PCW compares the Git tree plus final tracked and nonignored untracked file changes, not the staging area in isolation. Dirty snapshots include their baseline tree. Different commits or repositories can have identical trees. Check the repository identity separately. The scan is read-only, not a lock. Ignored evidence, external dependencies and approval remain separate checks. Compare each dependency at its own root against its own retained snapshot. A difference merits investigation, not automatic rejection of every claim.
+
 ## Continue in another session
 
 You don't need the earlier chat. You do need the run ID from `pcw run start`, access to the same run store and the original scope and evidence. Set `STORE` and `RUN_ID` to those local inputs. Installation alone creates no run. Use physical paths without symlinks, including parent directories. On macOS, use `pwd -P` in the store directory to resolve aliases such as `/tmp`.

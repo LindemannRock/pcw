@@ -23,18 +23,23 @@ In an installed project:
   pcw installation init --project . --profile generic-repository
   pcw installation validate --project .
   pcw target snapshot --target .
+  pcw target compare --target . --expected SNAPSHOT
 
 Installation does not create a run or a suite store. Runs require external
 authority. See the installed README for prerequisites and handoff guidance.
 `;
 
 const argv = process.argv.slice(2);
-if (argv.length === 1 && ['--help', '-h', 'help'].includes(argv[0])) {
+const topic = argv.length !== 2 ? null :
+  argv[0] === 'help' ? argv[1] : ['--help', '-h'].includes(argv[1]) ? argv[0] : null;
+if (!argv.length || (argv.length === 1 && ['--help', '-h', 'help'].includes(argv[0]))) {
   process.stdout.write(help);
+} else if (topic === 'demo') {
+  process.stdout.write('Usage: pcw demo [--json]\nTry selective invalidation with synthetic data. No project required.\n');
 } else if (argv[0] === 'demo') {
   const {runDemo} = await import('./demo.mjs');
   process.exitCode = runDemo(argv.slice(1), process);
-} else if (argv[0] === 'status' && argv.length === 2 && argv[1] === '--help') {
+} else if (topic === 'status') {
   process.stdout.write(statusHelp);
 } else if (argv[0] === 'status') {
   const {runStatusCli} = await import('./status-cli.mjs');
