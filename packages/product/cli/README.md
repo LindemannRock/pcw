@@ -18,7 +18,14 @@ Keep the archive in place for validation and reinstalls. If your exact version i
 
 ## Guided start
 
-From the directory where you installed PCW, run `npx pcw`. Use the arrow keys and Enter. The menu offers setup on a fresh install, project status after setup, or diagnostics when setup is blocked. Ctrl+C cancels a prompt. Setup and starting a review both require confirmation, defaulting to **No**. The menu handles one action at a time.
+From the directory where you installed PCW, run `npx pcw`. Use the arrow keys and Enter. The menu offers setup on a fresh install, project status after setup, or diagnostics when setup is blocked. After each action, choose a next step, **View details** for identifiers and digests, or **Main menu**. The demo returns to the menu too. Setup and starting a review require explicit confirmation; Enter alone goes back.
+
+- **Back** returns to the previous input or result. Earlier results are marked as historical and never replay a write. The session keeps up to ten results until you return to the main menu.
+- **Cancel** abandons the current form. **Exit PCW** ends the session. Neither undoes completed work.
+- At a text prompt, enter `/back`, `/cancel` or `/exit`. Ctrl+C at a prompt returns to the main menu; at the main menu it exits.
+- A previously selected directory is suggested for later checks in this session only. If a checkout cannot be read, choose another directory without restarting.
+
+The interactive shortcuts `init`, `continue` and `demo` open the same session. Explicit commands such as `pcw status`, `pcw doctor` and `pcw installation validate --project .` still return directly to the shell.
 
 | Goal | Command |
 | --- | --- |

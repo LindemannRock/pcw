@@ -130,6 +130,47 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await assert.rejects(local('doctor', '--json'), error => error.code === 1 &&
       JSON.parse(error.stdout).result.installation.status === 'not-initialized');
     await assert.rejects(lstat(join(consumer, '.pcw/installation.json')), {code: 'ENOENT'});
+    // Exercise the installed handlers in one process; only the prompt answers are scripted.
+    const session = async answers => {
+      const script = `
+        import {guide} from './node_modules/@lindemannrock/pcw/src/guided.mjs';
+        import assert from 'node:assert/strict';
+        const answers = JSON.parse(process.argv[1]);
+        const events = [];
+        const log = message => events.push(message);
+        const ui = {intro: log, outro: log, log: {info: log, success: log, warn: log, error: log},
+          select({message, options, initialValue}) {
+            const choice = answers.shift();
+            if (options.some(o => o.value === 'yes')) assert.equal(initialValue, 'back');
+            assert.ok(options.some(o => o.value === choice), message + ' missing ' + choice);
+            return choice;
+          },
+          text({message, validate}) {
+            const answer = answers.shift();
+            assert.equal(validate(answer), undefined, message);
+            return answer;
+          }};
+        assert.equal(await guide(undefined, process, '', ui), 0);
+        assert.deepEqual(answers, []);
+        assert.equal(events.at(-1), 'Session closed.');
+        console.log(events.join('\\n'));
+      `;
+      return (await execFileAsync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(answers)],
+        {cwd: consumer})).stdout;
+    };
+    await session(['init', 'back', 'init', 'cancel', 'demo', 'done', 'exit']);
+    await assert.rejects(lstat(join(consumer, '.pcw/installation.json')), {code: 'ENOENT'});
+    const setup = await session(['init', 'yes', 'status', 'missing', 'back', 'discover', '.', 'home', 'exit']);
+    assert.match(setup, /Project setup complete/);
+    assert.match(setup, /Cannot inspect/);
+    assert.match(setup, /Previous result/);
+    assert.match(setup, /Direct dependency declarations/);
+    assert.doesNotMatch(setup, /sha256:/);
+    assert.match(await session(['doctor', '.', 'details', 'back', 'exit']), /installation digest: sha256:/);
+    const abandoned = await session(['start', '.', 'unapproved', 'unused', 'back', 'another', 'cancel',
+      'continue', 'unused', '/back', '/cancel', 'start', '/exit']);
+    assert.match(abandoned, /Cancelled/);
+    for (const name of ['unused', 'another']) await assert.rejects(lstat(join(consumer, name)), {code: 'ENOENT'});
     const initialized = JSON.parse((await execFileAsync(pcw, ['installation', 'init', '--project', consumer, '--profile', 'generic-repository', '--json'], {encoding: 'utf8'})).stdout).result;
     assert.equal(initialized.status, 'valid');
     assert.equal(initialized.packageVersion, archive.version);
@@ -204,6 +245,9 @@ test('installs one pinned archive and exercises installation plus an authorized 
     };
     const initial = await handoff();
     assert.equal(initial.handoff, undefined);
+    const saved = 'pcw status --store "$RUNS" --run ' + started.runId + ' --expected-head ' + started.headEventDigest;
+    assert.match(await session(['continue', store, saved, 'exit']), /Handoff: matched/);
+    assert.match(await session(['continue', store, saved + ' --expected-writer other', 'details', 'back', 'exit']), /HOLD/);
     await assert.rejects(handoff(...guarded(initial.run, 'writer-1')), held('writer-mismatch'));
     for (const args of [['--expected-writer', 'writer-1'], ['--expected-head', 'invalid'],
       guarded(initial.run, 'bad name'), [...guarded(initial.run), ...guarded(initial.run)]]) {
