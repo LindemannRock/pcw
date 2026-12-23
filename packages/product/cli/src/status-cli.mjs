@@ -68,7 +68,7 @@ function identity(row) {
   return [row.targetId, row.workflowId, row.claimId].join('/');
 }
 
-function displayPath(path) {
+export function displayPath(path) {
   return JSON.stringify(path).replace(/[\p{Cf}\p{Zl}\p{Zp}\u0080-\u009f]/gu, char =>
     '\\u{' + char.codePointAt(0).toString(16) + '}');
 }

@@ -1,11 +1,11 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat, realpath} from 'node:fs/promises';
-import {dirname, isAbsolute, relative, resolve} from 'node:path';
+import {dirname, isAbsolute, relative, resolve, sep} from 'node:path';
 import {SuiteStoreError} from './errors.mjs';
 
 function contains(parent, child) {
   const value = relative(parent, child);
-  return value === '' || (!value.startsWith('..') && !isAbsolute(value));
+  return value === '' || (value !== '..' && !value.startsWith('..' + sep) && !isAbsolute(value));
 }
 
 export async function canonicalExistingDirectory(path, code) {

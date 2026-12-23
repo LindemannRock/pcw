@@ -8,8 +8,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
 import {createStoredSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/inspection';
-import {observeCommittedTransition} from '@proof-carrying-workflows/suite-store/observation';
-import {initializeSuiteStore, registerSuiteTransition, registerSuiteClaim} from '@proof-carrying-workflows/suite-store/store';
+import {registerSuiteClaim} from '@proof-carrying-workflows/suite-store/store';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
 
 const exec = promisify(execFile);
@@ -66,10 +65,11 @@ test('installed status evaluates only retained observations and rejects stale ch
   });
   const reader = join(project, 'node_modules/@lindemannrock/pcw/node_modules/@proof-carrying-workflows/suite-store');
   const manifest = JSON.parse(await readFile(join(reader, 'package.json')));
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './evaluation', './inspection', './verification']);
+  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './evaluation', './inspection', './tracking', './verification']);
   assert.deepEqual((await readdir(join(reader, 'src'))).sort(), [
-    'constants.mjs', 'contracts.mjs', 'digests.mjs', 'errors.mjs', 'evaluation.mjs',
-    'index.mjs', 'inspection.mjs', 'safe-read.mjs', 'store-read.mjs', 'verification.mjs',
+    'constants.mjs', 'contracts.mjs', 'digests.mjs', 'durability.mjs', 'errors.mjs', 'evaluation.mjs',
+    'index.mjs', 'initialization.mjs', 'inspection.mjs', 'path-safety.mjs', 'safe-read.mjs',
+    'store-read.mjs', 'tracking.mjs', 'verification.mjs', 'write-operation.mjs',
   ]);
   const git = async (cwd, ...args) => (await exec('git', args, {cwd})).stdout.trim();
   async function commit(cwd, path, content) {
@@ -78,16 +78,64 @@ test('installed status evaluates only retained observations and rejects stale ch
     await git(cwd, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture');
     return git(cwd, 'rev-parse', 'HEAD');
   }
-  async function observe(targetId, repositoryPath, resultRevision, baselineRevision = resultRevision) {
-    const transition = await observeCommittedTransition({targetId, repositoryPath, resultRevision, baselineRevision});
-    await registerSuiteTransition({storePath, transition});
-    return transition.capture.repositoryState.resultSnapshot;
+  const invoke = (...args) => exec(pcw, ['suite', ...args, '--json'], {cwd: project});
+  async function suite(...args) {
+    const {stdout, stderr} = await invoke(...args);
+    assert.equal(stderr, '');
+    assert.ok(!stdout.includes(root));
+    return JSON.parse(stdout).result;
   }
-  await initializeSuiteStore({storePath, storeId: 'example', targetPaths: [project, base]});
+  const rejected = code => e => e.stderr === '' && JSON.parse(e.stdout).error.code === code;
+  const setup = ['init', '--store', storePath, '--id', 'example', '--target', base];
+  const observeArgs = (id, path, checkpoint) => ['observe', '--store', storePath, '--id', 'example',
+    '--target', path, '--name', id, '--expected', checkpoint];
+  async function observe(id, path, revision, from = revision) {
+    const {digest} = await createStoredSuiteCheckpoint({storePath});
+    const args = observeArgs(id, path, digest);
+    const before = await inventory(storePath);
+    const preview = await suite(...args);
+    assert.equal(preview.status, 'preview');
+    assert.equal(preview.head, revision);
+    assert.equal(preview.from, from);
+    assert.deepEqual(await inventory(storePath), before);
+    const receipt = await suite(...args, '--apply', preview.previewDigest);
+    assert.equal(receipt.status, 'recorded');
+    assert.equal(receipt.checkpointDigest, (await createStoredSuiteCheckpoint({storePath})).digest);
+    return receipt.resultSnapshot;
+  }
   for (const path of [base, project]) await git(path, 'init', '-q');
   const first = await commit(base, 'shared.js', 'export const value = 1;');
-  const baseSnapshot = await observe('base', base, first);
-  const snapshot = await observe('consumer', project, await commit(project, 'app.js', 'export default 1;'));
+  await git(project, 'add', '.gitignore', 'package.json', 'package-lock.json');
+  const app = await commit(project, 'app.js', 'export default 1;');
+  const initialPlan = await suite(...setup);
+  assert.equal(initialPlan.status, 'preview');
+  await assert.rejects(invoke(...setup, '--apply', 'wrong'), rejected('suite.preview-mismatch'));
+  await assert.rejects(invoke(...setup, '--id', 'other'), rejected('suite.duplicate-flag'));
+  for (const path of [base, join(base, '..records'), root]) {
+    await assert.rejects(invoke('init', '--store', path, '--target', base, '--id', 'example'), rejected('suite.paths-unsafe'));
+  }
+  assert.ok(!(await readdir(root)).includes('suite'));
+  const created = await suite(...setup, '--apply', initialPlan.previewDigest);
+  assert.equal(created.checkpointDigest, (await createStoredSuiteCheckpoint({storePath})).digest);
+  await assert.rejects(invoke(...setup), rejected('suite.store-exists'));
+  const argsBase = observeArgs('base', base, created.checkpointDigest);
+  const pending = await suite(...argsBase);
+  await assert.rejects(invoke(...observeArgs('changed', base, created.checkpointDigest),
+    '--apply', pending.previewDigest), rejected('suite.preview-mismatch'));
+  const outcomes = await Promise.allSettled(Array.from({length: 3}, () =>
+    suite(...argsBase, '--apply', pending.previewDigest)));
+  const winners = outcomes.filter(row => row.status === 'fulfilled');
+  assert.equal(winners.length, 1);
+  assert.equal(winners[0].value.status, 'recorded');
+  const baseSnapshot = winners[0].value.resultSnapshot;
+  const checkpoint = winners[0].value.checkpointDigest;
+  assert.equal(checkpoint, (await createStoredSuiteCheckpoint({storePath})).digest);
+  await assert.rejects(invoke(...argsBase, '--apply', pending.previewDigest), rejected('store.checkpoint-mismatch'));
+  const same = await suite(...observeArgs('base', base, checkpoint));
+  assert.equal(same.status, 'unchanged');
+  assert.equal(same.checkpointDigest, checkpoint);
+  assert.equal((await readdir(join(storePath, 'ledger'))).length, 1);
+  const snapshot = await observe('consumer', project, app);
   const identity = {targetId: 'consumer', workflowId: 'review', claimId: 'behavior'};
   const digest = 'sha256:' + 'a'.repeat(64);
   await registerSuiteClaim({storePath, claim: {
@@ -119,6 +167,8 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.doesNotMatch(display, /[\u202e\u2028\u009b]/u);
   assert.equal(initial.liveTargets, 'unchecked');
   await writeFile(join(base, 'shared.js'), 'dirty');
+  await assert.rejects(invoke(...observeArgs('base', base, (await createStoredSuiteCheckpoint({storePath})).digest)),
+    rejected('suite.dirty-target'));
   assert.deepEqual(await report(), initial);
   assert.deepEqual(await inventory(storePath), before);
   await writeFile(join(base, 'shared.js'), 'export const value = 1;');

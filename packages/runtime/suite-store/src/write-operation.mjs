@@ -6,6 +6,7 @@ import {dirname, join} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {EVENT_FORMAT, MAX_OBJECT_BYTES, VERSION} from './constants.mjs';
 import {digestBytes, digestRecord} from './digests.mjs';
+import {buildSuiteCheckpoint} from './evaluation.mjs';
 import {SuiteStoreError} from './errors.mjs';
 import {syncDirectory} from './durability.mjs';
 import {readSafeRegularFile} from './safe-read.mjs';
@@ -110,7 +111,7 @@ export async function releaseLock(lock, {unlinkFile = unlink, synchronizeDirecto
   if (failed) throw new SuiteStoreError('store.lock-cleanup-failed', 5);
 }
 
-export async function appendSuiteRecord({storePath, type, record, additionalObjects = []}) {
+export async function appendSuiteRecord({storePath, type, record, additionalObjects = [], expectedCheckpoint}) {
   const initial = await readSuiteStore(storePath);
   const lock = await acquireLock(initial.root);
   const createdObjects = [];
@@ -118,6 +119,9 @@ export async function appendSuiteRecord({storePath, type, record, additionalObje
   try {
     const current = await readSuiteStore(initial.root, {allowActiveWriter: true});
     if (current.state.ledgerHeadDigest !== initial.state.ledgerHeadDigest) throw new SuiteStoreError('store.concurrent-conflict', 3);
+    if (expectedCheckpoint !== undefined && buildSuiteCheckpoint(current.state).digest !== expectedCheckpoint) {
+      throw new SuiteStoreError('store.checkpoint-mismatch', 3);
+    }
     const recordBytes = Buffer.from(stableStringify(record), 'utf8');
     const allObjects = [{bytes: recordBytes}, ...additionalObjects];
     const candidateObjects = new Map(current.objectBytesByDigest);
@@ -145,7 +149,8 @@ export async function appendSuiteRecord({storePath, type, record, additionalObje
       type,
       payload: {[field]: recordReference},
     };
-    verifySuiteLedger(current.manifest, [...current.events, event], candidateObjects);
+    const next = verifySuiteLedger(current.manifest, [...current.events, event], candidateObjects);
+    const receipt = expectedCheckpoint === undefined ? {} : {checkpointDigest: buildSuiteCheckpoint(next).digest};
     const eventBytes = Buffer.from(stableStringify(event), 'utf8');
     const eventDigest = digestRecord(event);
     const name = `${String(event.sequence).padStart(12, '0')}-${eventDigest.slice('sha256:'.length)}.json`;
@@ -157,7 +162,7 @@ export async function appendSuiteRecord({storePath, type, record, additionalObje
       throw error;
     }
     if (!eventCreated) throw new SuiteStoreError('store.concurrent-conflict', 3);
-    return Object.freeze({sequence: event.sequence, eventDigest, record: recordReference});
+    return Object.freeze({sequence: event.sequence, eventDigest, record: recordReference, ...receipt});
   } catch (error) {
     if (!eventCreated) {
       let cleanupFailed = false;

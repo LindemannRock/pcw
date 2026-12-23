@@ -14,6 +14,7 @@
     "./evaluation": "./src/evaluation.mjs",
     "./verification": "./src/verification.mjs",
     "./inspection": "./src/inspection.mjs",
+    "./tracking": "./src/tracking.mjs",
     "./store": "./src/store.mjs",
     "./observation": "./src/observation.mjs",
     "./import-v1": "./src/import-v1.mjs"

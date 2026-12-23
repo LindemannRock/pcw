@@ -66,7 +66,7 @@ async function copyProfiles(staging) {
 async function copyPackage(source, destination) {
   const manifest = JSON.parse(await readFile(await sourceFile(join(source, 'package.json')), 'utf8'));
   await mkdir(destination, {recursive: true, mode: 0o700});
-  // Only ship the suite reader. Do not advertise absent writer or import modules.
+  // Only expose guarded tracking and inspection, not raw writes or run imports.
   if (manifest.name === '@proof-carrying-workflows/suite-store') {
     for (const key of ['./store', './observation', './import-v1']) delete manifest.exports[key];
   }

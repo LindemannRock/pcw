@@ -100,7 +100,7 @@ test('validation workspaces remain private one-way scenario consumers', async ()
   }
 });
 
-test('the standalone CLI composes installation, orchestration and read-only suite inspection', async () => {
+test('the standalone CLI composes installation, orchestration and suite tracking', async () => {
   const manifest = await readJson('packages/product/cli/package.json');
   assert.deepEqual(Object.keys(manifest.exports), ['.']);
   assert.deepEqual(manifest.dependencies, {
@@ -163,6 +163,7 @@ test('the suite store keeps pure and capability-bearing entries explicit', async
     './inspection',
     './observation',
     './store',
+    './tracking',
     './verification',
   ]);
   const pureFiles = ['src/index.mjs', 'src/contracts.mjs', 'src/digests.mjs', 'src/errors.mjs', 'src/evaluation.mjs', 'src/verification.mjs'];

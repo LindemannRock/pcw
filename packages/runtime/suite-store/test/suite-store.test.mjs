@@ -50,10 +50,10 @@ import {
   evaluateStoredExpectationSet,
   inspectSuiteStore,
 } from '../src/inspection.mjs';
-import {registerCommittedTransition as registerCommittedTransitionRaw} from '../src/observation.mjs';
+import {observeCommittedTransition, registerCommittedTransition as registerCommittedTransitionRaw} from '../src/observation.mjs';
 import {initializeSuiteStore as initializeSuiteStoreRaw, registerSuiteClaim} from '../src/store.mjs';
 import {readSafeRegularFile} from '../src/safe-read.mjs';
-import {acquireLock, atomicImmutableWrite, releaseLock} from '../src/write-operation.mjs';
+import {acquireLock, appendSuiteRecord, atomicImmutableWrite, releaseLock} from '../src/write-operation.mjs';
 
 const execFileAsync = promisify(execFile);
 const A = `sha256:${'a'.repeat(64)}`;
@@ -621,6 +621,23 @@ test('injected temp and lock cleanup failures are explicit and leave fail-closed
   await assert.rejects(releaseLock(holder, {unlinkFile: async () => { throw new Error('injected lock unlink'); }}), {code: 'store.lock-cleanup-failed'});
   assert.equal(await readFile(holder.path, 'utf8'), 'pcw suite-store writer\n');
   await assert.rejects(inspectSuiteStore({storePath: secondStore}), {code: 'store.busy'});
+}));
+
+test('a preview checkpoint guards the append even when another target advanced before lock acquisition', async () => withTemporaryDirectory(async root => {
+  const storePath = join(root, 'suite');
+  const repositoryPath = join(root, 'repo');
+  const head = await createRepository(repositoryPath);
+  await initializeSuiteStore({storePath});
+  const expectedCheckpoint = (await createStoredSuiteCheckpoint({storePath})).digest;
+  const observe = targetId => observeCommittedTransition({repositoryPath, targetId, baselineRevision: head, resultRevision: head});
+  const append = record => appendSuiteRecord({storePath, type: 'transition-registered', record, expectedCheckpoint});
+  const other = await observe('other');
+  const receipt = await append(await observe('first'));
+  assert.notEqual(receipt.checkpointDigest, expectedCheckpoint);
+  await assert.rejects(append(other), {code: 'store.checkpoint-mismatch'});
+  assert.equal((await createStoredSuiteCheckpoint({storePath})).digest, receipt.checkpointDigest);
+  assert.deepEqual(await readdir(join(storePath, 'locks')), []);
+  assert.deepEqual(await readdir(join(storePath, 'tmp')), []);
 }));
 
 test('nofollow reads reject preexisting symlinks and an injected metadata-to-open swap', async () => withTemporaryDirectory(async (root) => {

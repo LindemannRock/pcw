@@ -17,6 +17,7 @@ const help = `Proof-Carrying Workflows (PCW)
 
 Start here:
   pcw demo [--json]                Try a shared dependency change without setup.
+  pcw suite --help                 Preview setup and record committed changes.
   pcw status --help                Continue from an existing store.
 
 In an installed project:
@@ -34,6 +35,9 @@ const topic = argv.length !== 2 ? null :
   argv[0] === 'help' ? argv[1] : ['--help', '-h'].includes(argv[1]) ? argv[0] : null;
 if (!argv.length || (argv.length === 1 && ['--help', '-h', 'help'].includes(argv[0]))) {
   process.stdout.write(help);
+} else if (topic === 'suite' || argv[0] === 'suite') {
+  const {runSuiteCli} = await import('./suite-cli.mjs');
+  process.exitCode = await runSuiteCli(topic === 'suite' ? ['--help'] : argv.slice(1), process);
 } else if (topic === 'demo') {
   process.stdout.write('Usage: pcw demo [--json]\nTry selective invalidation with synthetic data. No project required.\n');
 } else if (argv[0] === 'demo') {
