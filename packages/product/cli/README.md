@@ -203,7 +203,23 @@ The expectation file is UTF-8 JSON, at most 8 MiB. Use plain ASCII identifiers a
 
 Before relying on a result, compare the listed dependencies and selectors with the actual inputs, including shared repositories, configuration and generated files. Check for later commits and uncommitted edits. If coverage is incomplete, stop and ask the owner for updated observations and expectations. Never replace the expected digest just to make a mismatch disappear.
 
-Both modes are read-only. Neither reads live targets, reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains. With `--strict`, exit 1 means at least one required claim isn't current **or** only history was checked. Exit 2 indicates invalid input (including a missing or unsafe run store path); exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
+Both modes are read-only. By default neither reads live targets. Neither reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains. With `--strict`, exit 1 means at least one required claim isn't current, a dependency review is on hold, or only history was checked. Exit 2 indicates invalid input (including a missing or unsafe run store path); exit 3 indicates a requirements digest mismatch; exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
+
+## Check dependencies during handoff
+
+A claim can be current in its recorded scope and still miss a dependency. Add `--package ID=DIR` to either suite status command to compare the recorded scope with local manifests. For example, if the app uses a shared library:
+
+```sh
+npx pcw status --store "$SUITE_STORE" --requirements "$REQUIREMENTS" \
+  --approved "$REQUIREMENTS_DIGEST" --expected "$CHECKPOINT" \
+  --package app=. --package base=../base --strict --json
+```
+
+Supply a distinct physical directory for every required subject and each local dependency you want checked (32 mappings total). Use the same IDs as in your observations. Each root needs a supported manifest; extra dependency roots need a package name. PCW trusts your mapping, not the identity or freshness of these checkouts. It applies the [discovery rules](#discover-declared-dependencies) to current files, including uncommitted edits. Without mappings the review is absent. Run history alone cannot perform this check.
+
+Read `result.dependencyReview` alongside `result.evaluation`. A matching package missing from a claim's dependencies (`possible-omission`) or multiple matching packages (`ambiguous`) sets the review to `hold`. Even if every recorded claim is current, strict mode exits 1. Ask the scope owner to resolve the warning before relying on the handoff. No record changes. If scope was wrong, obtain fresh authority and review before registering a successor.
+
+`no-warnings` means no such conflicts among the supplied mappings. It does **not** prove complete coverage. Missing claims have no scope to inspect. Unmapped declaration counts and manifests outside subject selectors are informational. Check those separately, along with imports, selector coverage and live snapshots. Review names and identifiers before sharing a report.
 
 ## Change versions
 

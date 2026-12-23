@@ -104,6 +104,9 @@ test('installed status evaluates only retained observations and rejects stale ch
     return receipt.resultSnapshot;
   }
   for (const path of [base, project]) await git(path, 'init', '-q');
+  await writeFile(join(base, 'composer.json'), '{"name":"fixture/shared"}');
+  await writeFile(join(project, 'composer.json'), '{"require":{"fixture/shared":"*"}}');
+  for (const dir of [base, project]) await git(dir, 'add', 'composer.json');
   const first = await commit(base, 'shared.js', 'export const value = 1;');
   await git(project, 'add', '.gitignore', 'package.json', 'package-lock.json');
   const app = await commit(project, 'app.js', 'export default 1;');
@@ -261,6 +264,41 @@ test('installed status evaluates only retained observations and rejects stale ch
   const status = (...extra) => exec(pcw, [...args, ...extra], {cwd: project});
   const report = async (...extra) => JSON.parse((await status('--json', ...extra)).stdout).result;
   await retain();
+  const packages = ['--package', 'consumer=' + project, '--package', 'base=' + base];
+  await t.test('scope warnings hold a green handoff without altering stored verdicts', async () => {
+    const saved = await inventory(storePath);
+    const clear = await report(...packages, '--strict');
+    assert.equal(clear.dependencyReview.status, 'no-warnings');
+    await retain([identity, control]);
+    const plain = await report('--strict');
+    assert.equal(plain.dependencyReview, undefined);
+    const held = await report(...packages);
+    assert.deepEqual(held.evaluation, plain.evaluation);
+    assert.equal(held.evaluation.status, 'current');
+    assert.equal(held.dependencyReview.status, 'hold');
+    const [covered, gap] = held.dependencyReview.reviews;
+    assert.deepEqual(covered.warnings, []);
+    assert.deepEqual(gap.warnings, [{file: 'composer.json', field: 'require', name: 'fixture/shared',
+      matches: ['base'], finding: 'possible-omission'}]);
+    assert.match(held.nextAction, /consumer\/review\/local: HOLD/);
+    assert.ok(!JSON.stringify(held).includes(root));
+    await assert.rejects(status(...packages, '--strict'), e => e.code === 1 && e.stdout.includes('possible-omission'));
+    await assert.rejects(report(...packages, '--strict'), e => e.code === 1 && JSON.parse(e.stdout).result.nextAction === held.nextAction);
+    assert.deepEqual((await json(...query(lastCheckpoint), ...packages)).dependencyReview, held.dependencyReview);
+    const extra = join(root, 'extra');
+    await mkdir(extra);
+    await writeFile(join(extra, 'composer.json'), '{"name":"fixture/shared"}');
+    const ambiguous = await report(...packages, '--package', 'other=' + extra);
+    assert.equal(ambiguous.dependencyReview.reviews[0].warnings[0].finding, 'ambiguous');
+    await assert.rejects(report(...packages, '--package', 'typo=' + join(root, 'absent'), '--strict'),
+      e => e.code === 2 && rejected('discover.unreadable')(e) && !e.stdout.includes(root));
+    await assert.rejects(report(...packages.slice(2)), rejected('status.missing-subject'));
+    await assert.rejects(report(...packages, '--package', 'other=' + base), rejected('status.duplicate-root'));
+    await assert.rejects(report(...packages, ...packages), {code: 2});
+    await assert.rejects(json('status', '--store', runs, '--run', runId, ...packages), rejected('status.usage'));
+    assert.deepEqual(await inventory(storePath), saved);
+    await retain();
+  });
   const before = await inventory(storePath);
   const initial = await report('--strict');
   assert.equal(initial.evaluation.status, 'current');

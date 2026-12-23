@@ -13,8 +13,11 @@ const statusHelp = `Usage: pcw status --store DIR (--run ID | --expectations FIL
   --expectations FILE  Evaluate required claims in a separate v2 suite store.
                        Use a trusted checkpoint and a private expectation file.
 
-Read-only. No live checkout is checked. With --strict, history alone or
-any claim that is not current returns 1. No store yet? Try pcw demo.
+  --package ID=DIR     Suite only. Repeat for each subject and local package to
+                       compare direct npm and Composer declarations with scope.
+
+Read-only. No live checkout freshness check. With --strict, history alone,
+a non-current claim or a dependency hold returns 1. No store yet? Try pcw demo.
 `;
 
 const help = `Proof-Carrying Workflows (PCW)

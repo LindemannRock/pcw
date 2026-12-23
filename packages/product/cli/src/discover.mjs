@@ -68,6 +68,13 @@ async function read(path, optional = false) {
   } finally { await handle.close(); }
 }
 
+function addMapping(candidates, value) {
+  const at = value.indexOf('=');
+  const id = value.slice(0, at);
+  check(at > 0 && at < value.length - 1 && validId(id) && !candidates.has(id) && candidates.size < 32);
+  candidates.set(id, resolve(value.slice(at + 1)));
+}
+
 function parse(args) {
   const flags = new Map();
   const candidates = new Map();
@@ -78,16 +85,22 @@ function parse(args) {
     const value = args[++i];
     check(value && !value.startsWith('--'));
     if (key !== '--candidate') { flags.set(key, resolve(value)); continue; }
-    const at = value.indexOf('=');
-    const id = value.slice(0, at);
-    check(at > 0 && at < value.length - 1 && validId(id) && !candidates.has(id) && candidates.size < 32);
-    candidates.set(id, resolve(value.slice(at + 1)));
+    addMapping(candidates, value);
   }
   check(flags.has('--target'));
   return {target: flags.get('--target'), scope: flags.get('--scope'), candidates};
 }
 
 async function packages(directory) {
+  try {
+    return await readPackages(directory);
+  } catch (error) {
+    if (error instanceof SuiteStoreError) throw error;
+    throw new SuiteStoreError('discover.unreadable');
+  }
+}
+
+async function readPackages(directory) {
   check(await realpath(directory) === directory && (await lstat(directory)).isDirectory(), 'discover.unsafe-root');
   const files = new Map();
   for (const file of manifests.keys()) {
@@ -122,31 +135,72 @@ async function discover({target, scope, candidates}) {
   for (const [id, root] of candidates) {
     check(!roots.has(root) && id !== subject);
     roots.add(root);
-    let named = false;
-    for (const [file, manifest] of await packages(root)) {
-      if (manifest.name === undefined) continue;
-      check(validName(manifest.name), 'discover.invalid-name');
-      const key = file + ':' + manifest.name;
-      const ids = names.get(key) ?? [];
-      ids.push(id);
-      names.set(key, ids.sort(compareStrings));
-      named = true;
-    }
-    check(named, 'discover.unnamed-candidate');
+    indexNames(names, id, await packages(root), true);
   }
+  return inspect(files, names, subject, declared);
+}
+
+function indexNames(names, id, files, required) {
+  let named = false;
+  for (const [file, manifest] of files) {
+    if (manifest.name === undefined) continue;
+    check(validName(manifest.name), 'discover.invalid-name');
+    const key = file + ':' + manifest.name;
+    const ids = names.get(key) ?? [];
+    ids.push(id);
+    names.set(key, ids.sort(compareStrings));
+    named = true;
+  }
+  check(!required || named, 'discover.unnamed-candidate');
+}
+
+// Read each explicitly mapped root once. Evaluate every claim separately:
+// the same package may be in scope for one claim and absent for another.
+export async function reviewDependencies(mappings, details) {
+  const roots = new Map();
+  const subjects = new Set(details.map(row => row.targetId));
+  const files = new Map();
+  const names = new Map();
+  for (const mapping of mappings) {
+    addMapping(roots, mapping);
+  }
+  check(new Set(roots.values()).size === roots.size, 'status.duplicate-root');
+  check([...subjects].every(id => roots.has(id)), 'status.missing-subject');
+  for (const [id, root] of roots) {
+    const manifests = await packages(root);
+    if (subjects.has(id)) files.set(id, manifests);
+    indexNames(names, id, manifests, !subjects.has(id));
+  }
+  const reviews = [];
+  for (const {targetId, workflowId, claimId, dependencies, basis} of details) {
+    if (!basis) continue;
+    const declared = new Map();
+    for (const {targetId: id, selectors} of dependencies) {
+      declared.set(id, [...(declared.get(id) ?? []), ...selectors]);
+    }
+    const scan = inspect(files.get(targetId), names, targetId, declared);
+    const warnings = scan.hints.filter(row => ['possible-omission', 'ambiguous'].includes(row.finding));
+    const unmapped = scan.hints.filter(row => row.finding === 'unmapped').length;
+    reviews.push({targetId, workflowId, claimId, inputs: scan.inputs, unmapped, warnings});
+  }
+  const status = reviews.some(row => row.warnings.length) ? 'hold' : 'no-warnings';
+  return {status, advisory, mappedTargets: [...roots.keys()].sort(compareStrings), reviews};
+}
+
+function inspect(files, names, subject, declared) {
   const hints = [];
   const inputs = [];
   for (const [file, manifest] of files) {
-    inputs.push({file, selected: scope ? declared.get(subject).some(s => matchesPathSelector(s, file)) : null});
+    inputs.push({file, selected: subject ? declared.get(subject).some(s => matchesPathSelector(s, file)) : null});
     for (const field of manifests.get(file)) {
       if (!Object.hasOwn(manifest, field)) continue;
       const entries = manifest[field];
       check(object(entries) || (file === 'composer.json' && Array.isArray(entries) && !entries.length), 'discover.invalid-dependencies');
       for (const name of Object.keys(entries).sort(compareStrings)) {
         check(validName(name) && typeof entries[name] === 'string', 'discover.invalid-dependencies');
-        const matches = names.get(file + ':' + name) ?? [];
+        const matches = (names.get(file + ':' + name) ?? []).filter(id => id !== subject);
         const finding = matches.length === 0 ? 'unmapped' : matches.length > 1 ? 'ambiguous'
-          : !scope ? 'candidate' : declared.has(matches[0]) ? 'declared-target' : 'possible-omission';
+          : !subject ? 'candidate' : declared.has(matches[0]) ? 'declared-target' : 'possible-omission';
         hints.push({file, field, name, matches, finding});
       }
     }

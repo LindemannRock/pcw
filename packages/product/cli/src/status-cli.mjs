@@ -1,4 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
+import {reviewDependencies} from './discover.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {inspectRunHandoff, OrchestratorError} from '@proof-carrying-workflows/orchestrator/inspection';
@@ -23,9 +24,16 @@ const claimActions = {
 };
 
 function parse(argv) {
+  const mappings = [];
   const flags = Object.create(null);
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
+    if (flag === '--package') {
+      const mapping = argv[++i];
+      if (!mapping || mapping.startsWith('--')) throw new SuiteStoreError('status.flag-value');
+      mappings.push(mapping);
+      continue;
+    }
     if (Object.hasOwn(flags, flag)) throw new SuiteStoreError('status.duplicate-flag');
     if (flag === '--json' || flag === '--strict') flags[flag] = true;
     else if (['--store', '--run', '--expectations', '--requirements', '--approved', '--expected'].includes(flag)) {
@@ -37,14 +45,14 @@ function parse(argv) {
   const requirements = flags['--requirements'];
   const approved = flags['--approved'];
   const checkpoint = flags['--expected'];
-  if (!flags['--store'] || [flags['--run'], flags['--expectations'], requirements].filter(Boolean).length !== 1 ||
+  if (!flags['--store'] || (mappings.length && flags['--run']) || [flags['--run'], flags['--expectations'], requirements].filter(Boolean).length !== 1 ||
       (requirements ? !approved || !checkpoint : approved || checkpoint)) {
     throw new SuiteStoreError('status.usage');
   }
-  return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations'], requirements, approved, checkpoint};
+  return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations'], requirements, approved, checkpoint, mappings};
 }
 
-async function report({storePath, runId, expectations, requirements, approved, checkpoint}) {
+async function report({storePath, runId, expectations, requirements, approved, checkpoint, mappings}) {
   if (runId) {
     const run = await inspectRunHandoff({storePath, runId});
     return {...header, kind: 'run', history: 'verified', currentness: 'unchecked', run, nextAction: runActions[run.state]};
@@ -65,9 +73,13 @@ async function report({storePath, runId, expectations, requirements, approved, c
     };
   });
   const first = evaluation.results.find(row => row.status !== 'current');
-  const nextAction = first ? identity(first) + ': ' + claimActions[first.status]
+  const dependencyReview = mappings.length ? await reviewDependencies(mappings, details) : null;
+  const warning = dependencyReview?.reviews.find(row => row.warnings.length);
+  const nextAction = warning
+    ? identity(warning) + ': HOLD. Review dependency warnings with the scope owner before relying on these results.'
+    : first ? identity(first) + ': ' + claimActions[first.status]
     : 'Confirm live targets still match the recorded observations before relying on these claims.';
-  return {...header, kind: 'suite', ...(requirements ? {requirementsDigest: approved} : {}), evaluation, details, nextAction};
+  return {...header, kind: 'suite', ...(requirements ? {requirementsDigest: approved} : {}), evaluation, details, ...(dependencyReview ? {dependencyReview} : {}), nextAction};
 }
 
 function identity(row) {
@@ -89,6 +101,20 @@ function human(result) {
     lines.push('Recorded claims: ' + evaluation.status + '. Live targets: unchecked.',
       'Checkpoint: ' + evaluation.checkpointDigest, 'Expectations: ' + evaluation.expectationSetId);
     if (result.requirementsDigest) lines.push('Requirements: ' + result.requirementsDigest);
+    if (result.dependencyReview) {
+      const {status, advisory, mappedTargets, reviews} = result.dependencyReview;
+      lines.push('Dependency review: ' + status.toUpperCase() + '. ' + advisory, 'Mapped: ' + mappedTargets.join(', '));
+      for (const row of reviews) {
+        for (const warning of row.warnings) {
+          lines.push(identity(row) + ': ' + warning.finding + ' ' + warning.file + ' / ' + warning.field +
+            ' / ' + warning.name + ' -> ' + warning.matches.join(', '));
+        }
+        if (row.unmapped) lines.push(identity(row) + ': unmapped declarations: ' + row.unmapped);
+        for (const input of row.inputs) {
+          if (!input.selected) lines.push(identity(row) + ': outside subject selectors: ' + input.file);
+        }
+      }
+    }
     for (const [index, row] of evaluation.results.entries()) {
       lines.push(identity(row) + ': ' + row.status);
       const {basis, dependencies} = result.details[index];
@@ -113,7 +139,7 @@ export async function runStatusCli(argv, io) {
   try {
     const result = await report(parse(argv));
     io.stdout.write(json ? stableStringify({ok: true, result}) : human(result));
-    return argv.includes('--strict') && result.evaluation?.status !== 'current' ? 1 : 0;
+    return argv.includes('--strict') && (result.evaluation?.status !== 'current' || result.dependencyReview?.status === 'hold') ? 1 : 0;
   } catch (error) {
     const safe = error instanceof SuiteStoreError || error instanceof OrchestratorError
       ? error : new SuiteStoreError('status.failed', 4);
