@@ -4,7 +4,11 @@ import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runInstallationCli} from './installation-cli.mjs';
 
 const statusHelp = `Usage: pcw status --store DIR (--run ID | --expectations FILE) [--json] [--strict]
+       pcw status --store DIR --requirements FILE --approved DIGEST --expected CHECKPOINT [--json] [--strict]
 
+  --requirements FILE  Evaluate an unchanged approved list at a separately retained checkpoint.
+  --approved DIGEST    Independently retained sha256: digest of the requirements file.
+  --expected CHECKPOINT  Checkpoint digest saved after the last accepted operation.
   --run ID             Recover a recorded run and its next action from a run store.
   --expectations FILE  Evaluate required claims in a separate v2 suite store.
                        Use a trusted checkpoint and a private expectation file.

@@ -156,7 +156,23 @@ Confirm the evidence references, actors and dependencies. Repeat with `--apply` 
 
 ## Check recorded claims
 
-This mode requires a **separate, existing v2 suite store** and a trusted expectation file from its owner. The CLI reads these inputs; it does not populate them from run history. On POSIX systems use a private store (directories 0700, files 0600) and a regular, owner-only 0600 expectation file, without symlinks.
+This mode requires a **separate, existing v2 suite store** and an independently retained list of required claims from its owner. The CLI reads these inputs; it does not populate them from run history. On POSIX systems use a private store (directories 0700, files 0600) and a regular, owner-only 0600 expectation file, without symlinks.
+
+**Reuse the same requirements across checkpoints.** Before collecting claims, have the owner define the complete required list. For the example above, save this private requirements file:
+
+```json
+{"expectationSetId":"required","expectations":[{"targetId":"app","workflowId":"review","claimId":"behavior"}]}
+```
+
+Use the file rules below. Keep its approved SHA-256 digest separately, including the `sha256:` prefix. Set `CHECKPOINT` from the last accepted suite receipt and `SUITE_STORE` to the same store used for the claim.
+
+```sh
+npx pcw status --store "$SUITE_STORE" --requirements "$REQUIREMENTS" --approved "$REQUIREMENTS_DIGEST" --expected "$CHECKPOINT" --json --strict
+```
+
+After each accepted observation, change only the checkpoint. PCW verifies the exact requirements bytes, binds the list to that checkpoint in memory and reports `result.requirementsDigest`. Missing claims stay visible. The digest does not establish who approved the list or whether it covers every risk. Never derive the list from recorded claims. After invalidation, review the affected behavior again against updated snapshots with fresh authority and evidence, then register the successor with its predecessor's claim digest.
+
+**Alternatively, use a complete checkpoint-bound expectation file.** Do not combine these modes.
 
 ```sh
 npx pcw status --store "$SUITE_STORE" --expectations "$REQUIRED"

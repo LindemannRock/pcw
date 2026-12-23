@@ -3,7 +3,7 @@ import {resolve} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {inspectRunHandoff, OrchestratorError} from '@proof-carrying-workflows/orchestrator/inspection';
 import {claimIdentityKey, evaluateExpectationSet, SuiteStoreError} from '@proof-carrying-workflows/suite-store';
-import {inspectSuiteStore, readExpectationSet} from '@proof-carrying-workflows/suite-store/inspection';
+import {inspectSuiteStore, readApprovedRequirements, readExpectationSet} from '@proof-carrying-workflows/suite-store/inspection';
 
 const header = {format: 'proof-carrying-workflows.status', version: '1', liveTargets: 'unchecked'};
 const runActions = {
@@ -28,24 +28,30 @@ function parse(argv) {
     const flag = argv[i];
     if (Object.hasOwn(flags, flag)) throw new SuiteStoreError('status.duplicate-flag');
     if (flag === '--json' || flag === '--strict') flags[flag] = true;
-    else if (['--store', '--run', '--expectations'].includes(flag)) {
+    else if (['--store', '--run', '--expectations', '--requirements', '--approved', '--expected'].includes(flag)) {
       const value = argv[++i];
       if (!value || value.startsWith('--')) throw new SuiteStoreError('status.flag-value');
       flags[flag] = value;
     } else throw new SuiteStoreError('status.unknown-flag');
   }
-  if (!flags['--store'] || Boolean(flags['--run']) === Boolean(flags['--expectations'])) {
+  const requirements = flags['--requirements'];
+  const approved = flags['--approved'];
+  const checkpoint = flags['--expected'];
+  if (!flags['--store'] || [flags['--run'], flags['--expectations'], requirements].filter(Boolean).length !== 1 ||
+      (requirements ? !approved || !checkpoint : approved || checkpoint)) {
     throw new SuiteStoreError('status.usage');
   }
-  return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations']};
+  return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations'], requirements, approved, checkpoint};
 }
 
-async function report({storePath, runId, expectations}) {
+async function report({storePath, runId, expectations, requirements, approved, checkpoint}) {
   if (runId) {
     const run = await inspectRunHandoff({storePath, runId});
     return {...header, kind: 'run', history: 'verified', currentness: 'unchecked', run, nextAction: runActions[run.state]};
   }
-  const required = await readExpectationSet(resolve(expectations));
+  const required = requirements
+    ? await readApprovedRequirements(resolve(requirements), approved, checkpoint)
+    : await readExpectationSet(resolve(expectations));
   const state = await inspectSuiteStore({storePath});
   const evaluation = evaluateExpectationSet(required, state);
   const details = evaluation.results.map(row => {
@@ -61,7 +67,7 @@ async function report({storePath, runId, expectations}) {
   const first = evaluation.results.find(row => row.status !== 'current');
   const nextAction = first ? identity(first) + ': ' + claimActions[first.status]
     : 'Confirm live targets still match the recorded observations before relying on these claims.';
-  return {...header, kind: 'suite', evaluation, details, nextAction};
+  return {...header, kind: 'suite', ...(requirements ? {requirementsDigest: approved} : {}), evaluation, details, nextAction};
 }
 
 function identity(row) {
@@ -82,6 +88,7 @@ function human(result) {
     const evaluation = result.evaluation;
     lines.push('Recorded claims: ' + evaluation.status + '. Live targets: unchecked.',
       'Checkpoint: ' + evaluation.checkpointDigest, 'Expectations: ' + evaluation.expectationSetId);
+    if (result.requirementsDigest) lines.push('Requirements: ' + result.requirementsDigest);
     for (const [index, row] of evaluation.results.entries()) {
       lines.push(identity(row) + ': ' + row.status);
       const {basis, dependencies} = result.details[index];
@@ -113,7 +120,7 @@ export async function runStatusCli(argv, io) {
     if (json) io.stdout.write(stableStringify({ok: false, error: {code: safe.code}}));
     else {
       io.stderr.write('pcw: ' + safe.code + '\n');
-      if (safe.code === 'status.usage') io.stderr.write('Usage: pcw status --store DIR (--run ID | --expectations FILE) [--json] [--strict]\n');
+      if (safe.code === 'status.usage') io.stderr.write('Usage: pcw status --store DIR (--run ID | --expectations FILE | --requirements FILE --approved DIGEST --expected CHECKPOINT) [--json] [--strict]\n');
     }
     return safe.exitCode;
   }
