@@ -3,9 +3,11 @@
 import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runInstallationCli} from './installation-cli.mjs';
 
-const statusHelp = `Usage: pcw status --store DIR (--run ID | --expectations FILE) [--json] [--strict]
+const statusHelp = `Usage: pcw status [--target DIR] [--json]   Project setup and Git only; no claims.
+       pcw status --store DIR (--run ID | --expectations FILE) [--json] [--strict]
        pcw status --store DIR --requirements FILE --approved DIGEST --expected CHECKPOINT [--json] [--strict]
 
+  Suite options: [--live ID=DIR ...] [--package ID=DIR ...]
   --requirements FILE  Evaluate an unchanged approved list at a separately retained checkpoint.
   --approved DIGEST    Independently retained sha256: digest of the requirements file.
   --expected CHECKPOINT  Checkpoint digest saved after the last accepted operation.
@@ -27,6 +29,11 @@ a non-current claim or a dependency hold returns 1. No store yet? Try pcw demo.
 const help = `Proof-Carrying Workflows (PCW)
 
 Start here:
+  pcw                             Guided menu in an interactive terminal.
+  pcw init                        Set up a local review profile with confirmation.
+  pcw status [--target DIR]       Check setup and Git without a store.
+  pcw continue                    Check a saved run handoff.
+  pcw doctor [--target DIR]       Diagnose local installation and checkout.
   pcw demo [--json]                Try a shared dependency change without setup.
   pcw discover --target .          Review npm and Composer dependencies.
   pcw target --help                Check a Git checkout without a store.
@@ -60,7 +67,27 @@ const topics = {
 const requested = argv[0] === 'help' ? argv.slice(1) :
   ['--help', '-h'].includes(argv.at(-1)) ? argv.slice(0, -1) : [];
 const topic = requested.length === 1 || (requested.length === 2 && !requested[1].startsWith('-')) ? requested[0] : null;
-if (!argv.length || (argv.length === 1 && ['--help', '-h', 'help'].includes(argv[0]))) {
+const shortcuts = new Map([
+  ['init', 'Usage: pcw init\nInteractive setup in the current project. For automation: pcw installation init --project . --profile generic-repository'],
+  ['doctor', 'Usage: pcw doctor [--target DIR] [--json]\nCheck local installation and Git. No repairs or approvals.'],
+  ['continue', 'Usage: pcw continue\nCheck saved run store, ID, head digest and writer. For automation: pcw status --store DIR --run ID --expected-head DIGEST [--expected-writer ID]'],
+]);
+if (!argv.length || (argv.length === 1 && ['init', 'continue'].includes(argv[0]))) {
+  if (process.stdin.isTTY && process.stdout.isTTY && !process.env.CI && process.env.TERM !== 'dumb') {
+    const {guide} = await import('./guided.mjs');
+    process.exitCode = await guide(argv[0], process, help);
+  } else if (!argv.length) process.stdout.write(help);
+  else {
+    process.stderr.write(shortcuts.get(argv[0]) + '\n');
+    process.exitCode = 2;
+  }
+} else if (shortcuts.has(topic)) {
+  process.stdout.write(shortcuts.get(topic) + '\n');
+} else if (argv[0] === 'doctor' || (argv[0] === 'status' &&
+    argv.slice(1).every((arg, i) => ['--json', '--target'].includes(arg) || argv[i] === '--target'))) {
+  const {runProjectCli} = await import('./project.mjs');
+  process.exitCode = await runProjectCli(argv, process);
+} else if (argv.length === 1 && ['--help', '-h', 'help'].includes(argv[0])) {
   process.stdout.write(help);
 } else if (Object.hasOwn(topics, topic)) {
   const lines = topics[topic].filter(line => !requested[1] || line.split(' ')[0] === requested[1]);

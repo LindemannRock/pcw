@@ -20,6 +20,10 @@ PCW is in active development. During 0.x, commands and record formats may change
 
 You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots](product/runtime-pilot-gates.md) tested specific checks and shared dependency changes, not an entire release process. Other projects need their own checks, evidence requirements and approval rules. We haven't verified end-to-end adoption across other ecosystems yet.
 
+## Where to start
+
+With the [local CLI installed](packages/product/cli/README.md#install-in-a-project), run `npx pcw` in a terminal. Choose **Try the demo** to explore without writing files, or **Set up this project** to create a local profile. Run `npx pcw doctor` if setup is blocked. For automation, use explicit commands and `--json` instead of the menu. Check `npx pcw --help` for the commands available in your version.
+
 ## See it happen
 
 If your installed version lists `demo` in `npx pcw --help`, run `npx pcw demo`. It uses synthetic data and the same evaluator as `pcw status`. It neither reads your project nor creates a store. Use `npx pcw demo --json` to inspect the exact change that invalidated the review.

@@ -279,6 +279,15 @@ async function existingState(project) {
   return {directory, directoryStats, installationPath, profilePath, present: installationStats !== null};
 }
 
+// Local preflight only: no installation or approval is inferred from package presence.
+export async function inspectSetup(projectPath) {
+  const project = await realpath(resolve(projectPath)).catch(() => fail('installation.project'));
+  const state = await existingState(project);
+  if (state.present) return validateInstallation({projectPath: project});
+  const {distribution} = await inspectProject(project, 'generic-repository');
+  return {status: 'not-initialized', packageVersion: distribution.package.version};
+}
+
 export async function initializeInstallation({projectPath, profileId}) {
   if (typeof projectPath !== 'string' || typeof profileId !== 'string' || !ID.test(profileId)) fail('installation.invocation');
   const inspection = await inspectProject(projectPath, profileId);

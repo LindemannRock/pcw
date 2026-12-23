@@ -16,6 +16,7 @@ import {
   PCW_STANDALONE_DISTRIBUTION,
   validateInstallationRecord,
 } from '../src/index.mjs';
+import {actions, handoffFlags} from '../src/guided.mjs';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -25,6 +26,28 @@ function nextPatch(version) {
   const [major, minor, patch] = version.split('-')[0].split('.');
   return [major, minor, Number(patch) + 1].join('.');
 }
+
+test('guided setup offers writes only in the applicable installation state', () => {
+  const ids = status => actions({status}).map(option => option.value);
+  assert.equal(ids('not-initialized')[0], 'init');
+  assert.equal(ids('valid')[0], 'status');
+  assert.equal(ids('blocked')[0], 'doctor');
+  for (const state of ['not-initialized', 'valid', 'blocked']) {
+    assert.equal(ids(state).includes('start'), state === 'valid');
+    assert.equal(ids(state).includes('init'), state === 'not-initialized');
+  }
+});
+
+test('continue accepts a saved handoff as data, never arbitrary shell instructions', () => {
+  const digest = 'sha256:' + 'a'.repeat(64);
+  const line = 'pcw status --store "$RUNS" --run job --expected-head ' + digest;
+  const args = ['--run', 'job', '--expected-head', digest];
+  assert.deepEqual(handoffFlags(line), args);
+  assert.deepEqual(handoffFlags(line + ' --expected-writer author'), [...args, '--expected-writer', 'author']);
+  for (const other of [line + '; exit', line + ' --json', line.replace('job', '$(echo job)'), line.slice(0, -1)]) {
+    assert.equal(handoffFlags(other), null);
+  }
+});
 
 test('declares one bounded standalone command surface and bundled runtime owner', async () => {
   const manifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
@@ -100,6 +123,13 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await execFileAsync('npm', ['install', '--save-dev', '--ignore-scripts', '--offline', `./.pcw/vendor/${archive.filename}`], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
     const pcw = join(consumer, 'node_modules', '.bin', 'pcw');
 
+    const local = (...args) => execFileAsync(pcw, args, {cwd: consumer, env: {...process.env, CI: 'true'}});
+    for (const command of ['init', 'continue']) {
+      await assert.rejects(local(command), error => error.code === 2 && error.stderr.includes('Usage: pcw ' + command));
+    }
+    await assert.rejects(local('doctor', '--json'), error => error.code === 1 &&
+      JSON.parse(error.stdout).result.installation.status === 'not-initialized');
+    await assert.rejects(lstat(join(consumer, '.pcw/installation.json')), {code: 'ENOENT'});
     const initialized = JSON.parse((await execFileAsync(pcw, ['installation', 'init', '--project', consumer, '--profile', 'generic-repository', '--json'], {encoding: 'utf8'})).stdout).result;
     assert.equal(initialized.status, 'valid');
     assert.equal(initialized.packageVersion, archive.version);
@@ -123,6 +153,17 @@ test('installs one pinned archive and exercises installation plus an authorized 
 
     const snapshot = JSON.parse((await execFileAsync(pcw, ['target', 'snapshot', '--target', consumer, '--json'], {encoding: 'utf8'})).stdout).result;
     assert.equal(snapshot.changeCount, 0);
+    for (const command of ['doctor', 'status']) {
+      const {stdout, stderr} = await local(command, '--json', '--target', '.');
+      const result = JSON.parse(stdout).result;
+      assert.equal(stderr, '');
+      assert.equal(result.claims, 'unchecked');
+      assert.equal(result.installation.installationDigest, initialized.installationDigest);
+      assert.equal(result.checkout.status, 'clean');
+      assert.equal(result.checkout.snapshot, snapshot.snapshot);
+      await assert.rejects(local(command, '--target', join(root, 'missing')), {code: 1});
+      await assert.rejects(local(command, '--json', '--json'), {code: 2});
+    }
     assert.match((await execFileAsync(pcw, [])).stdout, /target compare/);
     for (const topic of ['demo', 'status']) {
       for (const args of [['help', topic], [topic, '-h'], [topic, '--help']]) {
@@ -208,6 +249,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await assert.rejects(execFileAsync(pcw, [...handoffArgs, '--strict']), {code: 1});
     assert.equal(changedSnapshot.changeCount, 1);
     assert.notEqual(changedSnapshot.snapshot, snapshot.snapshot);
+    assert.equal(JSON.parse((await local('status', '--json')).stdout).result.checkout.status, 'dirty');
     await assert.rejects(execFileAsync(pcw, ['run', 'start', '--profile', join(consumer, '.pcw', 'profile.json'), '--workflow', 'review', '--target', consumer, '--authority', authorityPath, '--store', join(root, 'stale-store'), '--json'], {encoding: 'utf8'}), (error) => {
       assert.equal(error.code, 2);
       assert.equal(JSON.parse(error.stdout).error.code, 'run.baseline-mismatch');

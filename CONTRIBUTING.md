@@ -6,6 +6,10 @@ Contributors should open a pull request into main. Maintainers may push directly
 
 Before pushing, merging or releasing, also run `./scripts/act-quality-gates` with Docker running and [Act](https://github.com/nektos/act) installed. It runs the CI quality job on Linux with Node 26, including package isolation and the distribution check. It does not run release automation. Check hosted CI after pushing.
 
+## Interactive terminal bundle
+
+The offline build uses a checked-in Clack bundle with upstream notices. The build tools are isolated in `scripts/terminal`; no prompt library is loaded by explicit automation commands. To reproduce the bundle, run `npm ci --prefix scripts/terminal --ignore-scripts` and then `node scripts/terminal/build.mjs --check`. Only refreshing dependencies requires registry access or a populated npm cache. Review the lockfile and licenses before updating. Regenerate with `node scripts/terminal/build.mjs` and commit the updated inputs and output together.
+
 ## Commits
 
 The pre-commit hook checks staged whitespace. The commit-msg hook expects a concrete action starting with a lowercase letter and a subject of at most 100 characters with no trailing period. Use a [listed scope](.githooks/commit-scopes) or omit the scope. Examples include `fix(cli): preserve the prior installation on failure` and `test(store): cover dependency invalidation`. The generated title `chore(main): release X.Y.Z` is the only exception for the main scope.

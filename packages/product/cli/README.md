@@ -16,6 +16,24 @@ npm install --save-dev --save-exact ./lindemannrock-pcw-<version>.tgz
 
 Keep the archive in place for validation and reinstalls. If your exact version is available on npm, you can instead use `npm install --save-dev --save-exact @lindemannrock/pcw@<version>`. Registry installs need the cached archive for offline validation. If you clear the cache, run `npm ci` with registry access and the unchanged lockfile.
 
+## Guided start
+
+From the directory where you installed PCW, run `npx pcw`. Use the arrow keys and Enter. The menu offers setup on a fresh install, project status after setup, or diagnostics when setup is blocked. Ctrl+C cancels a prompt. Setup and starting a review both require confirmation, defaulting to **No**. The menu handles one action at a time.
+
+| Goal | Command |
+| --- | --- |
+| Set up the generic review profile | `npx pcw init` |
+| Check local setup and Git changes | `npx pcw status` |
+| Inspect a sibling checkout from a separate client | `npx pcw status --target ../app` |
+| Diagnose the package, profile and checkout | `npx pcw doctor --target ../app` |
+| Check a saved review handoff without starting work | `npx pcw continue` |
+
+The current directory owns the installation. Only the Git check follows `--target`. Enter plain paths without quotes or shell variables. A separate client need not be a Git repository. **Project status does not check claims.** Use [suite status](#check-recorded-claims) for that.
+
+Project status and doctor support `--json`. Exit 0 means the installation validated and the Git checkout was readable (possibly dirty). Exit 1 means setup is incomplete or the checkout is unavailable. Exit 2 means blocked installation or invalid arguments. Inspect `result.installation` and `result.checkout`; `ok` only means a report was produced. Neither command repairs files.
+
+In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The interactive shortcuts `init` and `continue` require a terminal. Agents should use [explicit installation](#verify-the-installation) and [guarded status](#check-a-saved-handoff). The menu's **Start an authorized review** uses the installed review profile and requires an externally approved authority file and separate run store. See [register a reviewed claim](#register-a-reviewed-claim).
+
 ## Try it before initialization
 
 Run `npx pcw --help` to see where to start, then `npx pcw demo`. The demo uses synthetic data in memory. It does not inspect or change your project. A shared package changes twice: a README edit leaves the review current, then an edit under `src/` invalidates it. Run `npx pcw demo --json` to see the matching path. This illustrates the evaluator, not a real verification result.
@@ -52,6 +70,8 @@ You don't need the earlier chat. You do need the run ID from `pcw run start`, ac
 npx pcw status --store "$STORE" --run "$RUN_ID"
 npx pcw status --store "$STORE" --run "$RUN_ID" --json
 ```
+
+In a terminal, run `npx pcw continue`, enter the run store directory, then paste the saved command exactly as printed (beginning with `pcw status`). PCW reads the identifiers, not shell instructions. Alternatively enter the run ID, saved digest and writer separately. Enter `-` only if no writer was assigned. This checks recorded history without resuming execution or granting permission.
 
 The text report includes a command with the full run ID, head digest and writer (when recorded). Save it at handoff time. In the next session, set `RUNS` to the same run store and use that saved command with your installed PCW executable. Never replace a conflicting handoff with a newly generated one just to get a match.
 
