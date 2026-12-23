@@ -81,9 +81,25 @@ Review the commits and paths. Repeat with the new preview's `--apply` suffix. Re
 - Add `--json` for `result.status`, `previewDigest` and, after a write or unchanged result, `checkpointDigest`. Errors exit nonzero. If the checkpoint differs or a write was interrupted, stop and reconcile against independently retained records. Do not substitute the store's own digest or delete locks to force success.
 - Observations alone do not create findings, claims or expectations. Register a reviewed claim separately. Changed file paths may be sensitive.
 
+## Discover declared dependencies
+
+From an installed project, run `npx pcw discover --target .` to list direct npm and Composer dependency names. No Git setup or suite store is required. To check a draft scope, explicitly name local package roots you want to compare:
+
+```sh
+npx pcw discover --target . --candidate base=../base --scope "$SCOPE" --json
+```
+
+Use physical directories. Repeat `--candidate ID=DIR` for up to 32 local packages. PCW matches exact package names within each ecosystem, not version ranges or resolved locations. It never follows package URLs, runs scripts, searches siblings or writes findings. Reports contain package names and target IDs; review them before sharing.
+
+- `possible-omission`: one candidate matches but its ID isn't in the draft dependencies. Check whether it affects the behavior under review.
+- `declared-target`: the ID appears in scope. Review its selectors separately. `selected: false` means a subject manifest falls outside the subject's selectors.
+- `candidate`: a single match without a supplied scope. `ambiguous`: several matches. `unmapped`: no supplied package matched.
+
+Only root `package.json` (dependencies, dev, optional and peer) and `composer.json` (require and require-dev) are inspected. A scope uses the target ID and dependency list shown below. Missing, malformed or unsupported inputs can stop discovery; use regular files up to 2 MiB. A successful scan is not a completeness check. Review imports, lockfiles, aliases, environment inputs and shared services yourself. Change scope only through a separate approval.
+
 ## Register a reviewed claim
 
-Use this for reviews **of the observed tree**, not a run that began before a fix. If code changed during work, observe the final commit and obtain a new review of it. Keep the run store, suite store and review files separate and outside the checkout. Use private regular files (0600, no symlinks, UTF-8 JSON, at most 8 MiB, no duplicate keys). For digest references use `sha256:` followed by the 64 lowercase hex digits of the **exact file bytes**. Keep the approved files and digests independently. A digest supplied by the same person who wrote the file does not prove approval.
+Use this for reviews **of the observed tree**, not a run that began before a fix. If code changed during work, observe the final commit and obtain a new review of it. Keep the run store, suite store and review files separate and outside the checkout. Use private regular files (0600, no symlinks, UTF-8 JSON, at most 8 MiB, no duplicate keys or noncanonical JSON escapes). For digest references use `sha256:` followed by the 64 lowercase hex digits of the **exact file bytes**. Keep the approved files and digests independently. A digest supplied by the same person who wrote the file does not prove approval.
 
 **1. Define scope before work.** The external authority must approve a scope like this. Use the snapshots returned by observation, not placeholders. Sort dependencies by target ID and selectors by kind then value, bytewise. Include the subject and every relevant shared dependency.
 
