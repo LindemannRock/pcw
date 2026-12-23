@@ -70,7 +70,7 @@ This [demonstration](validation/scenarios/suite-store-governance/) uses the repo
 
 ## Working with agents and CI
 
-To switch agents, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$STORE" --run "$RUN_ID" --json`. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
+To switch agents, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$STORE" --run "$RUN_ID" --json`. For a [guarded handoff](packages/product/cli/README.md#check-a-saved-handoff), pass the saved event digest and expected writer separately. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
 
 A skill tells an agent how to work. CI runs checks. PCW connects a result to the scope, code and evidence it was based on. You can use the [optional agent skill and CI template](integrations/agent-ci/) or work directly with the CLI.
 

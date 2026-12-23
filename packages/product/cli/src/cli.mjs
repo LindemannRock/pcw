@@ -9,6 +9,8 @@ const statusHelp = `Usage: pcw status --store DIR (--run ID | --expectations FIL
   --requirements FILE  Evaluate an unchanged approved list at a separately retained checkpoint.
   --approved DIGEST    Independently retained sha256: digest of the requirements file.
   --expected CHECKPOINT  Checkpoint digest saved after the last accepted operation.
+  --expected-head DIGEST  Run only: compare a saved headEventDigest. Conflict exits 1.
+  --expected-writer ID    With --expected-head: also compare the recorded implementer.
   --run ID             Recover a recorded run and its next action from a run store.
   --expectations FILE  Evaluate required claims in a separate v2 suite store.
                        Use a trusted checkpoint and a private expectation file.

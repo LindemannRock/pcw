@@ -149,12 +149,41 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await writeFile(reportPath, 'independent validation\n');
     const started = JSON.parse((await execFileAsync(pcw, ['run', 'start', '--profile', join(consumer, '.pcw', 'profile.json'), '--workflow', 'review', '--target', consumer, '--authority', authorityPath, '--store', store, '--json'], {encoding: 'utf8'})).stdout).result;
     const handoffArgs = ['status', '--store', store, '--run', started.runId];
-    const handoff = async () => JSON.parse((await execFileAsync(pcw, [...handoffArgs, '--json'])).stdout).result;
+    const handoff = async (...args) => JSON.parse((await execFileAsync(pcw, [...handoffArgs, ...args, '--json'])).stdout).result;
+    const guarded = (run, writer) => ['--expected-head', run.headEventDigest, ...(writer ? ['--expected-writer', writer] : [])];
+    const held = (...conflicts) => error => {
+      assert.equal(error.code, 1);
+      assert.equal(error.stderr, '');
+      const {ok, result} = JSON.parse(error.stdout);
+      assert.equal(ok, true);
+      assert.equal(result.handoff.status, 'hold');
+      assert.deepEqual(result.handoff.conflicts, conflicts);
+      assert.match(result.nextAction, /^HOLD/);
+      return true;
+    };
+    const initial = await handoff();
+    assert.equal(initial.handoff, undefined);
+    await assert.rejects(handoff(...guarded(initial.run, 'writer-1')), held('writer-mismatch'));
+    for (const args of [['--expected-writer', 'writer-1'], ['--expected-head', 'invalid'],
+      guarded(initial.run, 'bad name'), [...guarded(initial.run), ...guarded(initial.run)]]) {
+      await assert.rejects(handoff(...args), {code: 2});
+    }
     assert.equal((await handoff()).run.state, 'externally-authorized');
     await execFileAsync(pcw, ['run', 'begin', '--store', store, '--run', started.runId, '--implementer', 'writer-1', '--json'], {encoding: 'utf8'});
-    assert.equal((await handoff()).run.implementer, 'writer-1');
+    const active = (await handoff()).run;
+    assert.equal(active.implementer, 'writer-1');
+    assert.deepEqual((await handoff(...guarded(active, 'writer-1'))).handoff,
+      {status: 'matched', conflicts: [], writerChecked: true});
+    await assert.rejects(handoff(...guarded(active, 'writer-2')), held('writer-mismatch'));
+    await assert.rejects(handoff(...guarded(initial.run)), held('head-mismatch'));
+    assert.deepEqual((await handoff()).run, active);
     await execFileAsync(pcw, ['run', 'submit', '--store', store, '--run', started.runId, '--implementer', 'writer-1', '--result', resultPath, '--json'], {encoding: 'utf8'});
     const pending = await handoff();
+    await assert.rejects(handoff(...guarded(active, 'writer-2'), '--strict'), held('head-mismatch', 'writer-mismatch'));
+    await assert.rejects(execFileAsync(pcw, [...handoffArgs, ...guarded(active)]),
+      e => e.code === 1 && e.stdout.includes('head-mismatch') && e.stdout.includes('HOLD') && !e.stdout.includes(pending.nextAction));
+    assert.equal((await handoff(...guarded(pending.run))).handoff.writerChecked, false);
+    await assert.rejects(handoff(...guarded(pending.run), '--strict'), {code: 1});
     assert.equal(pending.run.state, 'awaiting-validation');
     assert.equal(pending.run.validator, null);
     assert.match(pending.nextAction, /different reviewer/);
@@ -200,6 +229,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
       }
       const last = await invoke('status', '--run', runId);
       assert.equal(last.run.state, terminal);
+      assert.equal((await invoke('status', '--run', runId, ...guarded(last.run))).nextAction, last.nextAction);
       assert.match(last.nextAction, terminal === 'interrupted' ? /new external authority/ : /rejection with the owner/);
       assert.ok(!JSON.stringify(last).includes('private context'));
     }
