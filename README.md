@@ -26,7 +26,7 @@ With the [local CLI installed](packages/product/cli/README.md#install-in-a-proje
 
 ## See it happen
 
-If your installed version lists `demo` in `npx pcw --help`, run `npx pcw demo`. It uses synthetic data and the same evaluator as `pcw status`. It neither reads your project nor creates a store. Use `npx pcw demo --json` to inspect the exact change that invalidated the review.
+Choose **Try the demo** in `npx pcw`. Would changing a shop’s tax rate affect checkout, receipts or product search? Try it, then compare a documentation edit. `npx pcw demo` opens the exercise directly, or shows both outcomes when output is redirected. The simulation uses PCW’s evaluator with fictional data, not real shop tests. `npx pcw demo --json` keeps the original single-consumer example for scripts.
 
 ### Try it with real Git history
 

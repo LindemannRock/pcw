@@ -72,10 +72,13 @@ const shortcuts = new Map([
   ['doctor', 'Usage: pcw doctor [--target DIR] [--json]\nCheck local installation and Git. No repairs or approvals.'],
   ['continue', 'Usage: pcw continue\nCheck saved run store, ID, head digest and writer. For automation: pcw status --store DIR --run ID --expected-head DIGEST [--expected-writer ID]'],
 ]);
-if (!argv.length || (argv.length === 1 && ['init', 'continue'].includes(argv[0]))) {
+if (!argv.length || (argv.length === 1 && ['init', 'continue', 'demo'].includes(argv[0]))) {
   if (process.stdin.isTTY && process.stdout.isTTY && !process.env.CI && process.env.TERM !== 'dumb') {
     const {guide} = await import('./guided.mjs');
     process.exitCode = await guide(argv[0], process, help);
+  } else if (argv[0] === 'demo') {
+    const {runDemo} = await import('./demo.mjs');
+    process.exitCode = runDemo([], process);
   } else if (!argv.length) process.stdout.write(help);
   else {
     process.stderr.write(shortcuts.get(argv[0]) + '\n');

@@ -36,7 +36,7 @@ In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The i
 
 ## Try it before initialization
 
-Run `npx pcw --help` to see where to start, then `npx pcw demo`. The demo uses synthetic data in memory. It does not inspect or change your project. A shared package changes twice: a README edit leaves the review current, then an edit under `src/` invalidates it. Run `npx pcw demo --json` to see the matching path. This illustrates the evaluator, not a real verification result.
+Choose **Try the demo** in `npx pcw`. A shop has three passing reviews. Change the tax rate or edit the tax guide, then see which reviews still apply and what to check next. Each choice starts from the same shop. No shop tests run and no files change. `npx pcw demo` opens the same exercise directly. In CI or with redirected output it prints both outcomes without prompts. For scripts, `npx pcw demo --json` retains the original single-consumer example with a README edit and a source edit.
 
 **First time here?** Try the demo first. To see your own files change, try [a checkout comparison](#has-my-checkout-changed). Stop there if all you need is a snapshot. For a review that another person can resume, [track the repositories](#track-committed-changes), [register the review](#register-a-reviewed-claim), then [check it against live files](#check-the-working-trees-too). Type `npx pcw run validate --help` for an individual command.
 

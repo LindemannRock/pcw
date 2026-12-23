@@ -2,7 +2,7 @@
 import * as p from './terminal.mjs';
 import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runDiscovery} from './discover.mjs';
-import {runDemo} from './demo.mjs';
+import {changes, explain, shopIntro} from './demo.mjs';
 import {runInstallationCli} from './installation-cli.mjs';
 import {installationLine, runProjectCli, setupState} from './project.mjs';
 import {displayPath, runStatusCli} from './status-cli.mjs';
@@ -51,10 +51,28 @@ async function confirm(message) {
   if (await p.confirm({message, initialValue: false}) !== true) throw cancel;
 }
 
+export async function shopDemo(select = p.select) {
+  p.log.info('Your shop · simulated review\n\n' + shopIntro.join('\n'));
+  let last;
+  for (;;) {
+    const path = await select({
+      message: last ? 'Try another change from the original shop?' : 'What would you like to change?',
+      options: [...changes.map(change => ({label: change.label, value: change.path})), {label: 'Finish demo', value: 'done'}],
+      initialValue: changes.find(change => change.path !== last).path,
+    });
+    if (p.isCancel(path) || path === 'done') break;
+    p.log.info('Which reviews still apply?\n\n' + explain(path));
+    last = path;
+  }
+  p.outro('No tests ran or files changed. Run npx pcw to return to the menu.');
+  return 0;
+}
+
 export async function guide(command, io, help) {
   const line = message => p.log.info(message);
   try {
     p.intro('LindemannRock  /  Proof-Carrying Workflows');
+    if (command === 'demo') return shopDemo();
     line(displayPath(process.cwd()));
     if (command !== 'continue') {
       const setup = await setupState();
@@ -69,9 +87,9 @@ export async function guide(command, io, help) {
         return setup.status === 'valid' ? 0 : 2;
       }
     }
-    if (['help', 'demo', 'exit'].includes(command)) p.outro(command === 'exit' ? 'No changes made.' : 'PCW');
+    if (['help', 'exit'].includes(command)) p.outro(command === 'exit' ? 'No changes made.' : 'PCW');
     if (command === 'exit') return 0;
-    if (command === 'demo') return runDemo([], io);
+    if (command === 'demo') return shopDemo();
     if (command === 'help') {
       io.stdout.write(help);
       return 0;

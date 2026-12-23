@@ -8,6 +8,8 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
 import {createStoredSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/inspection';
+import {shopDemo} from '../src/guided.mjs';
+import {shopReview} from '../src/demo.mjs';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
 
 const exec = promisify(execFile);
@@ -18,6 +20,28 @@ async function inventory(root) {
     return [path, createHash('sha256').update(await readFile(path)).digest('hex')];
   }));
 }
+
+test('guided demo renders both results with the shipped terminal helpers and exits', async () => {
+  const choices = ['src/rate.js', 'README.md', 'done'];
+  assert.equal(await shopDemo(async ({options}) => {
+    const choice = choices.shift();
+    assert.ok(options.some(option => option.value === choice));
+    return choice;
+  }), 0);
+  assert.equal(choices.length, 0);
+});
+
+test('each shop experiment evaluates a fresh review and only the two tax consumers need a recheck', () => {
+  const [checkout, receipt, search] = shopReview('src/rate.js');
+  for (const row of [checkout, receipt]) {
+    assert.equal(row.status, 'invalidated');
+    assert.equal(row.invalidations[0].relationship, 'cross-target');
+    assert.equal(row.invalidations[0].path, 'src/rate.js');
+  }
+  assert.equal(search.status, 'current');
+  assert.deepEqual(shopReview('README.md').map(row => row.status), ['current', 'current', 'current']);
+  assert.deepEqual(shopReview('src/rate.js'), [checkout, receipt, search]);
+});
 
 test('installed status evaluates only retained observations and rejects stale checkpoint inputs', async t => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'pcw-status-')));
@@ -48,8 +72,13 @@ test('installed status evaluates only retained observations and rejects stale ch
     }
     const human = (await invoke('demo')).stdout;
     assert.match(human, /synthetic data/);
-    assert.match(human, /README.md → consumer review: current/);
-    assert.match(human, /src\/shared.mjs → consumer review: invalidated/);
+    const [guide, rate] = human.split('Change the tax rate');
+    assert.match(guide, /README.md/);
+    assert.equal(guide.match(/Still valid/g).length, 3);
+    assert.match(rate, /Check again +Checkout total/);
+    assert.match(rate, /Check again +Receipt total/);
+    assert.match(rate, /Still valid +Product search/);
+    assert.match(rate, /\$21\.20/);
     const {stdout, stderr} = await invoke('demo', '--json');
     assert.equal(stderr, '');
     assert.equal((await invoke('demo', '--json')).stdout, stdout);
