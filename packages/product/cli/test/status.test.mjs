@@ -40,6 +40,12 @@ test('installed status evaluates only retained observations and rejects stale ch
     const invoke = (...args) => exec(pcw, args, {cwd: empty});
     for (const flag of ['--help', '-h', 'help']) assert.match((await invoke(flag)).stdout, /pcw demo/);
     assert.match((await invoke('status', '--help')).stdout, /No live checkout/);
+    for (const [group, action] of [['profile', 'validate'], ['installation', 'init'], ['target', 'compare'],
+      ['run', 'validate'], ['suite', 'claim'], ['draft', 'authority']]) {
+      for (const args of [[group, action, '--help'], ['help', group, action], [group, '-h']]) {
+        assert.ok((await invoke(...args)).stdout.includes('pcw ' + group + ' ' + action));
+      }
+    }
     const human = (await invoke('demo')).stdout;
     assert.match(human, /synthetic data/);
     assert.match(human, /README.md → consumer review: current/);
@@ -163,9 +169,17 @@ test('installed status evaluates only retained observations and rejects stale ch
       profileId: profileInfo.id, profileDigest: profileInfo.digest, workflowId: 'review', baselineSnapshot: snapshot,
       domainAuthorityDigest: hash(await readFile(scopePath)),
     });
+    const draft = async (kind, checkpoint, ...extra) => JSON.parse((await exec(pcw, ['draft', kind, '--scope', scopePath,
+      '--approved', hash(await readFile(scopePath)), '--store', storePath, '--expected', checkpoint, ...extra], {cwd: project})).stdout);
+    const prepared = await draft('authority', priorCheckpoint, '--profile', profile, '--id', reviewId);
+    assert.deepEqual(prepared, {approval: 'pending', ...JSON.parse(await readFile(authority))});
+    await assert.rejects(json('run', 'start', '--profile', profile, '--target', project, '--workflow', 'review',
+      '--authority', await privateFile('pending.json', prepared), '--store', runs), e => e.stdout.includes('authority.invalid'));
     const {runId} = await json('run', 'start', '--profile', profile, '--target', project, '--workflow', 'review',
       '--authority', authority, '--store', runs);
     const run = ['--store', runs, '--run', runId];
+    const source = ['--runs', runs, '--run', runId];
+    await assert.rejects(draft('mapping', priorCheckpoint, ...source), /draft.run-not-validated/);
     await json('run', 'begin', ...run, '--implementer', 'writer');
     await json('run', 'submit', ...run, '--implementer', 'writer', '--result', await privateFile('result', {tests: 'passed', reviewId}));
     const validation = [...run, '--decision', 'valid', '--report', await privateFile('report', {verified: identity.claimId, reviewId})];
@@ -181,12 +195,25 @@ test('installed status evaluates only retained observations and rejects stale ch
     const mapping = {storeId: 'example', checkpointDigest: priorCheckpoint,
       mapping: {format: 'proof-carrying-workflows.orchestrator-v1-import-authority', version: '2', id: reviewId,
         sourceRunId: runId, sourceHeadDigest: history.headEventDigest, targetId: identity.targetId, targetSnapshot: snapshot}};
+    const pending = await draft('mapping', priorCheckpoint, ...source);
+    assert.deepEqual(pending, {approval: 'pending', ...mapping, mapping: {...mapping.mapping, id: runId}});
+    await assert.rejects(invoke(...await inputArgs('import', pending)), rejected('review.fields'));
+    await assert.rejects(draft('acceptance', priorCheckpoint, ...source), /draft.import-required/);
+    await privateFile(reviewId + '-scope.json', {...scope, claimId: 'different'});
+    await assert.rejects(draft('mapping', priorCheckpoint, ...source), /run.scope-mismatch/);
+    await privateFile(reviewId + '-scope.json', scope);
     const copy = await inputArgs('import', mapping);
     const copyPreview = await suite(...copy);
     const receipt = await suite(...copy, '--apply', copyPreview.previewDigest);
     const decision = {storeId: 'example', checkpointDigest: receipt.checkpointDigest, decision: 'accept-behavior',
       ...identity, runId, headDigest: history.headEventDigest, reviewer: 'verifier', resultDigest: history.resultDigest,
       reportDigest: history.reportDigest, authorityDigest: history.authorityDigest, dependencies, previousClaimDigest};
+    await assert.rejects(draft('acceptance', priorCheckpoint, ...source), /draft.checkpoint-mismatch/);
+    const proposed = await draft('acceptance', receipt.checkpointDigest, ...source);
+    assert.deepEqual(proposed, {...decision, decision: 'pending'});
+    await assert.rejects(invoke(...await inputArgs('claim', proposed)), rejected('review.acceptance-required'));
+    const text = (await exec(pcw, ['status', ...run])).stdout;
+    assert.ok(text.includes('--run ' + runId + ' --expected-head ' + history.headEventDigest + ' --expected-writer writer'));
     return {inputArgs, decision, runId};
   }
   const {inputArgs, decision, runId} = await review('approved', identity, dependencies, lastCheckpoint);
@@ -307,17 +334,27 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.ok(display.includes('z\\u{202e}\\u{2028}\\u{9b}.js'));
   assert.doesNotMatch(display, /[\u202e\u2028\u009b]/u);
   assert.equal(initial.liveTargets, 'unchecked');
+  const live = ['--live', 'consumer=' + project, '--live', 'base=' + base];
+  const hold = reason => error => error.code === 1 && JSON.parse(error.stdout).result.checks.some(row => row.status === reason);
+  assert.equal((await report(...live, '--strict')).liveTargets, 'matched');
+  await assert.rejects(report(...live.slice(0, 2)), hold('missing-root'));
+  await assert.rejects(report(...live, '--live', 'unknown=' + root), hold('unobserved'));
+  await assert.rejects(report(...live.slice(0, 2), '--live', 'base=' + join(root, 'absent')), hold('unreadable'));
+  await assert.rejects(report(...live, '--package', 'base=' + project), rejected('status.mapping-conflict'));
   await writeFile(join(base, 'shared.js'), 'dirty');
+  await assert.rejects(report(...live), hold('dirty'));
   await assert.rejects(invoke(...observeArgs('base', base, (await createStoredSuiteCheckpoint({storePath})).digest)),
     rejected('suite.dirty-target'));
   assert.deepEqual(await report(), initial);
   assert.deepEqual(await inventory(storePath), before);
   await writeFile(join(base, 'shared.js'), 'export const value = 1;');
   const second = await commit(base, 'README.md', 'unrelated');
+  await assert.rejects(report(...live), hold('changed'));
   await observe('base', base, second, first);
   await assert.rejects(status('--json'), e => e.code === 4 && JSON.parse(e.stdout).error.code === 'evaluation.checkpoint-mismatch');
   await retain();
   assert.equal((await report('--strict')).evaluation.status, 'current');
+  assert.equal((await report(...live, '--strict')).liveTargets, 'matched');
   const third = await commit(base, 'shared.js', 'export const value = 0;');
   const observed = await observe('base', base, third, second);
   await assert.rejects(evaluate(accepted.checkpointDigest), rejected('evaluation.checkpoint-mismatch'));

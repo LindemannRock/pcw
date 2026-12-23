@@ -11,6 +11,7 @@
   "packages/product/cli/src/demo.mjs",
   "packages/product/cli/src/discover.mjs",
   "packages/product/cli/src/distribution.mjs",
+  "packages/product/cli/src/draft.mjs",
   "packages/product/cli/src/index.mjs",
   "packages/product/cli/src/installation-cli.mjs",
   "packages/product/cli/src/installation.mjs",

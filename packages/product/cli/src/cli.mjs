@@ -15,10 +15,12 @@ const statusHelp = `Usage: pcw status --store DIR (--run ID | --expectations FIL
   --expectations FILE  Evaluate required claims in a separate v2 suite store.
                        Use a trusted checkpoint and a private expectation file.
 
+  --live ID=DIR        Suite only. Repeat for each subject and dependency.
+                       A missing, dirty, unreadable or changed tree exits 1.
   --package ID=DIR     Suite only. Repeat for each subject and local package to
                        compare direct npm and Composer declarations with scope.
 
-Read-only. No live checkout freshness check. With --strict, history alone,
+Read-only. No live checkout comparison unless --live is supplied. With --strict, history alone,
 a non-current claim or a dependency hold returns 1. No store yet? Try pcw demo.
 `;
 
@@ -27,6 +29,11 @@ const help = `Proof-Carrying Workflows (PCW)
 Start here:
   pcw demo [--json]                Try a shared dependency change without setup.
   pcw discover --target .          Review npm and Composer dependencies.
+  pcw target --help                Check a Git checkout without a store.
+  pcw profile --help               Inspect available workflows.
+  pcw installation --help          Initialize or validate your project.
+  pcw run --help                   Start or review authorized work.
+  pcw draft --help                 Prepare review forms without approving them.
   pcw suite --help                 Preview setup and record committed changes.
   pcw status --help                Continue from an existing store.
 
@@ -41,10 +48,33 @@ authority. See the installed README for prerequisites and handoff guidance.
 `;
 
 const argv = process.argv.slice(2);
-const topic = argv.length !== 2 ? null :
-  argv[0] === 'help' ? argv[1] : ['--help', '-h'].includes(argv[1]) ? argv[0] : null;
+const topics = {
+  installation: ['init --project DIR --profile generic-repository', 'validate --project DIR', 'update --project DIR --expected INSTALLATION_DIGEST'],
+  profile: ['validate --profile FILE'],
+  target: ['snapshot --target DIR', 'compare --target DIR --expected SNAPSHOT'],
+  run: ['start --profile FILE --workflow ID --target DIR --authority FILE --store DIR',
+    'begin --store DIR --run ID --implementer ID', 'submit --store DIR --run ID --implementer ID --result FILE',
+    'validate --store DIR --run ID --validator ID --decision valid|invalid --report FILE',
+    'show --store DIR --run ID', 'verify --store DIR --run ID', 'interrupt --store DIR --run ID --actor ID --reason REASON'],
+};
+const requested = argv[0] === 'help' ? argv.slice(1) :
+  ['--help', '-h'].includes(argv.at(-1)) ? argv.slice(0, -1) : [];
+const topic = requested.length === 1 || (requested.length === 2 && !requested[1].startsWith('-')) ? requested[0] : null;
 if (!argv.length || (argv.length === 1 && ['--help', '-h', 'help'].includes(argv[0]))) {
   process.stdout.write(help);
+} else if (Object.hasOwn(topics, topic)) {
+  const lines = topics[topic].filter(line => !requested[1] || line.split(' ')[0] === requested[1]);
+  if (!lines.length) {
+    process.stderr.write('Unknown operation. Try pcw ' + topic + ' --help\n');
+    process.exitCode = 2;
+  } else {
+    process.stdout.write('Usage (add --json for structured output):\n' + lines.map(line => '  pcw ' + topic + ' ' + line + '\n').join(''));
+    if (topic === 'run') process.stdout.write('Use a separate run store. Start only with external authority. Validation requires a different actor. Resume with pcw status --help.\n');
+  }
+} else if (topic === 'draft' || argv[0] === 'draft') {
+  const {runDraft, usage} = await import('./draft.mjs');
+  if (topic) process.stdout.write(usage);
+  else process.exitCode = await runDraft(argv.slice(1), process);
 } else if (topic === 'discover' || argv[0] === 'discover') {
   const {runDiscovery} = await import('./discover.mjs');
   process.exitCode = await runDiscovery(topic === 'discover' ? ['--help'] : argv.slice(1), process);

@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {reviewDependencies} from './discover.mjs';
+import {addMapping, reviewDependencies} from './discover.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {inspectRunHandoff, OrchestratorError} from '@proof-carrying-workflows/orchestrator/inspection';
@@ -25,13 +25,15 @@ const claimActions = {
 
 function parse(argv) {
   const mappings = [];
+  const roots = new Map();
   const flags = Object.create(null);
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
-    if (flag === '--package') {
+    if (flag === '--package' || flag === '--live') {
       const mapping = argv[++i];
       if (!mapping || mapping.startsWith('--')) throw new SuiteStoreError('status.flag-value');
-      mappings.push(mapping);
+      if (flag === '--live') addMapping(roots, mapping);
+      else mappings.push(mapping);
       continue;
     }
     if (Object.hasOwn(flags, flag)) throw new SuiteStoreError('status.duplicate-flag');
@@ -42,6 +44,12 @@ function parse(argv) {
       flags[flag] = value;
     } else throw new SuiteStoreError('status.unknown-flag');
   }
+  for (const mapping of mappings) {
+    if (roots.size) {
+      const [id] = mapping.split('=');
+      if (roots.has(id) && roots.get(id) !== resolve(mapping.slice(id.length + 1))) throw new SuiteStoreError('status.mapping-conflict');
+    }
+  }
   const head = flags['--expected-head'];
   const writer = flags['--expected-writer'];
   if ((head && (!flags['--run'] || !/^sha256:[0-9a-f]{64}$/u.test(head))) ||
@@ -51,14 +59,49 @@ function parse(argv) {
   const requirements = flags['--requirements'];
   const approved = flags['--approved'];
   const checkpoint = flags['--expected'];
-  if (!flags['--store'] || (mappings.length && flags['--run']) || [flags['--run'], flags['--expectations'], requirements].filter(Boolean).length !== 1 ||
+  if (!flags['--store'] || ((mappings.length || roots.size) && flags['--run']) || [flags['--run'], flags['--expectations'], requirements].filter(Boolean).length !== 1 ||
       (requirements ? !approved || !checkpoint : approved || checkpoint)) {
     throw new SuiteStoreError('status.usage');
   }
-  return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations'], requirements, approved, checkpoint, mappings, head, writer};
+  return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations'], requirements, approved, checkpoint, mappings, roots, head, writer};
 }
 
-async function report({storePath, runId, expectations, requirements, approved, checkpoint, mappings, head, writer}) {
+async function checkLive(roots, details, state) {
+  const {inspectCheckout} = await import('@proof-carrying-workflows/suite-store/tracking');
+  const ids = new Set();
+  for (const row of details) {
+    ids.add(row.targetId);
+    for (const dep of row.dependencies) ids.add(dep.targetId);
+  }
+  if (new Set(roots.values()).size !== roots.size) throw new SuiteStoreError('status.duplicate-root');
+  const checks = [];
+  for (const targetId of [...new Set([...ids, ...roots.keys()])].sort()) {
+    const expected = state.targetHeads.get(targetId)?.snapshot ?? null;
+    const path = roots.get(targetId);
+    if (!path || !expected) {
+      checks.push({targetId, status: !path ? 'missing-root' : 'unobserved'});
+      continue;
+    }
+    try {
+      const {snapshot, changeCount} = await inspectCheckout(path);
+      const status = changeCount ? 'dirty' : snapshot !== expected ? 'changed' : 'matched';
+      checks.push({targetId, expected, snapshot, changeCount, status});
+    } catch {
+      checks.push({targetId, status: 'unreadable'});
+    }
+  }
+  return checks;
+}
+
+const liveActions = {
+  'missing-root': 'Supply the missing --live ID=DIR mapping.',
+  unobserved: 'Review the target ID and record a baseline before relying on this result.',
+  dirty: 'Review uncommitted changes before relying on recorded evidence.',
+  changed: 'Review the new commit and preview a suite observation.',
+  unreadable: 'Check that the supplied directory is a readable physical Git root.',
+};
+
+async function report({storePath, runId, expectations, requirements, approved, checkpoint, mappings, roots, head, writer}) {
   if (runId) {
     const run = await inspectRunHandoff({storePath, runId});
     const result = {...header, kind: 'run', history: 'verified', currentness: 'unchecked', run, nextAction: runActions[run.state]};
@@ -90,11 +133,17 @@ async function report({storePath, runId, expectations, requirements, approved, c
   const first = evaluation.results.find(row => row.status !== 'current');
   const dependencyReview = mappings.length ? await reviewDependencies(mappings, details) : null;
   const warning = dependencyReview?.reviews.find(row => row.warnings.length);
-  const nextAction = warning
+  const checks = roots.size ? await checkLive(roots, details, state) : null;
+  const issue = checks?.find(row => row.status !== 'matched');
+  const live = checks ? {liveTargets: issue ? 'hold' : 'matched', checks} : {};
+  const nextAction = issue
+    ? issue.targetId + ': HOLD. ' + liveActions[issue.status]
+    : warning
     ? identity(warning) + ': HOLD. Review dependency warnings with the scope owner before relying on these results.'
     : first ? identity(first) + ': ' + claimActions[first.status]
+    : checks ? 'Recorded claims are current and mapped snapshots match. Confirm scope and evidence before relying on them.'
     : 'Confirm live targets still match the recorded observations before relying on these claims.';
-  return {...header, kind: 'suite', ...(requirements ? {requirementsDigest: approved} : {}), evaluation, details, ...(dependencyReview ? {dependencyReview} : {}), nextAction};
+  return {...header, ...live, kind: 'suite', ...(requirements ? {requirementsDigest: approved} : {}), evaluation, details, ...(dependencyReview ? {dependencyReview} : {}), nextAction};
 }
 
 function identity(row) {
@@ -116,10 +165,19 @@ function human(result) {
         'Writer comparison: ' + (writerChecked ? 'performed' : 'unchecked'));
     }
     for (const [key, value] of Object.entries(result.run)) lines.push(key + ': ' + (value ?? '—'));
+    if (result.handoff?.status !== 'hold') {
+      const {runId, headEventDigest, implementer} = result.run;
+      lines.push('Save for the next session (set RUNS to your run store):',
+        'pcw status --store "$RUNS" --run ' + runId + ' --expected-head ' + headEventDigest +
+        (implementer ? ' --expected-writer ' + implementer : ''));
+    }
   } else {
     const evaluation = result.evaluation;
-    lines.push('Recorded claims: ' + evaluation.status + '. Live targets: unchecked.',
+    lines.push('Recorded claims: ' + evaluation.status + '. Live targets: ' + result.liveTargets + '.',
       'Checkpoint: ' + evaluation.checkpointDigest, 'Expectations: ' + evaluation.expectationSetId);
+    if (result.checks) {
+      for (const row of result.checks) lines.push('  ' + row.targetId + ': ' + row.status);
+    } else lines.push('Recorded history only. Add --live ID=DIR for each checkout to compare it now.');
     if (result.requirementsDigest) lines.push('Requirements: ' + result.requirementsDigest);
     if (result.dependencyReview) {
       const {status, advisory, mappedTargets, reviews} = result.dependencyReview;
@@ -159,7 +217,7 @@ export async function runStatusCli(argv, io) {
   try {
     const result = await report(parse(argv));
     io.stdout.write(json ? stableStringify({ok: true, result}) : human(result));
-    if (result.handoff?.status === 'hold') return 1;
+    if (result.liveTargets === 'hold' || result.handoff?.status === 'hold') return 1;
     return argv.includes('--strict') && (result.evaluation?.status !== 'current' || result.dependencyReview?.status === 'hold') ? 1 : 0;
   } catch (error) {
     const safe = error instanceof SuiteStoreError || error instanceof OrchestratorError

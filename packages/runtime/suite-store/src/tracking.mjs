@@ -13,7 +13,12 @@ import {readSuiteStore} from './store-read.mjs';
 import {verifySuiteLedger} from './verification.mjs';
 import {appendSuiteRecord} from './write-operation.mjs';
 
-export {reviewSuite} from './review.mjs';
+export async function inspectCheckout(repositoryPath) {
+  const {repositoryState, changeSet} = await captureGitWorktreeRoot(repositoryPath);
+  return {snapshot: repositoryState.resultSnapshot, changeCount: changeSet.changes.length};
+}
+
+export {reviewSuite, readReviewScope} from './review.mjs';
 
 function confirm(plan, storePath, repositoryPath, apply) {
   // Physical paths bind this local confirmation, never the portable record.

@@ -2,12 +2,18 @@
 import {openExistingRunStore, readReferencedObjects, readRun} from './store-read.mjs';
 import {verifyRunHistory} from './verification.mjs';
 
-export {OrchestratorError} from './errors.mjs';
+import {OrchestratorError} from './errors.mjs';
+export {OrchestratorError};
 
-async function inspectHistory({storePath, runId}) {
+async function inspectHistory({storePath, runId, expectedScopeDigest}) {
   const root = await openExistingRunStore(storePath);
   const {events} = await readRun(root, runId);
-  const summary = verifyRunHistory(events, await readReferencedObjects(root, events));
+  const objects = await readReferencedObjects(root, events);
+  const summary = verifyRunHistory(events, objects);
+  if (expectedScopeDigest !== undefined &&
+      JSON.parse(objects.get(events[0].payload.authority.digest)).domainAuthorityDigest !== expectedScopeDigest) {
+    throw new OrchestratorError('run.scope-mismatch', 3);
+  }
   return {summary, events};
 }
 

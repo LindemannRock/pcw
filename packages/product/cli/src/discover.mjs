@@ -68,7 +68,7 @@ async function read(path, optional = false) {
   } finally { await handle.close(); }
 }
 
-function addMapping(candidates, value) {
+export function addMapping(candidates, value) {
   const at = value.indexOf('=');
   const id = value.slice(0, at);
   check(at > 0 && at < value.length - 1 && validId(id) && !candidates.has(id) && candidates.size < 32);
@@ -133,7 +133,7 @@ async function discover({target, scope, candidates}) {
   const names = new Map();
   const roots = new Set([target]);
   for (const [id, root] of candidates) {
-    check(!roots.has(root) && id !== subject);
+    check(!roots.has(root) && id !== subject, 'discover.exclude-subject-and-duplicate-roots');
     roots.add(root);
     indexNames(names, id, await packages(root), true);
   }

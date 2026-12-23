@@ -20,6 +20,8 @@ Keep the archive in place for validation and reinstalls. If your exact version i
 
 Run `npx pcw --help` to see where to start, then `npx pcw demo`. The demo uses synthetic data in memory. It does not inspect or change your project. A shared package changes twice: a README edit leaves the review current, then an edit under `src/` invalidates it. Run `npx pcw demo --json` to see the matching path. This illustrates the evaluator, not a real verification result.
 
+**First time here?** Try the demo first. To see your own files change, try [a checkout comparison](#has-my-checkout-changed). Stop there if all you need is a snapshot. For a review that another person can resume, [track the repositories](#track-committed-changes), [register the review](#register-a-reviewed-claim), then [check it against live files](#check-the-working-trees-too). Type `npx pcw run validate --help` for an individual command.
+
 ## Verify the installation
 
 ```sh
@@ -50,6 +52,8 @@ You don't need the earlier chat. You do need the run ID from `pcw run start`, ac
 npx pcw status --store "$STORE" --run "$RUN_ID"
 npx pcw status --store "$STORE" --run "$RUN_ID" --json
 ```
+
+The text report includes a command with the full run ID, head digest and writer (when recorded). Save it at handoff time. In the next session, set `RUNS` to the same run store and use that saved command with your installed PCW executable. Never replace a conflicting handoff with a newly generated one just to get a match.
 
 For an agent with terminal access, give it the two inputs and this instruction:
 
@@ -117,6 +121,8 @@ Only root `package.json` (dependencies, dev, optional and peer) and `composer.js
 
 Use this for reviews **of the observed tree**, not a run that began before a fix. If code changed during work, observe the final commit and obtain a new review of it. Keep the run store, suite store and review files separate and outside the checkout. Use private regular files (0600, no symlinks, UTF-8 JSON, at most 8 MiB, no duplicate keys or noncanonical JSON escapes). For digest references use `sha256:` followed by the 64 lowercase hex digits of the **exact file bytes**. Keep the approved files and digests independently. A digest supplied by the same person who wrote the file does not prove approval.
 
+The following example reviews an app and a shared dependency. Start with a clean app and a clean sibling repository named `base`. Use [the observation steps](#track-committed-changes) for both (`app=.`, then `base=../base`). Keep `STORE` for the suite and `RUNS` for a separate run history. Set the file variables below to paths in a private directory outside both checkouts and stores. Define the [requirements](#check-recorded-claims) independently before you start.
+
 **1. Define scope before work.** The external authority must approve a scope like this. Use the snapshots returned by observation, not placeholders. Sort dependencies by target ID and selectors by kind then value, bytewise. Include the subject and every relevant shared dependency.
 
 ```json
@@ -130,13 +136,19 @@ Use this for reviews **of the observed tree**, not a run that began before a fix
 }
 ```
 
-The run authority's `domainAuthorityDigest` must equal this scope file's digest. Use the observed app snapshot for `baselineSnapshot`. Use `pcw profile validate --profile .pcw/profile.json` for the profile ID and digest. The external run authority JSON has exactly these fields:
+Save it as `$SCOPE`. Set `SCOPE_DIGEST` to the independently approved digest. To calculate a file digest for comparison, use:
 
-```json
-{"format":"proof-carrying-workflows.run-authority","version":"1","id":"review-1","profileId":"generic-repository","profileDigest":"<profile digest>","workflowId":"review","baselineSnapshot":"<app snapshot>","domainAuthorityDigest":"<scope digest>"}
+```sh
+node -e 'console.log("sha256:" + require("node:crypto").createHash("sha256").update(require("node:fs").readFileSync(process.argv[1])).digest("hex"))' "$SCOPE"
 ```
 
-Start the authorized review. Use the returned run ID for `RUN_ID`. The writer submits the result. A different reviewer checks the actual behavior and supplies a report and decision (`valid` or `invalid`).
+Draft the authority instead of copying identifiers by hand. This prints JSON; it never approves work. Save successful output to a **new** private file. The scope digest binds the exact bytes, including whitespace. Have the authority owner review the scope, profile, workflow and baseline and remove the `approval` field only if authorized. Use the approved file as `$AUTHORITY`.
+
+```sh
+npx pcw draft authority --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$STORE" --expected "$CHECKPOINT" --profile .pcw/profile.json --id review-1
+```
+
+Start the authorized review. Use the returned run ID for `RUN_ID`. The writer submits the result. Set `RESULT` and `REPORT` to nonempty evidence files, not inline messages. A different reviewer checks the actual behavior and supplies a report and decision (`valid` or `invalid`).
 
 ```sh
 npx pcw run start --profile .pcw/profile.json --workflow review --target . --authority "$AUTHORITY" --store "$RUNS"
@@ -146,10 +158,10 @@ npx pcw run validate --store "$RUNS" --run "$RUN_ID" --validator verifier --deci
 npx pcw status --store "$RUNS" --run "$RUN_ID" --json
 ```
 
-**2. Copy a validated run.** This includes actual artifact bytes. Check privacy and destination first. Obtain an approved mapping file and its independent digest. Use `result.run.headEventDigest` from status. The checkpoint must be the one retained before import.
+**2. Copy a validated run.** This includes actual artifact bytes. Check privacy and destination first. Use the saved checkpoint from before import. The draft binds this run to the observed app snapshot. Have the mapping owner verify the destination, head and snapshot, then remove the `approval` field if authorized. Set `MAPPING` and `MAPPING_DIGEST` to the approved file and its separately retained digest.
 
-```json
-{"storeId":"example","checkpointDigest":"<checkpoint>","mapping":{"format":"proof-carrying-workflows.orchestrator-v1-import-authority","version":"2","id":"map-1","sourceRunId":"<run ID>","sourceHeadDigest":"<head digest>","targetId":"app","targetSnapshot":"<app snapshot>"}}
+```sh
+npx pcw draft mapping --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$STORE" --expected "$CHECKPOINT" --runs "$RUNS" --run "$RUN_ID"
 ```
 
 ```sh
@@ -158,10 +170,10 @@ npx pcw suite import --store "$STORE" --id example --expected "$CHECKPOINT" --ru
 
 Review the preview and repeat with its `--apply` digest. Save the new checkpoint and update `CHECKPOINT`. Importing a run issues no claim.
 
-**3. Record the separate behavioral decision.** Only after independent acceptance, obtain this decision and its digest. Replace the empty dependencies below with the exact array from scope. Copy the run, authority, result and report digests from `result.run`. Use null for a first claim, otherwise the prior claim digest. Retain this decision externally; the store records its digest.
+**3. Record the separate behavioral decision.** The draft uses the imported run, exact dependencies and prior claim digest. The independent reviewer must decide whether the evidence demonstrates the required behavior. Only on acceptance should they change `"decision": "pending"` to `"decision": "accept-behavior"`. Otherwise stop. Retain the final file (`ACCEPTANCE`) and independently approved digest (`ACCEPTANCE_DIGEST`) outside the store.
 
-```json
-{"storeId":"example","checkpointDigest":"<after import>","decision":"accept-behavior","targetId":"app","workflowId":"review","claimId":"behavior","runId":"<run ID>","headDigest":"<headEventDigest>","reviewer":"verifier","resultDigest":"<resultDigest>","reportDigest":"<reportDigest>","authorityDigest":"<authorityDigest>","dependencies":[],"previousClaimDigest":null}
+```sh
+npx pcw draft acceptance --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$STORE" --expected "$CHECKPOINT" --runs "$RUNS" --run "$RUN_ID"
 ```
 
 ```sh
@@ -219,7 +231,19 @@ The expectation file is UTF-8 JSON, at most 8 MiB. Use plain ASCII identifiers a
 
 Before relying on a result, compare the listed dependencies and selectors with the actual inputs, including shared repositories, configuration and generated files. Check for later commits and uncommitted edits. If coverage is incomplete, stop and ask the owner for updated observations and expectations. Never replace the expected digest just to make a mismatch disappear.
 
-Both modes are read-only. By default neither reads live targets. Neither reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains, except for a guarded run handoff conflict (exit 1). With `--strict`, exit 1 means at least one required claim isn't current, a dependency review is on hold, or only history was checked. Exit 2 indicates invalid input (including a missing or unsafe run store path); exit 3 indicates a requirements digest mismatch; exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
+Both modes are read-only. By default neither reads live targets. Neither reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains, except for a guarded run handoff conflict or live checkout hold (exit 1). With `--strict`, exit 1 means at least one required claim isn't current, a dependency review is on hold, or only history was checked. Exit 2 indicates invalid input (including a missing or unsafe run store path); exit 3 indicates a requirements digest mismatch; exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
+
+## Check the working trees too
+
+From the app root, add one `--live ID=DIR` per subject and recorded dependency (up to 32 distinct physical Git roots). Use either suite status mode. For the two-repository example:
+
+```sh
+npx pcw status --store "$STORE" --requirements "$REQUIREMENTS" --approved "$REQUIREMENTS_DIGEST" --expected "$CHECKPOINT" --live app=. --live base=../base --strict
+```
+
+You should see **Recorded claims: current. Live targets: matched.** only when both checks succeed. In a disposable checkout, edit a tracked file without committing. Repeat the command: recorded history is unchanged, but the live check reports `dirty` and exits 1. Restore your test edit and compare again. A committed change to the tree instead reports `changed`: review it and preview an observation before recording it.
+
+Without `--live`, freshness is `unchecked`. With it, any missing mapping, unobserved target, unreadable root, dirty or different tree means `hold` even without strict mode. Inspect `result.checks` in JSON. Matching trees cannot restore an invalidated claim. This is a sequence of snapshots, not a lock or proof of repository identity. Ignored untracked files and undeclared dependencies are outside the check. Use `--package` separately or alongside it for manifest hints.
 
 ## Check dependencies during handoff
 

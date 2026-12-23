@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {CLAIM_FORMAT, VERSION} from './constants.mjs';
-import {claimIdentityKey, runIdentityKey, validateClaim, validateImportAuthority} from './contracts.mjs';
+import {CLAIM_FORMAT, ID_PATTERN, VERSION} from './constants.mjs';
+import {claimIdentityKey, runIdentityKey, validateClaim, validateDependency, validateImportAuthority} from './contracts.mjs';
 import {digestBytes, digestRecord} from './digests.mjs';
 import {SuiteStoreError} from './errors.mjs';
 import {buildSuiteCheckpoint} from './evaluation.mjs';
@@ -29,6 +29,24 @@ function exact(value, keys) {
       Object.keys(value).length !== keys.length || !keys.every(key => Object.hasOwn(value, key))) {
     throw new SuiteStoreError('review.fields');
   }
+}
+
+export async function readReviewScope(scopePath, digest) {
+  const scope = await approvedInput(scopePath, digest);
+  const ids = ['storeId', 'targetId', 'workflowId', 'claimId', 'implementer', 'reviewer'];
+  exact(scope, [...ids, 'dependencies']);
+  if (!ids.every(key => typeof scope[key] === 'string' && ID_PATTERN.test(scope[key])) ||
+      scope.implementer === scope.reviewer || !Array.isArray(scope.dependencies)) {
+    throw new SuiteStoreError('review.scope-invalid');
+  }
+  let previous = '';
+  for (const dependency of scope.dependencies) {
+    const {targetId} = validateDependency(dependency);
+    if (targetId <= previous) throw new SuiteStoreError('review.scope-order');
+    previous = targetId;
+  }
+  if (!scope.dependencies.some(dep => dep.targetId === scope.targetId)) throw new SuiteStoreError('review.subject');
+  return scope;
 }
 
 async function prepareImport(input, storePath, sourceStorePath, state) {

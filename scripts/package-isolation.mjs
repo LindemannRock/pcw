@@ -265,7 +265,7 @@ export const PACKAGES = Object.freeze([
       exports: ['computeAuthorityDigest', 'computeProfileDigest', 'validateAuthority', 'validateProfile'],
     }, {
       name: '@proof-carrying-workflows/orchestrator/cli-api',
-      exports: ['runPcwCli'],
+      exports: ['inspectProfile', 'runPcwCli'],
     }, {
       name: '@proof-carrying-workflows/orchestrator/inspection',
       exports: ['inspectRun', 'inspectRunHandoff', 'inspectRunAuthorityReference', 'inspectRunResultReference', 'verifyStoredRun'],
@@ -334,7 +334,7 @@ export const PACKAGES = Object.freeze([
       exports: ['createStoredSuiteCheckpoint', 'evaluateStoredExpectationSet', 'inspectSuiteStore', 'readApprovedRequirements', 'readExpectationSet'],
     }, {
       name: '@proof-carrying-workflows/suite-store/tracking',
-      exports: ['reviewSuite', 'trackSuite'],
+      exports: ['inspectCheckout', 'readReviewScope', 'reviewSuite', 'trackSuite'],
     }, {
       name: '@proof-carrying-workflows/suite-store/store',
       exports: ['initializeSuiteStore', 'registerSuiteClaim', 'registerSuiteTransition'],

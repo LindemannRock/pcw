@@ -69,14 +69,16 @@ function human(command, value) {
   }
   if (command === 'target snapshot') return `Snapshot: ${value.snapshot}\nBaseline: ${value.baselineSnapshot}\nChanges: ${value.changeCount}\n`;
   const decision = value.decision === null ? '' : `\nDecision: ${value.decision}`;
-  return `Run: ${value.runId}\nState: ${value.state}\nWorkflow: ${value.workflowId}\nEvents: ${value.eventCount}${decision}\n`;
+  return `Run: ${value.runId}\nState: ${value.state}\nWorkflow: ${value.workflowId}\nEvents: ${value.eventCount}${decision}\nHead: ${value.headEventDigest}\n`;
+}
+
+export async function inspectProfile(path) {
+  const profile = validateProfile(await readJsonFile(resolve(path), 'profile.file-invalid'));
+  return {id: profile.id, digest: computeProfileDigest(profile), workflows: profile.workflows.map(({id}) => id)};
 }
 
 async function execute(command, flags) {
-  if (command === 'profile validate') {
-    const profile = validateProfile(await readJsonFile(resolve(flags.profile), 'profile.file-invalid'));
-    return {id: profile.id, digest: computeProfileDigest(profile), workflows: profile.workflows.map(({id}) => id)};
-  }
+  if (command === 'profile validate') return inspectProfile(flags.profile);
   if (command === 'target snapshot' || command === 'target compare') {
     const repositoryPath = resolve(flags.target);
     if (command === 'target compare') {

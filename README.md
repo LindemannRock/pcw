@@ -58,7 +58,7 @@ This [demonstration](validation/scenarios/suite-store-governance/) uses the repo
 - **Suite tracking:** [Record committed changes](packages/product/cli/README.md#track-committed-changes) across repositories with preview-first `pcw suite init` and `pcw suite observe`. These commands do not issue claims.
 - **Dependency review:** [Find direct npm and Composer dependencies](packages/product/cli/README.md#discover-declared-dependencies) with `pcw discover --target .` and compare local packages against a draft scope.
 - **Reviewed claims:** [Import an accepted run and register its separately reviewed scope](packages/product/cli/README.md#register-a-reviewed-claim) with `pcw suite import` and `pcw suite claim`.
-- **Status:** [Resume a review or inspect recorded claims](packages/product/cli/README.md#continue-in-another-session) with `pcw status`. A run tells you what happened. A [suite store](packages/runtime/suite-store/) and [an approved list of required claims](packages/product/cli/README.md#check-recorded-claims) evaluated at a saved checkpoint tell you which results still hold through the last recorded changes. Add [local package mappings](packages/product/cli/README.md#check-dependencies-during-handoff) to flag scope gaps. Check live snapshot freshness separately.
+- **Status:** [Resume a review or inspect recorded claims](packages/product/cli/README.md#continue-in-another-session) with `pcw status`. A run tells you what happened. A [suite store](packages/runtime/suite-store/) and [an approved list of required claims](packages/product/cli/README.md#check-recorded-claims) evaluated at a saved checkpoint tell you which results still hold through the last recorded changes. Add [local package mappings](packages/product/cli/README.md#check-dependencies-during-handoff) to flag scope gaps. Add [live checkout comparisons](packages/product/cli/README.md#check-the-working-trees-too) with `--live ID=DIR` to see whether those observations still match your files.
 - **Workflow guides:** Use the specifications below to plan reviews, decide what evidence to collect and hand work between people or agents. Installing the CLI doesn't automatically run these workflows.
 
 | Workflow | Question it helps you answer |
@@ -69,6 +69,8 @@ This [demonstration](validation/scenarios/suite-store-governance/) uses the repo
 | [Release](specifications/release/) | Which publication targets are ready, and which are still pending? |
 
 ## Working with agents and CI
+
+To prepare a review, use [the draft commands](packages/product/cli/README.md#register-a-reviewed-claim) to fill in IDs and digests from your approved scope and stored history. Approval remains a separate decision.
 
 To switch agents, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$STORE" --run "$RUN_ID" --json`. For a [guarded handoff](packages/product/cli/README.md#check-a-saved-handoff), pass the saved event digest and expected writer separately. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
 
