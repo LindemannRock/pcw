@@ -79,7 +79,64 @@ Review the commits and paths. Repeat with the new preview's `--apply` suffix. Re
 - First observation records a baseline. Later observations compare the last recorded commit with clean HEAD. Keep that commit locally available. This compares endpoint trees, not ancestry or intermediate commits. An unchanged tree adds nothing.
 - Finish or set aside uncommitted changes before observing. Ignored untracked files are outside capture. The scan does not lock Git. Verify the selected project, revision and working tree before relying on a result.
 - Add `--json` for `result.status`, `previewDigest` and, after a write or unchanged result, `checkpointDigest`. Errors exit nonzero. If the checkpoint differs or a write was interrupted, stop and reconcile against independently retained records. Do not substitute the store's own digest or delete locks to force success.
-- Observations alone do not create findings, claims or expectations. Claim registration still requires the suite-store library and independent review. Changed file paths may be sensitive.
+- Observations alone do not create findings, claims or expectations. Register a reviewed claim separately. Changed file paths may be sensitive.
+
+## Register a reviewed claim
+
+Use this for reviews **of the observed tree**, not a run that began before a fix. If code changed during work, observe the final commit and obtain a new review of it. Keep the run store, suite store and review files separate and outside the checkout. Use private regular files (0600, no symlinks, UTF-8 JSON, at most 8 MiB, no duplicate keys). For digest references use `sha256:` followed by the 64 lowercase hex digits of the **exact file bytes**. Keep the approved files and digests independently. A digest supplied by the same person who wrote the file does not prove approval.
+
+**1. Define scope before work.** The external authority must approve a scope like this. Use the snapshots returned by observation, not placeholders. Sort dependencies by target ID and selectors by kind then value, bytewise. Include the subject and every relevant shared dependency.
+
+```json
+{
+  "storeId": "example", "targetId": "app", "workflowId": "review", "claimId": "behavior",
+  "implementer": "writer", "reviewer": "verifier",
+  "dependencies": [
+    {"targetId": "app", "sourceSnapshot": "<app snapshot>", "selectors": [{"kind": "glob", "value": "src/**"}]},
+    {"targetId": "base", "sourceSnapshot": "<base snapshot>", "selectors": [{"kind": "path", "value": "shared.js"}]}
+  ]
+}
+```
+
+The run authority's `domainAuthorityDigest` must equal this scope file's digest. Use the observed app snapshot for `baselineSnapshot`. Use `pcw profile validate --profile .pcw/profile.json` for the profile ID and digest. The external run authority JSON has exactly these fields:
+
+```json
+{"format":"proof-carrying-workflows.run-authority","version":"1","id":"review-1","profileId":"generic-repository","profileDigest":"<profile digest>","workflowId":"review","baselineSnapshot":"<app snapshot>","domainAuthorityDigest":"<scope digest>"}
+```
+
+Start the authorized review. Use the returned run ID for `RUN_ID`. The writer submits the result. A different reviewer checks the actual behavior and supplies a report and decision (`valid` or `invalid`).
+
+```sh
+npx pcw run start --profile .pcw/profile.json --workflow review --target . --authority "$AUTHORITY" --store "$RUNS"
+npx pcw run begin --store "$RUNS" --run "$RUN_ID" --implementer writer
+npx pcw run submit --store "$RUNS" --run "$RUN_ID" --implementer writer --result "$RESULT"
+npx pcw run validate --store "$RUNS" --run "$RUN_ID" --validator verifier --decision "$DECISION" --report "$REPORT"
+npx pcw status --store "$RUNS" --run "$RUN_ID" --json
+```
+
+**2. Copy a validated run.** This includes actual artifact bytes. Check privacy and destination first. Obtain an approved mapping file and its independent digest. Use `result.run.headEventDigest` from status. The checkpoint must be the one retained before import.
+
+```json
+{"storeId":"example","checkpointDigest":"<checkpoint>","mapping":{"format":"proof-carrying-workflows.orchestrator-v1-import-authority","version":"2","id":"map-1","sourceRunId":"<run ID>","sourceHeadDigest":"<head digest>","targetId":"app","targetSnapshot":"<app snapshot>"}}
+```
+
+```sh
+npx pcw suite import --store "$STORE" --id example --expected "$CHECKPOINT" --runs "$RUNS" --input "$MAPPING" --approved "$MAPPING_DIGEST"
+```
+
+Review the preview and repeat with its `--apply` digest. Save the new checkpoint and update `CHECKPOINT`. Importing a run issues no claim.
+
+**3. Record the separate behavioral decision.** Only after independent acceptance, obtain this decision and its digest. Replace the empty dependencies below with the exact array from scope. Copy the run, authority, result and report digests from `result.run`. Use null for a first claim, otherwise the prior claim digest. Retain this decision externally; the store records its digest.
+
+```json
+{"storeId":"example","checkpointDigest":"<after import>","decision":"accept-behavior","targetId":"app","workflowId":"review","claimId":"behavior","runId":"<run ID>","headDigest":"<headEventDigest>","reviewer":"verifier","resultDigest":"<resultDigest>","reportDigest":"<reportDigest>","authorityDigest":"<authorityDigest>","dependencies":[],"previousClaimDigest":null}
+```
+
+```sh
+npx pcw suite claim --store "$STORE" --id example --expected "$CHECKPOINT" --scope "$SCOPE" --input "$ACCEPTANCE" --approved "$ACCEPTANCE_DIGEST"
+```
+
+Confirm the evidence references, actors and dependencies. Repeat with `--apply` and retain the returned claim and checkpoint digests. Neither preview nor apply authenticates identities, inspects live targets, checks whether the report was adequate or grants release authority.
 
 ## Check recorded claims
 

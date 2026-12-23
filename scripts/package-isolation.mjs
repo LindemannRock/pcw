@@ -334,7 +334,7 @@ export const PACKAGES = Object.freeze([
       exports: ['createStoredSuiteCheckpoint', 'evaluateStoredExpectationSet', 'inspectSuiteStore', 'readExpectationSet'],
     }, {
       name: '@proof-carrying-workflows/suite-store/tracking',
-      exports: ['trackSuite'],
+      exports: ['reviewSuite', 'trackSuite'],
     }, {
       name: '@proof-carrying-workflows/suite-store/store',
       exports: ['initializeSuiteStore', 'registerSuiteClaim', 'registerSuiteTransition'],

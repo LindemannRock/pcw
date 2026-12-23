@@ -64,7 +64,7 @@ async function readSourceRun(sourceStorePath, runId) {
   return {summary, eventReferences, objectReferences, additionalObjects};
 }
 
-export async function importOrchestratorV1Run({storePath, sourceStorePath, runId, targetId, mappingAuthority}) {
+export async function prepareRunImport({storePath, sourceStorePath, runId, targetId, mappingAuthority}) {
   await openExistingSuiteStore(storePath);
   await assertPathNonOverlap(storePath, sourceStorePath, 'import.store-overlap');
   const authority = validateImportAuthority(mappingAuthority);
@@ -86,10 +86,16 @@ export async function importOrchestratorV1Run({storePath, sourceStorePath, runId
     events: source.eventReferences,
     objects: source.objectReferences,
   });
+  return {record, additionalObjects: source.additionalObjects, summary: source.summary};
+}
+
+export async function importOrchestratorV1Run(options) {
+  const {record, additionalObjects} = await prepareRunImport(options);
+  const {storePath} = options;
   return appendSuiteRecord({
     storePath,
     type: 'run-imported',
     record,
-    additionalObjects: source.additionalObjects,
+    additionalObjects,
   });
 }

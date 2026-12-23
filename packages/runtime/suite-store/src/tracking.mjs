@@ -13,6 +13,8 @@ import {readSuiteStore} from './store-read.mjs';
 import {verifySuiteLedger} from './verification.mjs';
 import {appendSuiteRecord} from './write-operation.mjs';
 
+export {reviewSuite} from './review.mjs';
+
 function confirm(plan, storePath, repositoryPath, apply) {
   // Physical paths bind this local confirmation, never the portable record.
   const previewDigest = digestRecord({version: '1', plan, storePath, repositoryPath});

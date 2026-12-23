@@ -8,7 +8,6 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
 import {createStoredSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/inspection';
-import {registerSuiteClaim} from '@proof-carrying-workflows/suite-store/store';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
 
 const exec = promisify(execFile);
@@ -68,7 +67,7 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './evaluation', './inspection', './tracking', './verification']);
   assert.deepEqual((await readdir(join(reader, 'src'))).sort(), [
     'constants.mjs', 'contracts.mjs', 'digests.mjs', 'durability.mjs', 'errors.mjs', 'evaluation.mjs',
-    'index.mjs', 'initialization.mjs', 'inspection.mjs', 'path-safety.mjs', 'safe-read.mjs',
+    'import-v1.mjs', 'index.mjs', 'initialization.mjs', 'inspection.mjs', 'path-safety.mjs', 'review.mjs', 'safe-read.mjs',
     'store-read.mjs', 'tracking.mjs', 'verification.mjs', 'write-operation.mjs',
   ]);
   const git = async (cwd, ...args) => (await exec('git', args, {cwd})).stdout.trim();
@@ -137,16 +136,74 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.equal((await readdir(join(storePath, 'ledger'))).length, 1);
   const snapshot = await observe('consumer', project, app);
   const identity = {targetId: 'consumer', workflowId: 'review', claimId: 'behavior'};
-  const digest = 'sha256:' + 'a'.repeat(64);
-  await registerSuiteClaim({storePath, claim: {
-    format: 'proof-carrying-workflows.suite-claim', version: '2', state: 'current',
-    subject: {targetId: identity.targetId, snapshot}, workflowId: identity.workflowId, claimId: identity.claimId,
-    basis: {authorityDigest: digest, recordInputs: [{id: 'input', digest}], evidence: [{id: 'test', digest}], supportingRun: null},
-    dependencies: [
+  const dependencies = [
       {targetId: 'base', sourceSnapshot: baseSnapshot, selectors: [{kind: 'path', value: 'shared.js'}]},
       {targetId: 'consumer', sourceSnapshot: snapshot, selectors: [{kind: 'path', value: 'app.js'}, {kind: 'path', value: 'z\u202e\u2028\u009b.js'}]},
-    ], previousClaimDigest: null,
-  }});
+  ];
+  const runs = join(root, 'runs');
+  const hash = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+  const json = async (...args) => JSON.parse((await exec(pcw, [...args, '--json'], {cwd: project})).stdout).result;
+  const privateFile = async (name, obj) => {
+    const path = join(root, name);
+    await writeFile(path, JSON.stringify(obj), {mode: 0o600});
+    return path;
+  };
+  const profile = join(reader, '../../../profiles/generic-repository.json');
+  const profileInfo = await json('profile', 'validate', '--profile', profile);
+  const scope = {storeId: 'example', ...identity, implementer: 'writer', reviewer: 'verifier', dependencies};
+  const scopePath = await privateFile('scope.json', scope);
+  const authority = await privateFile('authority.json', {
+    format: 'proof-carrying-workflows.run-authority', version: '1', id: 'approved',
+    profileId: profileInfo.id, profileDigest: profileInfo.digest, workflowId: 'review', baselineSnapshot: snapshot,
+    domainAuthorityDigest: hash(await readFile(scopePath)),
+  });
+  const {runId} = await json('run', 'start', '--profile', profile, '--target', project, '--workflow', 'review',
+    '--authority', authority, '--store', runs);
+  const run = ['--store', runs, '--run', runId];
+  await json('run', 'begin', ...run, '--implementer', 'writer');
+  await json('run', 'submit', ...run, '--implementer', 'writer', '--result', await privateFile('result', {tests: 'passed'}));
+  const validation = [...run, '--decision', 'valid', '--report', await privateFile('report', {verified: 'behavior'})];
+  await assert.rejects(json('run', 'validate', ...validation, '--validator', 'writer'), {code: 3});
+  await json('run', 'validate', ...validation, '--validator', 'verifier');
+  const {run: history} = await json('status', ...run);
+  const inputArgs = async (operation, input) => {
+    const path = await privateFile(operation + '.json', input);
+    return [operation, '--store', storePath, '--id', 'example', '--expected', input.checkpointDigest,
+      '--input', path, '--approved', hash(await readFile(path)),
+      ...(operation === 'import' ? ['--runs', runs] : ['--scope', scopePath])];
+  };
+  const mapping = {storeId: 'example', checkpointDigest: (await createStoredSuiteCheckpoint({storePath})).digest,
+    mapping: {format: 'proof-carrying-workflows.orchestrator-v1-import-authority', version: '2', id: 'mapping',
+      sourceRunId: runId, sourceHeadDigest: history.headEventDigest, targetId: identity.targetId, targetSnapshot: snapshot}};
+  const copy = await inputArgs('import', mapping);
+  const copyPreview = await suite(...copy);
+  const receipt = await suite(...copy, '--apply', copyPreview.previewDigest);
+  const decision = {storeId: 'example', checkpointDigest: receipt.checkpointDigest, decision: 'accept-behavior',
+    ...identity, runId, headDigest: history.headEventDigest, reviewer: 'verifier', resultDigest: history.resultDigest,
+    reportDigest: history.reportDigest, authorityDigest: history.authorityDigest, dependencies, previousClaimDigest: null};
+  const unclaimed = await inventory(storePath);
+  for (const [mutation, code] of [
+    [{decision: 'tests-passed'}, 'review.acceptance-required'],
+    [{reviewer: 'writer'}, 'review.binding-mismatch'],
+    [{resultDigest: hash('changed')}, 'review.binding-mismatch'],
+    [{reportDigest: hash('changed')}, 'review.binding-mismatch'],
+    [{dependencies: dependencies.slice(1)}, 'review.scope-mismatch'],
+    [{claimId: 'other'}, 'review.scope-mismatch'],
+    [{previousClaimDigest: hash('old')}, 'review.previous-mismatch'],
+  ]) {
+    await assert.rejects(invoke(...await inputArgs('claim', {...decision, ...mutation})), rejected(code));
+  }
+  const claimArgs = await inputArgs('claim', decision);
+  const preview = await suite(...claimArgs);
+  assert.equal(preview.validator, 'verifier');
+  assert.equal(preview.claim.basis.supportingRun.runId, runId);
+  await privateFile('claim.json', {...decision, decision: 'rejected'});
+  await assert.rejects(invoke(...claimArgs, '--apply', preview.previewDigest), rejected('review.digest-mismatch'));
+  await privateFile('claim.json', decision);
+  assert.deepEqual(await inventory(storePath), unclaimed);
+  const accepted = await suite(...claimArgs, '--apply', preview.previewDigest);
+  assert.equal(accepted.checkpointDigest, (await createStoredSuiteCheckpoint({storePath})).digest);
+  await assert.rejects(invoke(...claimArgs, '--apply', preview.previewDigest), rejected('store.checkpoint-mismatch'));
   async function retain(expectations = [identity]) {
     const checkpoint = await createStoredSuiteCheckpoint({storePath});
     await writeFile(file, JSON.stringify({
@@ -186,7 +243,7 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.equal(changed.status, 'invalidated');
   assert.equal(result.details[0].dependencies[0].observedSnapshot, observed);
   assert.equal(result.details[0].dependencies[0].selectors[0].value, 'shared.js');
-  assert.equal(result.details[0].basis.evidence[0].id, 'test');
+  assert.equal(result.details[0].basis.evidence[0].id, 'report');
   assert.equal(result.details[1].basis, null);
   assert.equal(changed.invalidations[0].relationship, 'cross-target');
   assert.equal(changed.invalidations[0].path, 'shared.js');
