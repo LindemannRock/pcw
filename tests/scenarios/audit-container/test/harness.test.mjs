@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -12,7 +12,7 @@ import {
 import {sha256} from '../src/container-support.mjs';
 import {buildDockerRunArguments, requireImageId, selectedImage} from '../src/docker-command.mjs';
 import {SCENARIOS} from '../src/constants.mjs';
-import {buildHostDockerEnvironment, buildHostGitEnvironment} from '../src/host-guards.mjs';
+import {buildHostDockerEnvironment, buildHostGitEnvironment, captureHostGuard, runFile} from '../src/host-guards.mjs';
 
 const imageId = `sha256:${'a'.repeat(64)}`;
 
@@ -83,7 +83,7 @@ test('Docker argv fixes the isolation boundary without a shell or writable bind 
   assert.ok(args.includes('65534:65534'));
   assert.ok(args.includes('type=bind,source=/host/workflows,target=/opt/workflows,readonly'));
   assert.equal(args.at(-2), 'node');
-  assert.equal(args.at(-1), '/opt/workflows/validation/scenarios/audit-container/src/container-main.mjs');
+  assert.equal(args.at(-1), '/opt/workflows/tests/scenarios/audit-container/src/container-main.mjs');
   assert.equal(args.includes('sh'), false);
   assert.equal(args.includes('bash'), false);
   assert.equal(args.includes('--privileged'), false);
@@ -131,8 +131,26 @@ test('validation uses verified runner records and contains no manual check bridg
   assert.equal(source.includes('manualEvidenceBridge'), false);
 });
 
-test('host protected-source guard includes the evidence package', async () => {
-  const source = await readFile(new URL('../src/host-guards.mjs', import.meta.url), 'utf8');
-  assert.ok(source.includes("'packages/runtime/evidence'"));
-  assert.ok(source.includes("status.toString('base64')"));
+test('host guard checks the standalone checkout and detects documentation changes', async (context) => {
+  const root = await mkdtemp(join(tmpdir(), 'pcw-guard-'));
+  context.after(() => rm(root, {recursive: true, force: true}));
+  const git = (...args) => runFile('git', args, {cwd: root, env: buildHostGitEnvironment()});
+  await git('init', '-q');
+  await writeFile(join(root, 'README.md'), 'PCW');
+  for (const directory of ['docs', 'specifications/audit', 'packages/core/kernel',
+    'packages/runtime/git-adapter', 'packages/runtime/composition', 'packages/runtime/evidence']) {
+    await mkdir(join(root, directory), {recursive: true});
+    await writeFile(join(root, directory, 'fixture.md'), directory);
+  }
+  await git('add', '.');
+  await git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
+  const before = await captureHostGuard(root);
+  assert.equal(before.statusBase64, '');
+  assert.ok(before.protectedWorkflowState.fileDigests.some(({path}) => path === 'packages/runtime/evidence/fixture.md'));
+  await writeFile(join(root, 'docs/fixture.md'), 'changed');
+  const after = await captureHostGuard(root);
+  assert.equal(after.head, before.head);
+  assert.equal(after.indexDigest, before.indexDigest);
+  assert.notEqual(after.statusBase64, before.statusBase64);
+  assert.notEqual(after.protectedWorkflowState.aggregateDigest, before.protectedWorkflowState.aggregateDigest);
 });

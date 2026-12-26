@@ -590,7 +590,7 @@ export const PACKAGES = Object.freeze([
     }],
   },
   {
-    directory: 'validation/scenarios/craft-plugin/orchestration',
+    directory: 'tests/scenarios/craft-plugin/orchestration',
     name: '@proof-carrying-workflows/craft-plugin-orchestration',
     exports: [
       'CraftOrchestrationError',
@@ -607,7 +607,7 @@ export const PACKAGES = Object.freeze([
     bins: ['pcw-craft-assessment-smoke'],
   },
   {
-    directory: 'validation/scenarios/craft-plugin/evidence',
+    directory: 'tests/scenarios/craft-plugin/evidence',
     name: '@proof-carrying-workflows/craft-plugin-evidence-validation',
     exports: [
       'CraftEvidenceValidationError',
@@ -617,7 +617,7 @@ export const PACKAGES = Object.freeze([
     ],
   },
   {
-    directory: 'validation/scenarios/external-runtime',
+    directory: 'tests/scenarios/external-runtime',
     name: '@proof-carrying-workflows/external-runtime-validation',
     exports: [
       'FakeEngineAdapter',
@@ -660,12 +660,12 @@ export const PACKAGES = Object.freeze([
     specification: true,
   },
   {
-    directory: 'validation/scenarios/audit-container',
+    directory: 'tests/scenarios/audit-container',
     name: '@proof-carrying-workflows/audit-container',
     bins: ['pcw-audit-container-determinism', 'pcw-audit-container-smoke'],
   },
   {
-    directory: 'validation/scenarios/suite-store-governance',
+    directory: 'tests/scenarios/suite-store-governance',
     name: '@proof-carrying-workflows/suite-store-governance-validation',
     exports: [
       'SuiteGovernanceScenarioError',
@@ -688,7 +688,7 @@ export const PACKAGES = Object.freeze([
     bins: ['pcw-suite-store-self-smoke'],
   },
   {
-    directory: 'validation/scenarios/suite-anchor-custody',
+    directory: 'tests/scenarios/suite-anchor-custody',
     name: '@proof-carrying-workflows/suite-anchor-custody-validation',
     exports: [
       'LOCAL_CUSTODY_PREFLIGHT_LIMITATIONS',
@@ -703,7 +703,7 @@ export const PACKAGES = Object.freeze([
     }],
   },
   {
-    directory: 'validation/scenarios/remote-anchor-custody',
+    directory: 'tests/scenarios/remote-anchor-custody',
     name: '@proof-carrying-workflows/remote-anchor-custody-validation',
     exports: [
       'REMOTE_ANCHOR_CUSTODY_LIMITATIONS',

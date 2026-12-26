@@ -18,7 +18,7 @@ We built PCW to make that distinction visible. **An invalidated review doesn't m
 
 PCW is in active development. During 0.x, commands and record formats may change. Pin the version you use and check the [upgrade instructions](packages/product/cli/installation-contract.md#upgrade-and-rollback) before switching versions.
 
-You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots](product/runtime-pilot-gates.md) tested specific checks and shared dependency changes, not an entire release process. Other projects need their own checks, evidence requirements and approval rules. We haven't verified end-to-end adoption across other ecosystems yet.
+You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots](docs/runtime-pilot-gates.md) tested specific checks and shared dependency changes, not an entire release process. Other projects need their own checks, evidence requirements and approval rules. We haven't verified end-to-end adoption across other ecosystems yet.
 
 ## Where to start
 
@@ -48,7 +48,7 @@ From a checkout of this repository, with Git 2.29 or newer, a current security p
 ```sh
 npm ci --ignore-scripts
 node --input-type=module -e '
-import { runDisposableBaseFanoutScenario } from "./validation/scenarios/suite-store-governance/src/fanout.mjs";
+import { runDisposableBaseFanoutScenario } from "./tests/scenarios/suite-store-governance/src/fanout.mjs";
 const { unrelated, matching, consumer } = await runDisposableBaseFanoutScenario();
 console.log("Base README:", unrelated.evaluation.results[0].status);
 console.log("Base source:", matching.evaluation.results[0].status);
@@ -64,7 +64,7 @@ Consumer unchanged: true
 
 The first edit changes `README.md`, outside the declared scope. The second changes `src/shared.mjs`, which the claim depends on. PCW can explain why the result changed without rerunning the original review.
 
-This [demonstration](validation/scenarios/suite-store-governance/) uses the repository's suite-store library. It cleans up its temporary repositories and store. It doesn't inspect your project or issue a certificate.
+This [demonstration](tests/scenarios/suite-store-governance/) uses the repository's suite-store library. It cleans up its temporary repositories and store. It doesn't inspect your project or issue a certificate.
 
 ## What you can use today
 
@@ -74,7 +74,7 @@ This [demonstration](validation/scenarios/suite-store-governance/) uses the repo
 - **Dependency review:** [Find direct npm and Composer dependencies](packages/product/cli/README.md#discover-declared-dependencies) with `pcw discover --target .` and compare local packages against a draft scope.
 - **Reviewed claims:** [Import an accepted run and register its separately reviewed scope](packages/product/cli/README.md#register-a-reviewed-claim) with `pcw suite import` and `pcw suite claim`.
 - **Status:** [Resume a review or inspect recorded claims](packages/product/cli/README.md#continue-in-another-session) with `pcw status`. A run tells you what happened. A [suite store](packages/runtime/suite-store/) and [an approved list of required claims](packages/product/cli/README.md#check-recorded-claims) evaluated at a saved checkpoint tell you which results still hold through the last recorded changes. Add [local package mappings](packages/product/cli/README.md#check-dependencies-during-handoff) to flag scope gaps. Add [live checkout comparisons](packages/product/cli/README.md#check-the-working-trees-too) with `--live ID=DIR` to see whether those observations still match your files.
-- **Workflow guides:** Use the specifications below to plan reviews, decide what evidence to collect and hand work between people or agents. Installing the CLI doesn't automatically run these workflows.
+- **Workflow guides:** Use the specifications below to plan reviews, decide what evidence to collect and hand work between people or agents. The CLI ships all four guides. Its default profile runs a single scoped `review`. Your project chooses which guides to follow and who can close the work.
 
 | Workflow | Question it helps you answer |
 | --- | --- |
@@ -98,8 +98,9 @@ PCW can reject a submitted result. It doesn't prevent an agent from editing file
 ## Documentation and contributing
 
 - [Installation, upgrades and rollback](packages/product/cli/installation-contract.md)
-- [Technical reference](product/technical-reference.md) · [Architecture](product/architecture.md) · [Design decisions](product/interoperability.md)
-- [Craft CMS plugin integration](packages/profiles/craft-plugin/) · [Runtime pilot results](product/runtime-pilot-gates.md)
+- [Cross-package tests](tests/) · [Optional agent and CI integrations](integrations/agent-ci/)
+- [Technical reference](docs/technical-reference.md) · [Architecture](docs/architecture.md) · [Design decisions](docs/interoperability.md)
+- [Craft CMS plugin integration](packages/profiles/craft-plugin/) · [Runtime pilot results](docs/runtime-pilot-gates.md)
 - [Contributing and running the tests](CONTRIBUTING.md)
 
 ## Support

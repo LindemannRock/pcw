@@ -62,7 +62,7 @@ The evidence runner separately owns and confirms cleanup of each check's POSIX p
 
 Every host child receives an explicit minimal environment. Docker inspect, run, and residue processes receive only the required host `PATH` plus fixed `LANG`, `LC_ALL`, and `TZ`; inherited Docker configuration, credentials, and other values are absent. Git guard processes receive the same base plus no-system/no-global-config, no-prompt, no-pager, and no-optional-lock controls; inherited `GIT_*` values are absent. `PCW_AUDIT_SMOKE_IMAGE` is read only by the coordinator and is never passed to Docker or the container.
 
-Before and after execution the host runner compares exact NUL-delimited status bytes, `HEAD`, index digest, and per-file digests for the product, audit, kernel, Git adapter, composition, evidence, and top-level workflow sources. It also requires no smoke-labeled container or volume before or after. A workflows bind source containing a comma is rejected because Docker's `--mount` grammar could reinterpret it.
+Before and after execution the host runner checks the standalone PCW checkout. It compares exact NUL-delimited status bytes, `HEAD`, index digest, and per-file digests for the documentation, audit, kernel, Git adapter, composition, evidence, and top-level workflow sources. It also requires no smoke-labeled container or volume before or after. A workflows bind source containing a comma is rejected because Docker's `--mount` grammar could reinterpret it.
 
 ## Running
 

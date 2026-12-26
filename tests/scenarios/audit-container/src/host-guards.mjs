@@ -72,7 +72,7 @@ async function listFiles(root) {
 export async function protectedWorkflowState(workflowsRoot) {
   const roots = [
     'README.md',
-    'product',
+    'docs',
     'specifications/audit',
     'packages/core/kernel',
     'packages/runtime/git-adapter',
@@ -99,15 +99,15 @@ export async function protectedWorkflowState(workflowsRoot) {
   return {aggregateDigest: hash.digest('hex'), fileDigests};
 }
 
-export async function captureHostGuard({repositoryRoot, workflowsRoot}) {
+export async function captureHostGuard(workflowsRoot) {
   const gitEnvironment = buildHostGitEnvironment();
   const [head, status, index, workflows] = await Promise.all([
-    runFile('git', ['rev-parse', 'HEAD'], {cwd: repositoryRoot, env: gitEnvironment}),
+    runFile('git', ['rev-parse', 'HEAD'], {cwd: workflowsRoot, env: gitEnvironment}),
     runFile('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all'], {
-      cwd: repositoryRoot,
+      cwd: workflowsRoot,
       env: gitEnvironment,
     }),
-    readFile(path.join(repositoryRoot, '.git', 'index')),
+    readFile(path.join(workflowsRoot, '.git', 'index')),
     protectedWorkflowState(workflowsRoot),
   ]);
   return {

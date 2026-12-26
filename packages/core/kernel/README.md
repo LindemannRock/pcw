@@ -4,7 +4,7 @@ This package is a dependency-free, read-only evaluator for proof-carrying workfl
 
 The kernel does not decide whether work should be authorized. Approval remains external. The kernel only verifies that a recorded authorization matches the transition baseline and that submitted changes and evidence stay within that record.
 
-The package requires Node.js 22 or newer, uses ESM, has no runtime or test dependencies, and is marked private. It follows the standalone [product requirements](../../../product/requirements.md) and [architecture](../../../product/architecture.md). The [standalone CLI](../../product/cli/README.md) bundles the kernel. The commands below are for contributors working in this repository, not commands exposed by `pcw`.
+The package requires Node.js 22 or newer, uses ESM, has no runtime or test dependencies, and is marked private. It follows the standalone [product requirements](../../../docs/requirements.md) and [architecture](../../../docs/architecture.md). The [standalone CLI](../../product/cli/README.md) bundles the kernel. The commands below are for contributors working in this repository, not commands exposed by `pcw`.
 
 ## Object model
 
@@ -164,7 +164,7 @@ For version 1, the evaluator sorts every set-like result with locale-independent
 
 The kernel trusts its caller to supply accurate transition endpoints, authentic authorization, a complete change inventory, honest evidence, and relevant claims. It validates structure and relationships. It does not authenticate an owner, sign records, inspect a working tree, hash files, discover omissions, or attest to execution. Deterministic output does not make untrusted declarations true.
 
-Read-only repository adapters and evidence/provenance producers belong outside the kernel. The neighboring [composition package](../../runtime/composition/) demonstrates thin adapter-to-kernel wiring and offline replay without changing kernel semantics. See the [product architecture](../../../product/architecture.md) for the intended boundary.
+Read-only repository adapters and evidence/provenance producers belong outside the kernel. The neighboring [composition package](../../runtime/composition/) demonstrates thin adapter-to-kernel wiring and offline replay without changing kernel semantics. See the [product architecture](../../../docs/architecture.md) for the intended boundary.
 
 ## Guarantees and non-goals
 

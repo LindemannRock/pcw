@@ -81,21 +81,21 @@ test('release-version contracts, provider adapters, and Craft mapping preserve d
   }
 });
 
-test('validation workspaces remain private one-way scenario consumers', async () => {
+test('scenario workspaces remain private one-way scenario consumers', async () => {
   const workspaces = await workspaceManifests();
-  const validation = workspaces.filter(({directory}) => directory.startsWith('validation/'));
-  const validationNames = new Set(validation.map(({manifest}) => manifest.name));
-  assert.ok(validation.length > 0);
+  const scenarios = workspaces.filter(({directory}) => directory.startsWith('tests/'));
+  const scenarioNames = new Set(scenarios.map(({manifest}) => manifest.name));
+  assert.ok(scenarios.length > 0);
 
-  for (const {directory, manifest} of validation) {
-    assert.ok(directory.startsWith('validation/scenarios/'), `${directory} is outside the scenario-consumer tier`);
+  for (const {directory, manifest} of scenarios) {
+    assert.ok(directory.startsWith('tests/scenarios/'), `${directory} is outside the scenario-consumer tier`);
     assert.equal(manifest.private, true, `${directory} must remain private`);
   }
 
   for (const {directory, manifest} of workspaces) {
-    if (directory.startsWith('validation/')) continue;
+    if (directory.startsWith('tests/')) continue;
     for (const dependency of dependencyNames(manifest)) {
-      assert.equal(validationNames.has(dependency), false, `${manifest.name} depends on validation package ${dependency}`);
+      assert.equal(scenarioNames.has(dependency), false, `${manifest.name} depends on scenario package ${dependency}`);
     }
   }
 });
@@ -116,7 +116,7 @@ test('the standalone CLI composes installation, orchestration and suite tracking
   const source = await readFile(new URL('packages/product/cli/src/cli.mjs', root), 'utf8');
   assert.match(source, /@proof-carrying-workflows\/orchestrator\/cli-api/u);
   assert.match(source, /runInstallationCli/u);
-  assert.doesNotMatch(source, /packages\/runtime|validation\/|external-adapters/u);
+  assert.doesNotMatch(source, /packages\/runtime|tests\/scenarios\/|external-adapters/u);
 });
 
 test('the Docker adapter exposes pure and capability-specific entries explicitly', async () => {
@@ -219,7 +219,7 @@ test('the generic suite checkpoint anchor owns its contract and isolates signing
     'export function createSuiteCheckpointAnchor',
     'export function verifySuiteCheckpointAnchor',
   ];
-  for (const directory of ['packages/profiles', 'validation']) {
+  for (const directory of ['packages/profiles', 'tests']) {
     for (const path of await sourceFiles(directory)) {
       const source = await readFile(new URL(path, root), 'utf8');
       for (const owner of owners) assert.equal(source.includes(owner), false, `${path} redefines ${owner}`);
@@ -309,7 +309,7 @@ test('the Craft suite-store adapter is an outward profile with an explicit inspe
     const source = await readFile(new URL(`packages/profiles/craft-plugin/suite-store/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
     assert.equal(source.includes('/inspection'), false, `${path} loads live inspection`);
-    assert.equal(source.includes('validation/'), false, `${path} imports validation`);
+    assert.equal(source.includes('tests/'), false, `${path} imports scenario tests`);
   }
 });
 
@@ -325,7 +325,7 @@ test('the Craft quality-gate adapter owns only technical claim mapping', async (
   for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/errors.mjs']) {
     const source = await readFile(new URL(`packages/profiles/craft-plugin/quality-gate/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
-    assert.equal(source.includes('validation/'), false, `${path} imports validation`);
+    assert.equal(source.includes('tests/'), false, `${path} imports scenario tests`);
     assert.equal(source.includes('/external-adapters/'), false, `${path} imports a concrete engine`);
   }
 });

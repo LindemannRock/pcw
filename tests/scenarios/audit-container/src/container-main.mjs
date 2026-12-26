@@ -88,7 +88,7 @@ async function runScenario(scenario) {
   const expectationPath = path.join(scenarioRoot, 'offline-expectation.json');
   const validationPath = path.join(scenarioRoot, 'validation-result.json');
   const offlinePath = path.join(scenarioRoot, 'offline-verification.json');
-  const sourceRoot = '/opt/workflows/validation/scenarios/audit-container/src';
+  const sourceRoot = '/opt/workflows/tests/scenarios/audit-container/src';
 
   activeStage = `${scenario}:implementation`;
   await executePhase(path.join(sourceRoot, 'implementation-phase.mjs'), [
@@ -143,7 +143,7 @@ async function observeRunnerFailureBoundary() {
   const {authorityPath, repositoryPath} = await createFixture(scenarioRoot);
   const authority = await readJson(authorityPath);
   const badExecutable =
-    '/opt/workflows/validation/scenarios/audit-container/fixtures/bad-interpreter-check';
+    '/opt/workflows/tests/scenarios/audit-container/fixtures/bad-interpreter-check';
   const plan = structuredClone(authority.evidencePlan);
   plan.id = 'plan:audit-fix:runner-infrastructure-failure';
   plan.checks[0].executable = {

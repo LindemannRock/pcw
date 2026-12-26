@@ -98,12 +98,46 @@ test('workflow catalog has one exact versioned schema', async () => {
   for (const workflow of catalog.workflows) assertExactKeys(workflow, expectedWorkflowKeys, `workflow ${workflow.id}`);
 });
 
-test('workflow catalog IDs are unique and match the canonical Craft profile', async () => {
-  const catalog = await readCatalog();
-  const ids = catalog.workflows.map(({id}) => id);
-  assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(ids, getCraftPluginProfile().workflows.map(({id}) => id));
-  for (const workflow of catalog.workflows) assert.equal(workflow.version, '1');
+function checkCatalogEntries(workflows) {
+  const ids = new Set();
+  for (const {id, version} of workflows) {
+    assert.match(id, /^[a-z][a-z0-9-]*$/u);
+    assert.ok(!ids.has(id), `Duplicate workflow ${id}`);
+    ids.add(id);
+    assert.equal(version, '1', `Unsupported version for ${id}`);
+  }
+  return ids;
+}
+
+function checkCraftCoverage(ids) {
+  for (const {id} of getCraftPluginProfile().workflows) {
+    assert.ok(ids.has(id), `Missing Craft workflow ${id}`);
+  }
+}
+
+test('Craft can select its workflows from a larger catalog in any order', async () => {
+  const {workflows} = await readCatalog();
+  checkCraftCoverage(checkCatalogEntries(workflows));
+  const extra = {id: 'example-project-check', version: '1'};
+  checkCraftCoverage(checkCatalogEntries([extra, ...workflows.slice().reverse()]));
+});
+
+test('catalog rejects duplicate IDs and unsupported versions, and Craft requires all its guides', async () => {
+  const {workflows} = await readCatalog();
+  const required = getCraftPluginProfile().workflows[0].id;
+  assert.throws(() => checkCatalogEntries([...workflows, workflows[0]]), /Duplicate workflow/u);
+  assert.throws(() => checkCatalogEntries([{id: required, version: '2'}]), /Unsupported version/u);
+  const remaining = checkCatalogEntries(workflows.filter(({id}) => id !== required));
+  assert.throws(() => checkCraftCoverage(remaining), /Missing Craft workflow/u);
+});
+
+test('each workflow guide directory has a catalog entry', async () => {
+  const {workflows} = await readCatalog();
+  const ids = checkCatalogEntries(workflows);
+  const directory = await opendir(path.dirname(catalogPath));
+  for await (const entry of directory) {
+    if (entry.isDirectory()) assert.ok(ids.has(entry.name), `Unlisted workflow directory ${entry.name}`);
+  }
 });
 
 test('workflow catalog paths are safe, canonical, and present', async () => {

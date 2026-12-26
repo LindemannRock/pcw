@@ -65,6 +65,6 @@ export function buildDockerRunArguments({imageId, workflowsRoot}) {
     `type=bind,source=${workflowsRoot},target=/opt/workflows,readonly`,
     imageId,
     'node',
-    '/opt/workflows/validation/scenarios/audit-container/src/container-main.mjs',
+    '/opt/workflows/tests/scenarios/audit-container/src/container-main.mjs',
   ];
 }

@@ -44,7 +44,6 @@ function fail(error) {
 async function main() {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const workflowsRoot = path.resolve(here, '../../../..');
-  const repositoryRoot = path.resolve(workflowsRoot, '..');
   const image = selectedImage();
   const dockerEnvironment = buildHostDockerEnvironment();
   const inspected = (await runFile(
@@ -56,7 +55,7 @@ async function main() {
     .trim();
   const imageId = requireImageId(inspected);
 
-  const beforeGuard = await captureHostGuard({repositoryRoot, workflowsRoot});
+  const beforeGuard = await captureHostGuard(workflowsRoot);
   const beforeResidue = await dockerResidue();
   if (beforeResidue.containers !== '' || beforeResidue.volumes !== '') throw new Error('residue');
 
@@ -71,7 +70,7 @@ async function main() {
     });
   } finally {
     const afterResidue = await dockerResidue();
-    const afterGuard = await captureHostGuard({repositoryRoot, workflowsRoot});
+    const afterGuard = await captureHostGuard(workflowsRoot);
     if (
       afterResidue.containers !== '' ||
       afterResidue.volumes !== '' ||
