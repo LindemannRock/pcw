@@ -16,18 +16,22 @@ const clean = text => text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ');
 
 export function listing(note, report) {
   const review = report.requests.find(item => item.id === note.id)?.review;
-  const [status, color] = states[review?.state] ?? [note.kind === 'run' ? 'Handoff' : 'Request', 39];
+  const confirmed = {met: ['Met · confirmed', 32], failed: ['Failed · confirmed', 31],
+    inconclusive: ['Inconclusive', 33], untested: ['Not tested', 33], unknown: ['Outcome unknown', 33]};
+  const [status, color] = (review?.state === 'validated' && review.outcome ? confirmed[review.outcome] :
+    review?.state === 'awaiting-validation' && review.outcome ? [review.outcome + ' · unverified', 33] : states[review?.state]) ?? [note.kind === 'run' ? 'Handoff' : 'Request', 39];
   const question = note.question || 'Review ' + (note.line.split(' --run ')[1]?.split(' ')[0] || note.id);
   const short = question.replace(/^(?:please )?(?:check|verify|confirm) (?:that )?/iu, '').replace(/\.$/u, '') || question;
   const title = short.replace(/^./u, letter => letter.toUpperCase());
   const files = !report.checkout.snapshot ? 'Unknown' : report.checkout.snapshot === note.snapshot ? 'Unchanged' : 'Changed';
-  return {note, title, status, color, files, reviewState: review?.state, updated: review?.updated ?? note.created,
+  return {note, title, status, color, files, attention: review?.state === 'validation-rejected' ||
+      (review?.state === 'validated' && review.outcome && review.outcome !== 'met'), reviewState: review?.state, updated: review?.updated ?? note.created,
     completed: ['validated', 'validation-rejected'].includes(review?.state),
     search: [question, note.expected, basename(note.target), status, files, note.id].join(' ').toLowerCase()};
 }
 
 function category(row) {
-  if (row.reviewState === 'hold' || (row.reviewState && row.files !== 'Unchanged')) return 'Needs attention';
+  if (row.attention || row.reviewState === 'hold' || (row.reviewState && row.files !== 'Unchanged')) return 'Needs attention';
   return row.completed ? 'Completed' : 'Active';
 }
 
@@ -101,7 +105,7 @@ export function render(state, columns, height, color, now = Date.now()) {
   const preview = [];
   if (selected && !hidden && height >= 14) {
     const {note, status, files} = selected;
-    const label = status === 'Accepted' && files !== 'Unchanged' ? 'Past review' : status === 'Request' ? 'Review request' : status === 'Handoff' ? 'Saved handoff' : 'Review · ' + status;
+    const label = selected.reviewState === 'validated' && files !== 'Unchanged' ? 'Past review' : status === 'Request' ? 'Review request' : status === 'Handoff' ? 'Saved handoff' : 'Review · ' + status;
     preview.push(rule, paint('1', line('  ' + label + (selected.versions > 1 ? ' · ' + selected.versions + ' versions' : ''))), line('  ' + (note.question || selected.title)));
     if (note.expected) {
       if (roomy) preview.push('');
@@ -122,9 +126,9 @@ export function render(state, columns, height, color, now = Date.now()) {
   const page = Math.max(1, available - preview.length);
   const start = Math.max(0, Math.min(index - Math.floor(page / 2), list.length - page));
   const window = list.slice(start, start + page);
-  const badges = window.map(({files, status, impact, versions}) => {
+  const badges = window.map(({files, status, impact, versions, reviewState}) => {
     const change = files === 'Changed' ? impact ?? 'Files changed' : files === 'Unknown' ? 'Files unknown' : '';
-    const label = change && !['Request', 'Accepted'].includes(status) ? status + ' · ' + change : change || status;
+    const label = change && reviewState !== 'validated' && status !== 'Request' ? status + ' · ' + change : change || status;
     return label + (versions > 1 ? ' · ' + versions + ' versions' : '');
   });
   const badgeWidth = Math.max(0, ...badges.map(label => label.length));

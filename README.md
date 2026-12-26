@@ -31,6 +31,8 @@ For a concise update, ask your agent “Where did we leave off, what still holds
 > - Separate technical checks, private record comparisons and project decisions. Include exits, blocked checks, simulated evidence and coverage limits.
 > - Explain what remains open and why. End with one permitted next step and who owns it. Leave detailed logs and commands for follow-up.
 
+For [a saved local request](packages/product/cli/README.md#continue-a-local-request), you can switch between the menu and an agent on the same checkout. Start with `./node_modules/.bin/pcw status --json` in the installation directory. Inspect only the relevant request. A reviewer can confirm a failure, so read the reported behavior separately from the verdict.
+
 For an optional [guided review](packages/product/cli/README.md#guided-start), run `npx pcw` and choose **Try the demo** or **Set up PCW here**. Save a request for one behavior and reopen it with `npx pcw resume`. Owner approval, investigation and independent review are separate steps. Local decisions do not automatically register suite claims. Run `npx pcw doctor` for setup diagnostics.
 
 ## See it happen
@@ -41,7 +43,7 @@ Choose **Try the demo** in `npx pcw`. Would changing a shop’s tax rate affect 
 
 This example creates two temporary Git repositories: a shared package and a consumer. The consumer's claim depends on source files in both repositories. The example changes the shared package twice and leaves the consumer untouched.
 
-From a checkout of this repository, with Git, Node.js 22 or newer and npm:
+From a checkout of this repository, with Git 2.29 or newer, a current security patch of a supported Node.js LTS line (minimum 22), npm and a POSIX filesystem:
 
 ```sh
 npm ci --ignore-scripts
@@ -85,11 +87,11 @@ This [demonstration](validation/scenarios/suite-store-governance/) uses the repo
 
 To prepare a review, use [the draft commands](packages/product/cli/README.md#register-a-reviewed-claim) to fill in IDs and digests from your approved scope and stored history. Approval remains a separate decision.
 
-To switch agents, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$STORE" --run "$RUN_ID" --json`. For a [guarded handoff](packages/product/cli/README.md#check-a-saved-handoff), pass the saved event digest and expected writer separately. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
+For a separate external run, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$RUNS" --run "$RUN_ID" --json`. For a [guarded handoff](packages/product/cli/README.md#check-a-saved-handoff), pass the saved event digest and expected writer separately. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
 
-A skill tells an agent how to work. CI runs checks. PCW connects a result to the scope, code and evidence it was based on. You can use the [optional agent skill and CI template](integrations/agent-ci/) or work directly with the CLI.
+A skill tells an agent how to work. CI runs checks. PCW connects a result to the scope, code and evidence it was based on. The [optional agent skill and CI template](integrations/agent-ci/) live in the source repository. The installed CLI includes the workflow guides. Package READMEs document individual components for contributors. Load only the guide needed for the task.
 
-PCW checks the dependencies you declare. If a review leaves out a shared package, PCW won't discover that omission for you. It also can't tell whether a passing test covered the right customer behavior. That still takes engineering judgment.
+PCW checks the dependencies you declare. Manifest checks can flag some missing direct dependency mappings. They cannot establish that coverage is complete. PCW also can't tell whether a passing test covered the right customer behavior. That still takes engineering judgment.
 
 PCW can reject a submitted result. It doesn't prevent an agent from editing files, authenticate a person from a name, or grant permission to publish.
 

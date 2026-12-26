@@ -2,6 +2,8 @@
 
 This unpublished asset package contains optional thin integrations for Proof-Carrying Workflows. They make the existing `pcw` contract easier to discover or invoke; they do not change authority, proof meaning, lifecycle rules, actor authentication, or domain approval.
 
+For local work, start with `./node_modules/.bin/pcw request --help` in the verified installation directory. The menu and agents share a checkout's review history. A confirmed failure remains a failure. The CI template below applies to separate explicit runs.
+
 ## Portable agent skill
 
 [`skill/proof-carrying-workflows/`](skill/proof-carrying-workflows/) is the canonical portable Agent Skill. Copy or link the complete folder into the location supported by the consuming agent:

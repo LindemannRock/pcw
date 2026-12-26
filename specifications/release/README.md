@@ -1,6 +1,6 @@
 # Release Workflow
 
-This package is a tool-independent lifecycle for evidence-backed release readiness. It supports report-only audits, package release preparation, prerelease candidates, first-public distribution preparation, listing or metadata-only updates, and post-publication verification or issue reproduction.
+This package is a tool-independent lifecycle for evidence-backed release readiness. It supports report-only audits, package release preparation, prerelease candidates, first-public distribution preparation, listing or metadata-only updates, change-triggered maintenance, and post-publication verification or issue reproduction.
 
 It is portable across repository providers, package formats, version policies, channels, environments, dependency models, build systems, and distribution services. Adopters declare those details in a release profile instead of inheriting hidden assumptions.
 

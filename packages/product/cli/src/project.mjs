@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {identity, notebook, requestText, versions} from './notebook.mjs';
-import {reviewFor, stages} from './review.mjs';
+import {compareFiles, identity, notebook, requestText, versions} from './notebook.mjs';
+import {reviewFor, reviewLabel, stepFor} from './review.mjs';
 import {displayPath} from './status-cli.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
@@ -42,6 +42,13 @@ export async function projectReport(target, {diagnostics = false, includeEvidenc
   }
   const key = await identity(target).catch(() => null);
   const {notes, warning} = key ? await notebook(target) : {notes: []};
+  if (diagnostics) {
+    const nextAction = installation.advice ?? warning ?? (installation.status !== 'valid'
+      ? 'Confirm setup before using this project.'
+      : checkout.status === 'unavailable' ? 'Choose a readable Git root with a commit.'
+      : 'Use project status to inspect saved work privately.');
+    return {kind: 'project', installation, checkout, claims: 'unchecked', ...(warning && {warning}), nextAction};
+  }
   const local = notes.filter(note => note.target === resolve(target) && note.key === key && note.kind !== 'project');
   const requests = local.filter(note => note.kind === 'request').map(note => ({
     id: note.id, question: note.question, expected: note.expected, snapshot: note.snapshot, created: note.created,
@@ -51,33 +58,54 @@ export async function projectReport(target, {diagnostics = false, includeEvidenc
   for (const request of requests) {
     const review = await reviewFor(local.find(note => note.id === request.id), installation);
     if (review) request.review = includeEvidence ? review : {
-      state: review.state, ...(review.updated !== undefined && {updated: review.updated}),
+      state: review.state, ...(review.busy && {busy: true}), ...(review.outcome && {outcome: review.outcome}),
+      ...(review.reason && {reason: review.reason}), ...(review.updated !== undefined && {updated: review.updated}),
     };
   }
   const savedRuns = local.filter(note => note.kind === 'run').length;
   const current = versions(requests);
-  const single = current.length === 1 ? current[0].latest : null;
-  const progress = {
-    'externally-authorized': 'Open the approved request to assign an investigator.',
-    'in-progress': 'Return the investigator’s findings and evidence to this request.',
-    'awaiting-validation': 'Have a different person or session independently verify the findings.',
-    validated: 'No further action for this review. Check other requirements separately.',
-    'validation-rejected': 'Discuss the rejection with the owner before requesting new work.',
-    hold: 'Stop and recover the original review records.',
-  };
+  const counts = {attention: 0, pending: 0, complete: 0};
+  for (const {latest, history} of current) {
+    latest.step = stepFor(latest, checkout);
+    latest.impact = latest.comparison === 'matched' ? 'Unchanged' :
+      (await compareFiles(resolve(target), latest.snapshot, checkout.snapshot, latest.files)).label;
+    if (history.length) {
+      latest.priorVersions = history.length;
+      const prior = history[0];
+      latest.previous = {id: prior.id, state: prior.review?.state ?? 'draft',
+        ...(prior.review?.outcome && {outcome: prior.review.outcome})};
+      for (const old of history) old.latestId = latest.id;
+    }
+    const state = latest.review?.state;
+    latest.group = !state ? 'pending' : latest.comparison !== 'matched' || checkout.status !== 'clean' || state === 'hold' ||
+      state === 'validation-rejected' || (state === 'validated' && latest.review.outcome !== 'met')
+      ? 'attention' : state === 'validated' ? 'complete' : 'pending';
+    counts[latest.group]++;
+  }
+  const priority = prioritized(requests)[0]?.latest;
   const nextAction = installation.advice ?? warning ?? (installation.status !== 'valid'
     ? 'Run npx pcw init in an interactive terminal to set up this project.'
     : checkout.status === 'unavailable' ? 'Use --target DIR to select a readable Git root with a commit.'
-    : savedRuns ? 'Open saved work in npx pcw to check the recorded review before starting another.'
-    : single?.review?.state === 'hold' ? progress.hold
-    : single?.comparison === 'changed' ? 'Review what changed. Earlier decisions apply only to the original files.'
-    : single?.review ? progress[single.review.state]
-    : requests.length ? 'Open saved work in npx pcw to review the scope and next step.'
-    : checkout.status === 'dirty' ? 'Review uncommitted changes before recording an observation.'
-    : 'Use npx pcw to prepare a review request, or check a saved handoff.');
+    : priority?.review?.state === 'hold' ? priority.step.guidance
+    : checkout.status === 'dirty' ? 'Review uncommitted changes, including setup files, before approval.'
+    : priority && priority.group !== 'complete' ? priority.step.guidance
+    : savedRuns ? 'Check the saved handoff against its original checkpoint.'
+    : priority ? priority.step.guidance
+    : 'Check for earlier work before preparing a review request.');
   const summary = {kind: 'project', installation, checkout, claims: 'unchecked', ...(warning ? {warning} : {}), nextAction};
   // Diagnostics can be copied into support requests. Keep local review content out.
-  return diagnostics ? summary : {...summary, requests, savedRuns};
+  return {...summary, requests, savedRuns, counts, ...(priority && {priorityId: priority.id})};
+}
+
+export function prioritized(requests) {
+  const rank = ({latest}) => latest.review?.state === 'hold' ? -1 :
+    latest.comparison !== 'matched' ? 2 : ({attention: 0, pending: 1, complete: 3})[latest.group];
+  return versions(requests).sort((a, b) => rank(a) - rank(b));
+}
+
+export function progressLine({counts, warning}) {
+  if (warning) return 'Saved work unavailable.';
+  return 'Needs attention: ' + counts.attention + ' · Pending: ' + counts.pending + ' · Confirmed met: ' + counts.complete;
 }
 
 export async function showRequest([action, id, ...args], io) {
@@ -100,7 +128,8 @@ function describeRequest(request, checkout) {
   if (!run) return requestText(request, checkout);
   return ['Check: ' + displayPath(request.question), request.expected && 'Expected: ' + displayPath(request.expected),
     request.files && 'Files in scope: ' + JSON.stringify(request.files),
-    'Recorded review: ' + stages[run.state][0],
+    'Recorded review: ' + reviewLabel(run),
+    run.reason, request.impact && request.impact !== 'Unchanged' && request.impact,
     request.comparison !== 'matched' && 'Historical only. Verify the current files separately.'].filter(Boolean).join('\n');
 }
 
@@ -127,14 +156,20 @@ export async function runProjectCli([command, ...args], io) {
     if (installation.status === 'valid') lines.push('Installation digest: ' + installation.installationDigest);
     if (checkout.snapshot) lines.push('Snapshot: ' + checkout.snapshot);
   } else {
-    for (const {latest, history} of versions(result.requests)) {
+    if (result.requests.length) lines.push(progressLine(result));
+    const ordered = prioritized(result.requests);
+    for (const {latest, history} of ordered.slice(0, 5)) {
       if (history.length) lines.push('Version ' + (history.length + 1) + ' · Previous versions available in pcw resume');
-      lines.push(describeRequest(latest, checkout));
+      lines.push(displayPath(latest.question) + ' · ' + (latest.review ? reviewLabel(latest.review) : 'Draft') +
+        (latest.comparison === 'matched' ? '' : ' · Historical only · ' + latest.impact));
+      if (latest.previous) lines.push('Prior version: ' + (latest.previous.state === 'draft' ? 'Draft' : reviewLabel(latest.previous)));
+      if (latest.review?.reason) lines.push(latest.review.reason);
     }
+    if (ordered.length > 5) lines.push((ordered.length - 5) + ' more. Open npx pcw resume or use status --json.');
     if (result.savedRuns) lines.push('Saved review shortcuts: ' + result.savedRuns + ' (not checked).');
-    if (!result.requests.length) lines.push('Has this been reviewed? PCW cannot tell. A review may already exist.');
+    if (!result.requests.length && !result.warning) lines.push('Has this been reviewed? PCW cannot tell. A review may already exist.');
   }
-  lines.push('Suite claims unchecked. Use suite status to verify recorded claims.');
+  lines.push('Suite claims unchecked. Use npx pcw status --help for store checks.');
   if (result.warning && result.warning !== nextAction) lines.push(result.warning);
   lines.push('Next: ' + nextAction);
   io.stdout.write(json ? stableStringify({ok: true, result}) : lines.join('\n') + '\n');

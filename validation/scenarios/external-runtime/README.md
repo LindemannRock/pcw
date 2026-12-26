@@ -1,6 +1,6 @@
 # External-Runtime Validation Scenarios
 
-This private scenario owns cross-package validation only: the genuine version-1 Git-evidence summary bridge, injected Docker-adapter integration, and the explicit opt-in real Docker pilot. The generic version-2 contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier invariants are owned and run by `@proof-carrying-workflows/external-runtime` itself.
+This private scenario owns cross-package validation only: the genuine version-1 Git-evidence summary bridge, injected Docker-adapter integration, and opt-in Docker pilots including the [Composer profiles](#composer-profiles). The generic version-2 contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier invariants are owned and run by `@proof-carrying-workflows/external-runtime` itself.
 
 The fake engine emits only synthetic fixture data. Its unchanged version-1 evidence artifact is a synthetic host-launch record used to prove format preservation and v1/v2 result correspondence; it is not evidence that a real external engine or command ran.
 

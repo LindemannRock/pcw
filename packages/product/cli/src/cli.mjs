@@ -3,7 +3,7 @@
 import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runInstallationCli} from './installation-cli.mjs';
 
-const statusHelp = `Usage: pcw status [--target DIR] [--json]   Project setup and Git only; no claims.
+const statusHelp = `Usage: pcw status [--target DIR] [--json]   Setup, Git and local reviews. Suite claims unchecked.
        pcw status --store DIR (--run ID | --expectations FILE) [--json] [--strict]
        pcw status --store DIR --requirements FILE --approved DIGEST --expected CHECKPOINT [--json] [--strict]
 
@@ -31,8 +31,8 @@ const help = `Proof-Carrying Workflows (PCW)
 Start here:
   pcw                             Guided menu in an interactive terminal.
   pcw init                        Set up a local review profile with confirmation.
-  pcw status [--target DIR]       Check setup and Git without a store.
-  pcw request show ID [--target DIR]  Print one saved request to share with its owner.
+  pcw status [--target DIR]       Summarize local reviews, setup and Git.
+  pcw request --help             Prepare, inspect or continue a local review.
   pcw continue                    Check a saved run handoff.
   pcw doctor [--target DIR]       Diagnose local installation and checkout.
   pcw resume                       Search and open local saved work.
@@ -92,11 +92,10 @@ if (!argv.length || (argv.length === 1 && ['init', 'continue', 'resume', 'demo']
     process.stderr.write(shortcuts.get(argv[0]) + '\n');
     process.exitCode = 2;
   }
-} else if (topic === 'request') {
-  process.stdout.write('Usage: pcw request show ID [--target DIR]\nFind local request IDs with pcw status --json. Review the text before sharing.\n');
-} else if (argv[0] === 'request') {
-  const {showRequest} = await import('./project.mjs');
-  process.exitCode = await showRequest(argv.slice(1), process);
+} else if (topic === 'request' || argv[0] === 'request') {
+  const {requestCli, usage} = await import('./request-cli.mjs');
+  if (topic) process.stdout.write(usage);
+  else process.exitCode = await requestCli(argv.slice(1), process);
 } else if (shortcuts.has(topic)) {
   process.stdout.write(shortcuts.get(topic) + '\n');
 } else if (argv[0] === 'doctor' || (argv[0] === 'status' &&

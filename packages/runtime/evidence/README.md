@@ -142,7 +142,7 @@ Integrity is SHA-256 over stable serialized artifact content without `integrity`
 
 Successful verification reports artifact digest, plan ID, authorization ID, validity, and version. `evidenceRecordsFromArtifact` first performs the same verification, then returns detached evidence records suitable for a separate composition request.
 
-The verifier cannot recompute `fullPlanDigest` or `checkDigest` because raw plan contents are intentionally absent. It cannot prove that execution occurred. Anyone who can replace all mutually consistent fields can recompute the unkeyed integrity digest. Authentication and evidence-artifact linkage to the separate evaluation artifact remain future contracts.
+The verifier cannot recompute `fullPlanDigest` or `checkDigest` because raw plan contents are intentionally absent. It cannot prove that execution occurred. Anyone who can replace all mutually consistent fields can recompute the unkeyed integrity digest. Separate packages provide [linkage to evaluation artifacts](../linked-proof/) and [runner attestations](../authenticated-provenance/). Neither independently proves execution.
 
 ## CLIs
 

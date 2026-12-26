@@ -377,5 +377,24 @@ export function requestText(note, checkout) {
     checkout.status === 'unavailable' ? 'Cannot check the project files. Locate the original project.'
       : changed ? 'Files changed since this request. Recheck the request with the owner.'
       : 'Project files unchanged since the request was saved.',
-    unknownReview, 'Please check for earlier work before starting a review.'].filter(Boolean).join('\n');
+    note.previousId ? 'Earlier version on file. No approval carries over.' : unknownReview, 'Please check for earlier work before starting a review.'].filter(Boolean).join('\n');
+}
+
+export async function writing(note) {
+  return Boolean(await lstat(join(await local(note.target, false), note.id + '.lock')).catch(missing));
+}
+
+// A successor and a review transition must never race on the same request.
+export async function withRequestLock(note, operation) {
+  if (!/^[a-f0-9-]{36}$/u.test(note.id)) throw Error('Invalid request.');
+  const path = join(await local(note.target, false), note.id + '.lock');
+  const lock = await open(path, 'wx', 0o600);
+  try {
+    await lock.writeFile(JSON.stringify({pid: process.pid, created: Date.now()}));
+    return await operation();
+  }
+  finally {
+    await lock.close();
+    await unlink(path);
+  }
 }

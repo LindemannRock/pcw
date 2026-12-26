@@ -8,4 +8,4 @@ The canonical record embeds the complete checkpoint and unchanged signed anchor,
 
 An expected-head chain verification can reject a valid older prefix only when the caller supplies the exact expected publication digest through an independently retained channel. Historical-consistency verification is separately named and cannot claim rollback resistance. No result grants domain currentness, certification, approval, current-policy selection, remote durability, or rollback resistance.
 
-The macOS Keychain is not implemented here. Its `security` CLI does not provide the required raw Ed25519 signing interface for a non-exportable Keychain key. A later adapter needs an explicitly selected, testable native signing boundary; emulating that behavior with an injected command would be misleading.
+The macOS Keychain is not implemented here. Its `security` CLI does not provide the required raw Ed25519 signing interface for a non-exportable Keychain key. The separate [Keychain pilot](../signer-adapters/macos-keychain/) uses a native helper with exportable key material.

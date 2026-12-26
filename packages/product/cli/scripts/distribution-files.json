@@ -18,6 +18,7 @@
   "packages/product/cli/src/installation.mjs",
   "packages/product/cli/src/notebook.mjs",
   "packages/product/cli/src/project.mjs",
+  "packages/product/cli/src/request-cli.mjs",
   "packages/product/cli/src/resume.mjs",
   "packages/product/cli/src/review.mjs",
   "packages/product/cli/src/status-cli.mjs",

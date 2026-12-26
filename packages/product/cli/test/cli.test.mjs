@@ -299,19 +299,19 @@ test('installs one pinned archive and exercises installation plus an authorized 
     assert.match(await session(['switch', projects[0], 'saved', '0', 'exit']), /No review recorded for this version/);
     assert.match(await follow('begin', 'investigator', 'confirm'), /Review in progress/);
     assert.match(await follow('instructions', 'back'), /Investigate this behavior[\s\S]+approved by Alex Rivera[\s\S]+pcw target compare --target \. --expected git-tree:[\s\S]+limitations to Alex Rivera for request/);
-    assert.match(await follow('submit', ['other', 'assigned investigator'], 'investigator', 'Observed winter-sale from Winter Sale', 'confirm'), /Independent check needed/);
+    assert.match(await follow('submit', ['other', 'assigned investigator'], 'investigator', 'Observed winter-sale from Winter Sale', 'met', 'confirm'), /Independent check needed/);
     assert.match(await follow('instructions', 'back'), /Independently reproduce/);
     await writeFile(join(consumer, 'README.md'), 'changed again\n');
     assert.match(await reopened(), /Historical only/);
     await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
-    assert.match(await follow('validate', ['INVESTIGATOR', 'cannot validate'], 'other', 'Checked the value independently', 'valid', 'confirm'), /Accepted by the validator/);
+    assert.match(await follow('validate', ['INVESTIGATOR', 'cannot validate'], 'other', 'Checked the value independently', 'valid', 'confirm'), /Requirement met · confirmed by the validator/);
     assert.match(await reopened(), /Checked the value independently/);
     const accepted = JSON.parse((await withNotes('status', '--json')).stdout).result;
     assert.equal(accepted.requests[0].review.state, 'validated');
     assert.equal(accepted.claims, 'unchecked');
     assert.match(accepted.nextAction, /No further action for this review/);
     const sharedReview = (await withNotes('request', 'show', pendingRequest.id)).stdout;
-    assert.match(sharedReview, /Accepted by the validator/);
+    assert.match(sharedReview, /Requirement met · confirmed by the validator/);
     const privateDetails = /Alex Rivera|Observed winter-sale|Checked the value independently/;
     assert.doesNotMatch(sharedReview, privateDetails);
     for (const flags of [[], ['--json']]) {
@@ -321,7 +321,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
       assert.doesNotMatch((await withNotes('status', ...flags)).stdout, privateDetails);
     }
     assert.doesNotMatch(await session(['more', 'doctor', 'details', 'back', 'exit']), privateDetails);
-    assert.match(await follow('details', 'back'), /Review: Accepted/);
+    assert.match(await follow('details', 'back'), /Review: Requirement met · confirmed/);
     await writeFile(join(consumer, 'README.md'), 'change after acceptance\n');
     assert.match(await follow('details', 'technical', 'back', 'back'), /review \/ decision: valid \(historical only\)/);
     await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
@@ -346,7 +346,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await writeFile(join(consumer, 'README.md'), 'different tree\n');
     assert.match(await reopened(), /Historical only/);
     await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
-    assert.match(await reopened(), /Accepted by the validator/);
+    assert.match(await reopened(), /Requirement met · confirmed by the validator/);
     const authority = {
       baselineSnapshot: snapshot.snapshot,
       domainAuthorityDigest: `sha256:${'a'.repeat(64)}`,
@@ -369,7 +369,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     assert.match(await follow('approve', 'change', 'Other Owner', 'cancel'), /Approving owner: Other Owner/);
     assert.equal(JSON.parse(await readFile(preference)).name, 'Alex Rivera');
     const declined = await follow('approve', 'change', 'owner', 'confirm', 'begin', 'writer', 'confirm',
-      'submit', 'writer', 'Could not demonstrate the expected link', 'confirm',
+      'submit', 'writer', 'Could not demonstrate the expected link', 'inconclusive', 'confirm',
       'validate', 'reviewer', 'Evidence insufficient', 'invalid', 'confirm');
     assert.match(declined, /Rejected by the validator/);
     assert.doesNotMatch(declined, /Actor:/);

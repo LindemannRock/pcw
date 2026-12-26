@@ -55,6 +55,6 @@ The package is structurally ready to copy as a directory or publish as documenta
 - a versioning and changelog policy;
 - a distribution location and package name;
 - whether downstream adaptations may change the core role boundaries;
-- whether to create tool-specific integrations, such as a Codex skill or editor plugin.
+- which optional agent or editor integrations to adopt. The PCW source repository includes a portable coordination skill separately.
 
 The repository's MIT License covers this specification. Include the license when distributing copies. This package is intentionally not a `SKILL.md`, agent plugin, or tool-specific extension.

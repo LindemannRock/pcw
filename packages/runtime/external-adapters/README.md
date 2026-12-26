@@ -4,4 +4,4 @@ This directory is the single package family for adapters that execute the generi
 
 `docker-engine/` implements direct access to a local Docker Engine. Other engines can be added as sibling packages without changing profile packages or validation scenario layout.
 
-The first real package profile is direct, single-container, network-none `composer ci`. DDEV remains a human development convenience and is not an evidence runtime. `composer ci:full` requires a later versioned multi-container/internal-network profile. Act is deferred indefinitely. Existing DDEV and Act Craft recipes remain inert compatibility metadata; see the [runtime pilot gates](../../../product/runtime-pilot-gates.md).
+The first real package profile is direct, single-container, network-none `composer ci`. DDEV remains a human development convenience and is not an evidence runtime. `composer ci:full` uses the separate [runner-private network profile](../external-profiles/runner-private-network/). Act is deferred indefinitely. Existing DDEV and Act Craft recipes remain inert compatibility metadata; see the [runtime pilot gates](../../../product/runtime-pilot-gates.md).

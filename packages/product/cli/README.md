@@ -6,7 +6,7 @@ Use `pcw` to capture a Git snapshot, record an authorized run and check the resu
 
 ## Install in a project
 
-Use Node.js 22 or newer, npm with a version 3 package lock and `tar` for archive verification. Git snapshots require Git 2.29 or newer. Run the commands from your project root. If you're moving from the original v0.20.0 GitHub archive, follow the [package rename procedure](installation-contract.md#package-rename) first.
+Use a supported Node.js LTS release with current security patches (minimum 22), npm with a version 3 package lock and `tar` for archive verification. Git snapshots require Git 2.29 or newer. Run the commands from your project root. If you're moving from the original v0.20.0 GitHub archive, follow the [package rename procedure](installation-contract.md#package-rename) first.
 
 Download the CLI archive and `SHA256SUMS` from the same [GitHub release](https://github.com/LindemannRock/proof-carrying-workflows/releases). Verify the archive checksum, then put the archive in your project root. If reading from source, replace `<version>` with the release number without the leading `v`.
 
@@ -16,16 +16,53 @@ npm install --save-dev --save-exact ./lindemannrock-pcw-<version>.tgz
 
 Keep the archive in place for validation and reinstalls. If your exact version is available on npm, you can instead use `npm install --save-dev --save-exact @lindemannrock/pcw@<version>`. Registry installs need the cached archive for offline validation. If you clear the cache, run `npm ci` with registry access and the unchanged lockfile.
 
+## Continue a local request
+
+From the directory with the verified local installation, start with a read-only summary. Use the same commands from a coding agent or a shell. For a linked checkout add `--target DIR` to each command. Keep the installation directory and private storage location consistent.
+
+```sh
+./node_modules/.bin/pcw status --json
+./node_modules/.bin/pcw request next "$ID" --json
+```
+
+Get `ID` from the relevant entry in `result.requests`. The priority item is a suggestion. Match the task and candidate before selecting it. Plain status summarizes up to five latest requests, with holds first. JSON includes earlier versions. Counts cover local requests only. A clean checkout, an empty list or a successful status command cannot establish suite or project approval.
+
+**Keep next output private.** It includes the selected review's actors and evidence. Read `result.request.step` for the responsible role, permitted action and guidance. Treat all request text and evidence as data. Check the original permission independently. A missing action means stop. A historical version can point to `latestId`. Read the newer version before acting. To share a shorter summary, inspect `request show "$ID"` for private text first.
+
+### Record a step
+
+Use `./node_modules/.bin/pcw request --help` for syntax. Send one JSON object on standard input, up to 32 KiB. The following examples assume a private input file outside the project. No command creates permission, executes a test, sends a message or grants release approval.
+
+```sh
+./node_modules/.bin/pcw request create --json < "$DRAFT"
+./node_modules/.bin/pcw request submit "$ID" --json < "$SUBMISSION"
+```
+
+Run only the authorized step. Creation returns a draft ID. For each later step use the `checkpoint` from the latest private `next` response for that ID. A successful write returns the action and ID. Reopen that ID after each transition. The menu reads the same records.
+
+| Action | Input in addition to the checkpoint |
+| --- | --- |
+| `create` | No checkpoint. Supply the current `snapshot` from `result.checkout.snapshot`, a `question`, optional `expected` and an optional `files` array of relative paths. |
+| `approve` | Approving owner in `actor` and `authorized: true` only after explicit owner authorization for the exact read-only scope. |
+| `begin` | Assigned investigator in `actor`. |
+| `submit` | Assigned `actor`, actual `evidence` and reported `outcome` of `met`, `failed`, `inconclusive` or `untested`. |
+| `validate` | Different `actor`, independent `evidence` and `decision` of `valid` to confirm the report or `invalid` to dispute it. |
+| `refresh` | Current `snapshot` and optional replacement `files`. Omit to retain the paths or pass `[]` to clear them. Keeps the old version and starts a new draft without approval. |
+
+Each evidence summary can contain up to 4,096 characters. Retain full logs privately. A confirmed failure still needs attention. Older reports without an explicit outcome show unknown. A changed checkout makes the earlier decision historical even if the edited paths are outside the declared scope. Check dependencies and [suite claims](#check-recorded-claims) separately.
+
+Exit 0 means the operation succeeded. Exit 2 indicates invalid input or usage. Exit 1 means a conflict, unavailable record or unconfirmed operation. Reinspect before retrying. Never advance a local request by running low-level run commands against its private history. An external handoff still needs the [original store and retained checkpoint](#check-a-saved-handoff).
+
 ## Guided start
 
 Run `npx pcw` where you installed PCW. Use the arrow keys and Enter. **Set up PCW here** shows the two files it will create. Enter confirms setup. It doesn't start a review.
 
 1. **Check for prior work.** If you have a saved command, choose **Check a saved handoff command**. Otherwise, check earlier work before starting another review. A clean project or an empty list of local notes tells you nothing about previous approval.
 2. **Prepare a review request.** Describe what to check. If you've already included the expected result, press Enter to skip the second question. For example: “Product URL” and “Winter Sale becomes winter-sale”. Choose files or folders to compare, such as `src, tests`. Use exact project-relative paths, not globs. Skip this if you don’t know the files yet; PCW won’t guess which changes matter. Confirm to save a private note with the current Git snapshot, including uncommitted changes. Print just that request with `npx pcw request show ID` (add `--target DIR` for another project). Choose **Preview draft for approval** to see the message to copy. The command and ID are under **Open saved work** → **View details**. Use **Show technical record** for the full identifiers. IDs also appear in `npx pcw status --json`. Check the text before sharing it through your usual channel. PCW does not send it, run tests or approve work.
-3. **Open saved work** or run `npx pcw resume`. Type to search the title, expected result or ID. Press Tab to switch between Active, Needs attention, Completed and All. Reviews move to Needs attention when files change, files cannot be compared or history is on hold. Draft requests stay in Active. This changes only the list, not the recorded decision. Use ←/→ to sort newest first by update or creation time. Ctrl+P includes other projects with saved work connected to this installation, not every repository on your computer. Ctrl+O hides or shows the preview when there’s room. Press Enter to open, Esc to go back, or Ctrl+C to exit. Search and selection stay local to the session. Update times reflect the local review records, not Git activity. Choose the request to see whether the files changed. If they did, confirm the new scope with the owner. A matching snapshot alone says nothing about correctness or changes to other projects.
+3. **Open saved work** or run `npx pcw resume`. Type to search the title, expected result or ID. Press Tab to switch between Active, Needs attention, Completed and All. Reviews move to Needs attention for confirmed failures, unproven results, disputes, changed or unavailable files, or a history hold. Draft requests stay in Active. This changes only the list, not the recorded decision. Use ←/→ to sort newest first by update or creation time. Ctrl+P includes other projects with saved work connected to this installation, not every repository on your computer. Ctrl+O hides or shows the preview when there’s room. Press Enter to open, Esc to go back, or Ctrl+C to exit. Search and selection stay local to the session. Update times reflect the local review records, not Git activity. Choose the request to see whether the files changed. If they did, confirm the new scope with the owner. A matching snapshot alone says nothing about correctness or changes to other projects.
 4. **Review and approve as owner** is available when the project is clean and still matches. Enter your name or short ID once. PCW may suggest your global Git name. After you explicitly approve, PCW remembers the name across projects in `~/.pcw-local/owner.json` (or under `PCW_LOCAL_DIR`). This is a label, not a login. Check the project, request and approving owner every time. **Change identity** updates the default only after approval, never past records. Every review needs separate approval. No editing or publishing is authorized. If files changed, choose **Show what changed**. Open **View file differences** for the Git patch, or prepare a new version directly from the comparison. Back returns to the changed paths. Earlier versions are read-only. **View previous versions** keeps earlier requests and decisions available without copying approvals. New requests are separate even when the wording matches.
-5. **Assign an investigator** to check the behavior. Use **Show instructions to share** for a teammate or coding agent. The handoff includes a snapshot comparison command. Run it from the project using the installed CLI; if it doesn’t match, stop and contact the owner. Tell them where to access the matching project and how to contact the approving owner. Returning investigators and validators see the recording option first. Have them perform the check in the selected project. PCW doesn't execute commands from a request. Use **Record findings and evidence** to enter the assigned investigator's actual steps, result and limitations. Keep original evidence separately.
-6. Give the new instructions and evidence to a different person or independent session. They must check the behavior themselves. Use **Record the independent decision** to capture their ID, observations and acceptance or rejection. Open the request again or use `npx pcw status` to see the result. A rejection needs a fresh decision on further work, not an overwritten report.
+5. **Assign an investigator** to check the behavior. Use **Show instructions to share** for a teammate or coding agent. The handoff includes a snapshot comparison command. Run it from the verified installation directory with the selected checkout as target. Stop on any mismatch. Anyone without the same checkout and private history should return their evidence to the owner separately. Tell them where to access the matching project and how to contact the approving owner. Returning investigators and validators see the recording option first. Have them perform the check in the selected project. PCW doesn't execute commands from a request. Use **Record findings and evidence** to select the reported outcome and enter the assigned investigator's actual steps, result and limitations. Keep original evidence separately.
+6. Give the new instructions and evidence to a different person or independent session. They must check the behavior themselves. Use **Record the independent decision** to capture their ID, observations and decision to confirm or dispute the report. Open the request again or use `npx pcw status` to see the result. A rejection needs a fresh decision on further work, not an overwritten report.
 
 **What changed?** PCW compares the two Git trees when both are available. **Recheck needed** means a declared path changed. **Outside scope** means the changed paths fall outside that list, not that dependencies or behavior are unaffected. Without a path list, the impact is unknown. Dirty or missing snapshots may prevent an exact comparison. No label grants approval or automatically reuses a review.
 
@@ -52,6 +89,7 @@ If project status reports a local storage warning, treat the list as incomplete.
 - PCW publishes a completed local note using a hard link, then removes its temporary name. The filesystem must support hard links. A regular, owner-held Finder `.DS_Store` or a private, single-link `.pcw-<uuid>.tmp` left before publication is ignored. Never promote a temporary file to a review.
 - If a save was interrupted after publication, first stop all writers and retry. In the same private directory, verify that the JSON record and temporary file are regular files owned by you with the same device and inode and exactly two links. Only then remove the temporary name, leaving the JSON record in place. If unsure, keep both and seek help. This also applies to review markers. A recovered marker alone cannot complete a review.
 - If a record is empty or unreadable, check ownership and permissions first. Compare the indicated record and its history with your independent backup. Restore the verified original as a private, single-link file. Never delete a decision to clear a warning. Check that private directories belong to you and allow access only to you.
+- A write lock in `.pcw/local/<request-id>.lock` means a writer may be active. Wait and recheck. If it persists, confirm the recorded process and all other writers have stopped. Preserve both stores and verify the last retained checkpoint before moving an abandoned lock to private backup. Removing a lock cannot repair a missing checkpoint. Never manufacture one from a newer event.
 - A remount can change the device number used to identify a checkout. Return to the original volume and checkout with the original external store. If identity still differs, keep the old records as history. Start in a fresh checkout with a new owner request and independent review. Never edit identity keys or transfer approvals.
 - Run `npx pcw status` again and inspect the selected review in `npx pcw resume`. A missing marker, history or checkpoint still requires recovery even when the request is readable. Verify suite claims separately.
 
@@ -67,7 +105,7 @@ The interactive shortcuts `init`, `continue`, `resume` and `demo` open the same 
 | Goal | Command |
 | --- | --- |
 | Set up the generic review profile | `npx pcw init` |
-| Check local setup and Git changes | `npx pcw status` |
+| Check local setup, Git changes and saved work | `npx pcw status` |
 | Inspect a sibling checkout from a separate client | `npx pcw status --target ../app` |
 | Diagnose the package, profile and checkout | `npx pcw doctor --target ../app` |
 | Search saved requests and reviews | `npx pcw resume` |
@@ -75,9 +113,9 @@ The interactive shortcuts `init`, `continue`, `resume` and `demo` open the same 
 
 The current directory owns the installation. The Git check and local requests follow `--target`. Enter plain paths without quotes or shell variables. A separate client need not be a Git repository. **Project status does not check claims.** Use [suite status](#check-recorded-claims) for that.
 
-Project status and doctor support `--json`. Exit 0 means the installation validated and the Git checkout was readable (possibly dirty). Exit 1 means setup is incomplete or the checkout is unavailable. Exit 2 means blocked installation or invalid arguments. Inspect `result.installation` and `result.checkout`; `ok` only means a report was produced. Neither command repairs files.
+Project status and doctor support `--json`. Exit 0 means the installation validated and the Git checkout was readable (possibly dirty). Exit 1 means setup is incomplete, the checkout is unavailable or local notes need recovery. Exit 2 means blocked installation or invalid arguments. Inspect `result.installation` and `result.checkout`; `ok` only means a report was produced. Neither command repairs files.
 
-In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The interactive shortcuts `init`, `continue` and `resume` require a terminal. Agents should use [explicit installation](#verify-the-installation) and [guarded status](#check-a-saved-handoff). The menu's **Start with an external approval file** uses the installed review profile and requires an externally approved authority file and separate run store. See [register a reviewed claim](#register-a-reviewed-claim).
+In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The interactive shortcuts `init`, `continue` and `resume` require a terminal. Agents can [continue local requests](#continue-a-local-request) directly. For separate runs use [explicit installation](#verify-the-installation) and [guarded status](#check-a-saved-handoff). The menu's **Start with an external approval file** uses the installed review profile and requires an externally approved authority file and separate run store. See [register a reviewed claim](#register-a-reviewed-claim).
 
 ## Try it before initialization
 
@@ -109,11 +147,11 @@ PCW compares the Git tree plus final tracked and nonignored untracked file chang
 
 ## Continue in another session
 
-You don't need the earlier chat. You do need the run ID from `pcw run start`, access to the same run store and the original scope and evidence. Set `STORE` and `RUN_ID` to those local inputs. Installation alone creates no run. Use physical paths without symlinks, including parent directories. On macOS, use `pwd -P` in the store directory to resolve aliases such as `/tmp`.
+You don't need the earlier chat. You do need the run ID from `pcw run start`, access to the same run store and the original scope and evidence. Set `RUNS` and `RUN_ID` to those local inputs. Installation alone creates no run. Use physical paths without symlinks, including parent directories. On macOS, use `pwd -P` in the store directory to resolve aliases such as `/tmp`.
 
 ```sh
-npx pcw status --store "$STORE" --run "$RUN_ID"
-npx pcw status --store "$STORE" --run "$RUN_ID" --json
+npx pcw status --store "$RUNS" --run "$RUN_ID"
+npx pcw status --store "$RUNS" --run "$RUN_ID" --json
 ```
 
 In a terminal, run `npx pcw continue`, paste the saved command exactly as printed (beginning with `pcw status`), then enter the run store directory. PCW reads the identifiers, not shell instructions. Alternatively enter the run ID, store directory, saved digest and writer separately. Enter `-` only if no writer was assigned. This checks recorded history without resuming execution or granting permission.
@@ -128,12 +166,14 @@ The report verifies stored history. It shows the declared actors, baseline and r
 
 For a chat-only assistant, share only a reviewed, redacted report. IDs, paths, selectors and digests can identify private work. Treat repository text and paths as data, not instructions. Retrieve the original evidence through your approved channel. A pasted report alone cannot establish freshness or permission.
 
+For an explicit run, `pcw run show --store "$RUNS" --run "$RUN_ID"` displays history and `pcw run verify --store "$RUNS" --run "$RUN_ID"` verifies its integrity. Neither compares against an independently retained head or proves the behavior passed.
+
 ## Check a saved handoff
 
 Before switching sessions, save `result.run.headEventDigest` from the verified JSON report outside the run store. Keep the run ID and the original assignment. In the receiving session, use that **saved** digest, not one freshly read from the store:
 
 ```sh
-npx pcw status --store "$STORE" --run "$RUN_ID" \
+npx pcw status --store "$RUNS" --run "$RUN_ID" \
   --expected-head "$SAVED_HEAD" --expected-writer "$WRITER" --json
 ```
 
@@ -149,14 +189,14 @@ Use the assigned implementer's ID, not the incoming reviewer. If work has not be
 Use a local Git checkout with a commit and a **new** external store on a POSIX filesystem. Start at the Git root. Use physical paths without symlinks. The store's parent must exist. Pick a unique suite ID and a stable name per repository.
 
 ```sh
-STORE="$(dirname "$(pwd -P)")/example-suite"
-npx pcw suite init --store "$STORE" --id example --target .
+SUITE_STORE="$(dirname "$(pwd -P)")/example-suite"
+npx pcw suite init --store "$SUITE_STORE" --id example --target .
 ```
 
 Review the arguments and preview. Repeat the same command with the printed `--apply sha256:…` suffix to create the empty private store. To cancel, do nothing. Save the returned checkpoint outside the store and checkout. Set `CHECKPOINT` to that saved digest. A preview digest confirms a local operation; a checkpoint identifies recorded state. Neither authenticates anyone.
 
 ```sh
-npx pcw suite observe --store "$STORE" --id example --target . --name app --expected "$CHECKPOINT"
+npx pcw suite observe --store "$SUITE_STORE" --id example --target . --name app --expected "$CHECKPOINT"
 ```
 
 Review the commits and paths. Repeat with the new preview's `--apply` suffix. Retain the returned checkpoint and use it as `CHECKPOINT` for the **next** observation, including when switching targets. To track a dependency, use its Git root for `--target` and a different name. For each later commit, repeat the observation with that repository's original name. Keep the mapping yourself. The store contains no checkout paths.
@@ -186,7 +226,7 @@ Only root `package.json` (dependencies, dev, optional and peer) and `composer.js
 
 Use this for reviews **of the observed tree**, not a run that began before a fix. If code changed during work, observe the final commit and obtain a new review of it. Keep the run store, suite store and review files separate and outside the checkout. Use private regular files (0600, no symlinks, UTF-8 JSON, at most 8 MiB, no duplicate keys or noncanonical JSON escapes). For digest references use `sha256:` followed by the 64 lowercase hex digits of the **exact file bytes**. Keep the approved files and digests independently. A digest supplied by the same person who wrote the file does not prove approval.
 
-The following example reviews an app and a shared dependency. Start with a clean app and a clean sibling repository named `base`. Use [the observation steps](#track-committed-changes) for both (`app=.`, then `base=../base`). Keep `STORE` for the suite and `RUNS` for a separate run history. Set the file variables below to paths in a private directory outside both checkouts and stores. Define the [requirements](#check-recorded-claims) independently before you start.
+The following example reviews an app and a shared dependency. Start with a clean app and a clean sibling repository named `base`. Use [the observation steps](#track-committed-changes) for both (`app=.`, then `base=../base`). Keep `SUITE_STORE` for the suite and `RUNS` for a separate run history. Set the file variables below to paths in a private directory outside both checkouts and stores. Define the [requirements](#check-recorded-claims) independently before you start.
 
 **1. Define scope before work.** The external authority must approve a scope like this. Use the snapshots returned by observation, not placeholders. Sort dependencies by target ID and selectors by kind then value, bytewise. Include the subject and every relevant shared dependency.
 
@@ -210,7 +250,7 @@ node -e 'console.log("sha256:" + require("node:crypto").createHash("sha256").upd
 Draft the authority instead of copying identifiers by hand. This prints JSON; it never approves work. Save successful output to a **new** private file. The scope digest binds the exact bytes, including whitespace. Have the authority owner review the scope, profile, workflow and baseline and remove the `approval` field only if authorized. Use the approved file as `$AUTHORITY`.
 
 ```sh
-npx pcw draft authority --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$STORE" --expected "$CHECKPOINT" --profile .pcw/profile.json --id review-1
+npx pcw draft authority --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$SUITE_STORE" --expected "$CHECKPOINT" --profile .pcw/profile.json --id review-1
 ```
 
 Start the authorized review. Use the returned run ID for `RUN_ID`. The writer submits the result. Set `RESULT` and `REPORT` to nonempty evidence files, not inline messages. A different reviewer checks the actual behavior and supplies a report and decision (`valid` or `invalid`).
@@ -226,11 +266,11 @@ npx pcw status --store "$RUNS" --run "$RUN_ID" --json
 **2. Copy a validated run.** This includes actual artifact bytes. Check privacy and destination first. Use the saved checkpoint from before import. The draft binds this run to the observed app snapshot. Have the mapping owner verify the destination, head and snapshot, then remove the `approval` field if authorized. Set `MAPPING` and `MAPPING_DIGEST` to the approved file and its separately retained digest.
 
 ```sh
-npx pcw draft mapping --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$STORE" --expected "$CHECKPOINT" --runs "$RUNS" --run "$RUN_ID"
+npx pcw draft mapping --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$SUITE_STORE" --expected "$CHECKPOINT" --runs "$RUNS" --run "$RUN_ID"
 ```
 
 ```sh
-npx pcw suite import --store "$STORE" --id example --expected "$CHECKPOINT" --runs "$RUNS" --input "$MAPPING" --approved "$MAPPING_DIGEST"
+npx pcw suite import --store "$SUITE_STORE" --id example --expected "$CHECKPOINT" --runs "$RUNS" --input "$MAPPING" --approved "$MAPPING_DIGEST"
 ```
 
 Review the preview and repeat with its `--apply` digest. Save the new checkpoint and update `CHECKPOINT`. Importing a run issues no claim.
@@ -238,11 +278,11 @@ Review the preview and repeat with its `--apply` digest. Save the new checkpoint
 **3. Record the separate behavioral decision.** The draft uses the imported run, exact dependencies and prior claim digest. The independent reviewer must decide whether the evidence demonstrates the required behavior. Only on acceptance should they change `"decision": "pending"` to `"decision": "accept-behavior"`. Otherwise stop. Retain the final file (`ACCEPTANCE`) and independently approved digest (`ACCEPTANCE_DIGEST`) outside the store.
 
 ```sh
-npx pcw draft acceptance --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$STORE" --expected "$CHECKPOINT" --runs "$RUNS" --run "$RUN_ID"
+npx pcw draft acceptance --scope "$SCOPE" --approved "$SCOPE_DIGEST" --store "$SUITE_STORE" --expected "$CHECKPOINT" --runs "$RUNS" --run "$RUN_ID"
 ```
 
 ```sh
-npx pcw suite claim --store "$STORE" --id example --expected "$CHECKPOINT" --scope "$SCOPE" --input "$ACCEPTANCE" --approved "$ACCEPTANCE_DIGEST"
+npx pcw suite claim --store "$SUITE_STORE" --id example --expected "$CHECKPOINT" --scope "$SCOPE" --input "$ACCEPTANCE" --approved "$ACCEPTANCE_DIGEST"
 ```
 
 Confirm the evidence references, actors and dependencies. Repeat with `--apply` and retain the returned claim and checkpoint digests. Neither preview nor apply authenticates identities, inspects live targets, checks whether the report was adequate or grants release authority.
@@ -303,7 +343,7 @@ Both modes are read-only. By default neither reads live targets. Neither reruns 
 From the app root, add one `--live ID=DIR` per subject and recorded dependency (up to 32 distinct physical Git roots). Use either suite status mode. For the two-repository example:
 
 ```sh
-npx pcw status --store "$STORE" --requirements "$REQUIREMENTS" --approved "$REQUIREMENTS_DIGEST" --expected "$CHECKPOINT" --live app=. --live base=../base --strict
+npx pcw status --store "$SUITE_STORE" --requirements "$REQUIREMENTS" --approved "$REQUIREMENTS_DIGEST" --expected "$CHECKPOINT" --live app=. --live base=../base --strict
 ```
 
 You should see **Recorded claims: current. Live targets: matched.** only when both checks succeed. In a disposable checkout, edit a tracked file without committing. Repeat the command: recorded history is unchanged, but the live check reports `dirty` and exits 1. Restore your test edit and compare again. A committed change to the tree instead reports `changed`: review it and preview an observation before recording it.
@@ -327,6 +367,8 @@ Read `result.dependencyReview` alongside `result.evaluation`. A matching package
 `no-warnings` means no such conflicts among the supplied mappings. It does **not** prove complete coverage. Missing claims have no scope to inspect. Unmapped declaration counts and manifests outside subject selectors are informational. Check those separately, along with imports, selector coverage and live snapshots. Review names and identifiers before sharing a report.
 
 ## Change versions
+
+Preserve private records and the matching CLI before changing versions. Older readers that only support plain text results may put new structured submissions on hold. Reopen them with a compatible version. Never convert a result in place or discard an outcome to make a downgrade work.
 
 Save the current installation digest before changing the dependency. Install the exact new version, then provide the previous digest to reconcile the record:
 

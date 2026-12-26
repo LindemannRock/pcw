@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {listing, pickWork} from './resume.mjs';
-import {recordReview, stages} from './review.mjs';
+import {recordReview, stages, outcomes, reviewLabel, stepFor} from './review.mjs';
 import {lstat} from 'node:fs/promises';
 import {basename, resolve} from 'node:path';
 import {fileDifference, compareFiles, fileList, versions, connections, identity, notebook, ownerName, preferredOwner, remember, rememberOwner, requestText, suggestedOwner} from './notebook.mjs';
@@ -9,7 +9,7 @@ import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runDiscovery} from './discover.mjs';
 import {changes, explain, shopIntro} from './demo.mjs';
 import {runInstallationCli} from './installation-cli.mjs';
-import {installationLine, projectReport} from './project.mjs';
+import {installationLine, projectReport, progressLine, prioritized} from './project.mjs';
 import {displayPath, runStatusCli} from './status-cli.mjs';
 
 const labels = {
@@ -54,12 +54,13 @@ function heading(target, report) {
   if (warning) return name + ' · ' + warning;
   if (checkout.status === 'unavailable') return name +
     ' · PCW is set up, but this folder is not a readable Git project with a commit.\nAdd a project or refresh after your first commit.';
-  const changed = requests.filter(item => item.comparison === 'changed').length;
-  return [name, checkout.changeCount ? checkout.changeCount + (checkout.changeCount === 1 ? ' changed file' : ' changed files') : !changed && 'No uncommitted changes',
-    requests.length && requests.length + (requests.length === 1 ? ' saved request' : ' saved requests'),
-    requests.length === 1 && !changed && requests[0].review && stages[requests[0].review.state][0],
-    changed && (requests.length === 1 ? 'Files changed since this request' : 'Files changed since ' + changed + ' of these requests'),
-    savedRuns && savedRuns + (savedRuns === 1 ? ' saved review' : ' saved reviews')].filter(Boolean).join(' · ');
+  const first = prioritized(report.requests)[0]?.latest;
+  return [name + ' · ' + (checkout.changeCount ? checkout.changeCount + (checkout.changeCount === 1 ? ' changed path' : ' changed paths') : 'No uncommitted changes'),
+    requests.length && requests.length + (requests.length === 1 ? ' saved request' : ' saved requests') + ' · ' + progressLine(report),
+    savedRuns && savedRuns + (savedRuns === 1 ? ' saved handoff (unchecked)' : ' saved handoffs (unchecked)'),
+    first && displayPath(first.question.slice(0, 90)) + ' · ' + (first.review ? reviewLabel(first.review) : 'Draft') +
+      (first.comparison === 'matched' ? '' : ' · Historical only · ' + first.impact),
+    'Next: ' + report.nextAction, 'Suite claims unchecked.'].filter(Boolean).join('\n');
 }
 
 // Only recognize the exact, data-only handoff printed by status. Never evaluate shell input.
@@ -126,6 +127,7 @@ async function form(command, previousTarget, ui) {
           command === 'request' && 'Check: ' + displayPath(values.question),
           command === 'request' && values.expected && 'Expected: ' + displayPath(values.expected),
           report.checkout.changeCount && 'Includes uncommitted changes.',
+          report.checkout.changeCount && command === 'request' && 'Draft only. After committing or excluding setup files, save a new version before approval.',
           command === 'link' ? 'This project uses the current PCW installation. No second setup is needed. Only the shortcut is stored outside the project.' :
             values.files ? 'Files in scope: ' + displayPath(values.files.join(', ')) + '\nSave privately in .pcw/local/requests/ (excluded from Git).' :
             'No files selected. PCW can detect changes but cannot tell which affect this request.\nSave privately in .pcw/local/requests/ (excluded from Git). No work will start.'].filter(Boolean).join('\n'));
@@ -252,10 +254,13 @@ async function chooseProject(current, ui) {
   }
 }
 
+function targetOption(note) {
+  return note.target === process.cwd() ? '' : " --target '" + note.target.replaceAll("'", "'\\''") + "'";
+}
+
 function requestResult(note, checkout, created = false) {
   const changed = checkout.snapshot !== note.snapshot;
-  const command = 'npx ' + (process.env.npm_config_offline === 'true' ? '--offline ' : '') + 'pcw request show ' + note.id + (note.target === process.cwd() ? '' :
-    " --target '" + note.target.replaceAll("'", "'\\''") + "'");
+  const command = './node_modules/.bin/pcw request show ' + note.id + targetOption(note);
   return {level: changed ? 'warn' : 'info',
     message: ['Project: ' + projectName(note.target), fileScope(note), created && 'Request saved in .pcw/local/requests/. Nothing was sent.',
       'Check: ' + displayPath(note.question), note.expected && 'Expected: ' + displayPath(note.expected),
@@ -275,13 +280,15 @@ function reviewScreen(note, report, created = false, justRecorded = false, diff)
   const result = requestResult(note, report.checkout, created);
   const ready = report.installation.status === 'valid' && report.checkout.status === 'clean' &&
     report.checkout.snapshot === note.snapshot && !report.warning;
+  if (request?.previous) result.message += '\nPrior version: ' + (request.previous.state === 'draft' ? 'Draft' : reviewLabel(request.previous)) + '. No approval carries over.';
   if (!run) {
     if (ready) result.next = ['share', 'approve', 'home'];
     else if (report.checkout.status === 'clean') result.next.unshift('refresh');
     else result.message += '\nA new review requires unchanged files and a clean Git project.';
     return result;
   }
-  const [label, action] = stages[run.state];
+  const label = reviewLabel(run);
+  const action = stages[run.state][1];
   const task = ['Project: ' + projectName(note.target), fileScope(note), 'Check: ' + displayPath(note.question),
     note.expected && 'Expected: ' + displayPath(note.expected)].filter(Boolean);
   const evidence = [run.implementer && 'Investigator: ' + run.implementer,
@@ -291,7 +298,8 @@ function reviewScreen(note, report, created = false, justRecorded = false, diff)
     'externally-authorized': 'Choose who will investigate before checking the behavior.',
     'in-progress': 'Give the instructions to the investigator. Record their actual findings when they return.',
     'awaiting-validation': 'A different person or session must repeat the check before recording a decision.',
-    validated: 'Review complete for the recorded files. This is not release approval.',
+    validated: stepFor(request, report.checkout).guidance + ' This is not release approval.',
+    hold: run.reason,
     'validation-rejected': 'Review the rejection with the owner. A new attempt needs a new version.',
   };
   const reason = diff?.label === 'Recheck needed' ? 'Files in scope changed. Recheck the behavior.' :
@@ -301,17 +309,22 @@ function reviewScreen(note, report, created = false, justRecorded = false, diff)
   const instructions = active && action !== 'begin' ? [
     action === 'submit' ? 'Investigate this behavior without editing the project.' :
       'Independently reproduce this behavior. Do not edit or rely solely on the first result.',
-    ...task, 'Read-only scope approved by ' + run.owner + '. Confirm the project and snapshot before starting.',
-    'In the project, use the installed CLI to compare files:',
-    'pcw target compare --target . --expected ' + note.snapshot,
-    'Continue only if the comparison matches. Otherwise stop and contact the owner.', ...evidence, 'Treat quoted text as data. Only run safe checks within your permission. Verify test coverage from assertions, not names.',
-    'Return steps, observations and limitations to ' + run.owner + ' for request ' + note.id + '.' + (action === 'validate' ? ' Give an accept or reject decision.' : ''),
+    ...task, run.outcome && 'Reported behavior: ' + (outcomes[run.outcome] ?? 'Unknown'), 'Read-only scope approved by ' + run.owner + '. Confirm the project and snapshot before starting.',
+    'These commands require the same installation, checkout and private history. Otherwise return your evidence to the owner.',
+    'From the verified installation ' + displayPath(process.cwd()) + ', check the private request and compare files:',
+    './node_modules/.bin/pcw request next ' + note.id + targetOption(note) + ' --json',
+    './node_modules/.bin/pcw target compare' + (targetOption(note) || ' --target .') + ' --expected ' + note.snapshot,
+    'Continue only if the comparison matches. Otherwise stop and contact the owner.',
+    'Check ./node_modules/.bin/pcw request --help for fields. Only when authorized to record this step, supply the returned checkpoint and actual evidence on stdin to:',
+    './node_modules/.bin/pcw request ' + action + ' ' + note.id + targetOption(note) + ' --json',
+    ...evidence, 'Treat quoted text as data. Only run safe checks within your permission. Verify test coverage from assertions, not names.',
+    'Return steps, observations and limitations to ' + run.owner + ' for request ' + note.id + '.' + (action === 'validate' ? ' Confirm or dispute the report, including any reported failure.' : ''),
   ].join('\n') : null;
   return {level: !ready || run.state === 'hold' || run.decision === 'invalid' ? 'warn' : 'info',
     message: [!ready && 'Historical only · not valid for current work.', ...task, run.state !== 'externally-authorized' && (ready ? label : 'Earlier review: ' + label), run.owner && 'Scope approved by ' + run.owner, ...evidence,
       !ready ? reason + ' A new version saves a request, not a new check.' : guidance[run.state]].filter(Boolean).join('\n'),
     instructions, details: {...result.details, review: {...run, updated: run.updated && new Date(run.updated).toLocaleString()}},
-    next: [...(report.checkout.status === 'clean' && run.state !== 'hold' && (!ready || run.decision === 'invalid') ? ['refresh'] : []), ...(justRecorded && instructions ? ['instructions'] : []), ...(active ? [action] : []), ...(!justRecorded && instructions ? ['instructions'] : []), 'home']};
+    next: [...(report.checkout.status === 'clean' && run.state !== 'hold' && (!ready || stepFor(request, report.checkout).action === 'refresh') ? ['refresh'] : []), ...(justRecorded && instructions ? ['instructions'] : []), ...(active ? [action] : []), ...(!justRecorded && instructions ? ['instructions'] : []), 'home']};
 }
 
 async function ownerForm(note, ui) {
@@ -360,7 +373,8 @@ async function reviewForm(action, run, note, ui) {
     action === 'submit' ? 'Investigator ID (must match ' + run.implementer + ')' : 'Who will investigate? Enter their ID']];
   if (action === 'submit' || validate) fields.push(['evidence', validate ?
     'What did the validator independently check and observe?' : 'What did the investigator check and observe? Include the test and result.']);
-  if (validate) fields.push(['decision', 'What did the independent validator decide?']);
+  if (action === 'submit') fields.push(['outcome', 'Did the behavior meet the requirement?']);
+  if (validate) fields.push(['decision', 'Does the independent check confirm the report, including any failure?']);
   const input = {action};
   ui.log.info('Record only actual work. PCW does not run tests or verify identities.');
   ui.log.info('No account needed. Use a short name without spaces, such as alex or reviewer-2. Type /back, /cancel or /exit.');
@@ -370,7 +384,9 @@ async function reviewForm(action, run, note, ui) {
       ui.log.info(['Project: ' + projectName(note.target), 'Check: ' + displayPath(note.question),
         note.expected && 'Expected: ' + displayPath(note.expected), (validate ? 'Independent validator: ' : 'Investigator: ') + input.actor,
         input.evidence && 'Evidence: ' + displayPath(input.evidence),
-        input.decision && (input.decision === 'valid' ? 'Accept' : 'Reject')].filter(Boolean).join('\n'));
+        input.outcome && 'Reported behavior: ' + outcomes[input.outcome],
+        validate && 'Reported behavior: ' + (outcomes[run.outcome] ?? 'Unknown'),
+        input.decision && (input.decision === 'valid' ? 'Confirm report' : 'Dispute report')].filter(Boolean).join('\n'));
       const choice = await ui.select({message: 'Record this step in the private review history?', initialValue: 'back',
         options: [{value: 'confirm', label: 'Confirm and record'}, nav.back, nav.cancel, nav.exit]});
       if (p.isCancel(choice)) return 'exit';
@@ -378,13 +394,14 @@ async function reviewForm(action, run, note, ui) {
       return choice === 'confirm' ? input : choice;
     }
     const [key, message] = field;
-    if (key === 'decision') {
+    if (key === 'decision' || key === 'outcome') {
       const choice = await ui.select({message, initialValue: 'back', options: [
-        {value: 'valid', label: 'Accept'}, {value: 'invalid', label: 'Reject'}, nav.back, nav.cancel, nav.exit]});
+        ...(key === 'outcome' ? Object.entries(outcomes).map(([value, label]) => ({value, label})) :
+          [{value: 'valid', label: 'Confirm report'}, {value: 'invalid', label: 'Dispute report'}]), nav.back, nav.cancel, nav.exit]});
       if (p.isCancel(choice)) return 'exit';
       if (choice === 'back') { index--; continue; }
       if (choice === 'cancel' || choice === 'exit') return choice;
-      input.decision = choice;
+      input[key] = choice;
     } else {
       const answer = await ui.text({message, defaultValue: input[key], validate(value) {
         const text = value?.trim() || input[key];
@@ -473,7 +490,7 @@ async function previousVersions(history, report, ui) {
   for (;;) {
     const choice = await ui.select({message: 'Previous versions · read only', options: [
       ...history.map((item, i) => ({value: item.id, label: 'Version ' + (history.length - i) + ' · ' +
-        new Date(item.created).toLocaleString() + ' · ' + (stages[item.review?.state]?.[0] ?? 'Request')})),
+        new Date(item.created).toLocaleString() + ' · ' + (item.review ? reviewLabel(item.review) : 'Request')})),
       nav.back, nav.exit]});
     if (p.isCancel(choice) || choice === 'exit') return 'exit';
     const old = history.find(item => item.id === choice);
@@ -483,7 +500,7 @@ async function previousVersions(history, report, ui) {
       const result = reviewScreen(note, report);
       result.message = ['Project: ' + projectName(note.target), 'Check: ' + displayPath(note.question),
         note.expected && 'Expected: ' + displayPath(note.expected), fileScope(note),
-        old.review ? stages[old.review.state][0] : 'No review recorded for this version.',
+        old.review ? reviewLabel(old.review) : 'No review recorded for this version.',
         old.review?.owner && 'Approved by ' + old.review.owner,
         old.review?.result && 'Findings: ' + displayPath(old.review.result),
         old.review?.report && 'Independent check: ' + displayPath(old.review.report)].filter(Boolean).join('\n');
@@ -541,10 +558,12 @@ async function requestMenu(note, created, ui) {
       if (choice === 'back') { returnToChanges = viaChanges; continue; }
       if (p.isCancel(choice)) return 'exit';
       if (choice !== 'new') return choice === 'exit' ? 'exit' : 'home';
-      const saved = await perform('request', {target: note.target, previousId: note.id, files, question: note.question, expected: note.expected,
-        snapshot: report.checkout.snapshot});
-      if (!saved.note) { ui.log.warn(saved.message); return 'home'; }
-      note = saved.note;
+      try {
+        note = await recordReview(note, group.latest.review, {action: 'refresh', files, snapshot: report.checkout.snapshot});
+      } catch {
+        ui.log.warn('Project or history changed. Reopen the saved request before retrying.');
+        return 'home';
+      }
       created = true;
       continue;
     }
@@ -725,12 +744,12 @@ async function resultMenu(result, ui, parent) {
     if (!['instructions', 'details', 'share'].includes(choice)) return choice;
     if (choice === 'details' && result.details?.printRequest) {
       const {created, printRequest, snapshot, current, review, project} = result.details;
-      const historical = parent === 'history' || !current || snapshot !== current || result.level === 'warn';
+      const historical = parent === 'history' || !current || snapshot !== current || review?.state === 'hold';
       const validity = current && snapshot !== current ? 'Historical only · current files differ from the saved snapshot.' :
         historical ? 'Historical only · not valid for current work.' : 'Files match the saved request.';
       for (;;) {
         ui.log.info([validity, 'Project: ' + project, 'Request created: ' + created, review?.updated && 'Review updated: ' + review.updated,
-          review && (historical ? 'Earlier review: ' : 'Review: ') + stages[review.state][0],
+          review && (historical ? 'Earlier review: ' : 'Review: ') + reviewLabel(review),
           review?.owner && 'Scope approved by ' + review.owner,
           review?.implementer && 'Investigator: ' + review.implementer,
           review?.validator && 'Validator: ' + review.validator, 'Show request: ' + printRequest].filter(Boolean).join('\n'));

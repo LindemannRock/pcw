@@ -48,7 +48,7 @@ The validated host is arm64 and the image is `linux/amd64`. The fixed `--platfor
 The outer container uses:
 
 - `--rm`, no named volume, and `--network none`;
-- a read-only root filesystem and read-only `workflows/` bind;
+- a read-only root filesystem and read-only PCW source bind at `/opt/workflows`;
 - all Linux capabilities dropped and `no-new-privileges`;
 - non-root UID/GID `65534:65534`;
 - limits of 64 PIDs, 256 MiB, and one CPU; and
