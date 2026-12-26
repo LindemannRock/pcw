@@ -51,13 +51,13 @@
     "tests/scenarios/remote-anchor-custody"
   ],
   "scripts": {
-    "prepare": "node scripts/install-hooks.mjs",
-    "hooks:install": "node scripts/install-hooks.mjs",
-    "release:npm-check": "node scripts/check-npm-release.mjs",
-    "release:check": "node scripts/check-release.mjs",
+    "prepare": "node scripts/hooks/install-hooks.mjs",
+    "hooks:install": "node scripts/hooks/install-hooks.mjs",
+    "release:npm-check": "node scripts/release/check-npm-release.mjs",
+    "release:check": "node scripts/release/check-release.mjs",
     "test": "npm run test:architecture && npm run test --workspaces --if-present",
-    "test:architecture": "node --test scripts/*.test.mjs",
-    "test:packages": "node scripts/package-isolation.mjs",
+    "test:architecture": "node --test tests/repository/*.test.mjs tests/packages/*.test.mjs",
+    "test:packages": "node tests/packages/package-isolation.mjs",
     "build:standalone": "npm run build:archive --workspace @proof-carrying-workflows/cli --",
     "test:all": "npm test && npm run test:packages"
   }

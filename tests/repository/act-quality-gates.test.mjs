@@ -13,7 +13,7 @@ test('Act requires local input files to be ignored and untracked before dispatch
     const git = (...args) => execFileSync('git', args, {cwd, env});
     git('init', '-q');
     for (const file of ['.gitignore', '.github/workflows/quality-gates.yml', 'scripts/act-quality-gates']) {
-      cpSync(new URL('../' + file, import.meta.url), join(cwd, file));
+      cpSync(new URL('../../' + file, import.meta.url), join(cwd, file));
     }
     const files = ['.env', '.secrets', '.input', '.vars'];
     for (const file of files) writeFileSync(join(cwd, file), 'PCW_MARKER=harmless\n');

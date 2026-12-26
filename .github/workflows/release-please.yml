@@ -60,7 +60,7 @@ jobs:
             npm ci --ignore-scripts
             npm run release:check -- "$tag" assets
           else
-            node scripts/linux-release.mjs "$tag" assets
+            node scripts/release/linux-release.mjs "$tag" assets
           fi
       - uses: actions/upload-artifact@v4
         with:

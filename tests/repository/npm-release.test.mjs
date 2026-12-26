@@ -21,7 +21,7 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
     // Limit the fixture to workspace manifests and actual build inputs.
     const workspace = JSON.parse(readFileSync('package.json'));
     for (const file of [...workspace.workspaces.map(dir => dir + '/package.json'),
-      'LICENSE', 'scripts/linux-release.mjs', 'scripts/check-release.mjs', 'scripts/check-npm-release.mjs', 'specifications',
+      'LICENSE', 'scripts/release/linux-release.mjs', 'scripts/release/check-release.mjs', 'scripts/release/check-npm-release.mjs', 'specifications',
       'packages/core/kernel', 'packages/runtime/git-adapter', 'packages/runtime/orchestrator', 'packages/runtime/suite-store', 'packages/product/cli']) {
       cpSync(file, join(cwd,file), {recursive:true, filter: path => !/^(?:node_modules|test|\..*)$/.test(path.split('/').at(-1))});
     }
@@ -42,12 +42,12 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
     git('add','.');
     git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','-qm','fixture');
     git('tag',tag);
-    const native = run(process.execPath,'scripts/check-release.mjs',tag,assets);
+    const native = run(process.execPath,'scripts/release/check-release.mjs',tag,assets);
     const rejectDocs = (file, change, reason) => {
       const original = readFileSync(join(cwd, file), 'utf8');
       try {
         put(file, change(original));
-        assert.throws(() => run(process.execPath, 'scripts/check-release.mjs', tag), reason);
+        assert.throws(() => run(process.execPath, 'scripts/release/check-release.mjs', tag), reason);
       } finally {
         put(file, original);
       }
@@ -65,15 +65,15 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
       put(path, 'private-marker');
     }
     assert.equal(git('status','--porcelain'), '');
-    assert.equal(run(process.execPath,'scripts/check-release.mjs',tag), native);
+    assert.equal(run(process.execPath,'scripts/release/check-release.mjs',tag), native);
     // Act has no Docker socket. Run the cross-platform replay explicitly on a Docker host.
     const replay = process.env.PCW_LINUX_RELEASE_TEST === '1';
     if (replay) mkdirSync(join(root,'linux'));
     const downloads = replay ? join(root,'linux') : assets;
     const digest = (replay
-      ? run(process.execPath,'scripts/linux-release.mjs',tag,join(root,'linux'))
+      ? run(process.execPath,'scripts/release/linux-release.mjs',tag,join(root,'linux'))
       : native).split(' ')[0];
-    const check = (ref=tag,sha=digest) => run(process.execPath,'scripts/check-npm-release.mjs',ref,downloads,sha);
+    const check = (ref=tag,sha=digest) => run(process.execPath,'scripts/release/check-npm-release.mjs',ref,downloads,sha);
     if (replay) assert.match(check(), /Verified @lindemannrock\/pcw@1.2.3/);
     assert.throws(() => check('v0.20.0'));
     assert.throws(() => check(tag,'0'.repeat(64)), /checksums disagree/);

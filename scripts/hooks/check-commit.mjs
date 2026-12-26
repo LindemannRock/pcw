@@ -2,7 +2,7 @@
 import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 
-const scopes = readFileSync(new URL('../.githooks/commit-scopes', import.meta.url), 'utf8').trim().split(/\s+/);
+const scopes = readFileSync(new URL('../../.githooks/commit-scopes', import.meta.url), 'utf8').trim().split(/\s+/);
 const fail = message => { console.error('commit-msg: ' + message); process.exit(1); };
 const lines = readFileSync(process.argv[2], 'utf8').split(/\r?\n/).filter(line => line.trim() && !line.startsWith('#'));
 const subject = lines[0] ?? '';

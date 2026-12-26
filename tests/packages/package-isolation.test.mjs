@@ -9,7 +9,7 @@ import {
   validatePackageIsolationInventory,
 } from './package-isolation.mjs';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 
 test('package-isolation inventory exactly matches every workspace once', () => {

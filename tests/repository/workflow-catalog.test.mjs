@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 
 import {getCraftPluginProfile} from '@proof-carrying-workflows/craft-plugin-profile';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const catalogPath = path.join(root, 'specifications/catalog.json');
 const expectedCatalogKeys = ['digest', 'format', 'version', 'workflows'];
 const expectedDigestKeys = ['algorithm', 'exclusions', 'scope', 'serialization'];

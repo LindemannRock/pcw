@@ -6,7 +6,7 @@ The self-smoke treats an explicitly supplied repository as portable target `pcw`
 
 The four fixtures cover architecture, the workflow specification catalog, package boundaries, and the test baseline. They deliberately demonstrate a mixture of carry-forward and invalidation for a selected historical transition. Their names do not assert that the current repository is governed, audited, documented, localized, release-ready, approved, or certified. A successful report says only `mechanics-proven`, `domainCurrentness: not-asserted`, and `certification: not-issued`.
 
-The historical fixture retains the original `product/` and `validation/scenarios/` selectors. It cannot establish coverage for later edits under `docs/` or `tests/scenarios/`. A current review needs a scope that includes the new paths.
+The historical fixture retains the original `product/`, `validation/scenarios/` and `scripts/` selectors. It cannot establish coverage for later edits under `docs/` or `tests/`. A current review needs a scope that includes the new paths.
 
 The Base-fanout fixture creates independent deterministic disposable Base and consumer repositories. A consumer assertion binds exact self and cross-target dependencies. An unrelated Base commit carries it as current; a matching Base source commit invalidates it without a consumer change. Both targets are deleted before the final offline store evaluation. Generic missing/forked transition behavior remains covered by the owning suite-store package rather than being copied here.
 

@@ -6,7 +6,7 @@ import {constants} from 'node:fs';
 import {copyFile, mkdtemp, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
-import {buildStandaloneArchive} from '../packages/product/cli/scripts/build.mjs';
+import {buildStandaloneArchive} from '../../packages/product/cli/scripts/build.mjs';
 
 // Check the installed distribution, not the checkout: repository-only paths
 // can resolve locally even when the consumer receives a broken link.

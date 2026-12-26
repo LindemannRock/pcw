@@ -98,7 +98,7 @@ PCW can reject a submitted result. It doesn't prevent an agent from editing file
 ## Documentation and contributing
 
 - [Installation, upgrades and rollback](packages/product/cli/installation-contract.md)
-- [Cross-package tests](tests/) · [Optional agent and CI integrations](integrations/agent-ci/)
+- [Repository tests](tests/) · [Optional agent and CI integrations](integrations/agent-ci/)
 - [Technical reference](docs/technical-reference.md) · [Architecture](docs/architecture.md) · [Design decisions](docs/interoperability.md)
 - [Craft CMS plugin integration](packages/profiles/craft-plugin/) · [Runtime pilot results](docs/runtime-pilot-gates.md)
 - [Contributing and running the tests](CONTRIBUTING.md)

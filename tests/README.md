@@ -1,6 +1,16 @@
-# Cross-package tests
+# Repository tests
 
-Run `npm test` from the repository root to run workspace tests, including these scenarios. Individual scenario guides describe optional live checks and their prerequisites. Unit tests stay with the package they exercise.
+Run `npm run test:all` from the repository root for all three groups and the individual workspace tests.
+
+| Directory | Coverage | Command |
+| --- | --- | --- |
+| [repository/](repository/) | Architecture, workflow catalog, Git hooks, local CI and release tooling | `npm run test:architecture` |
+| [packages/](packages/) | Workspace inventory and offline installation of isolated packages | `npm run test:architecture` checks the inventory. `npm run test:packages` exercises the packages. |
+| [scenarios/](scenarios/) | How PCW components work together | `npm test` includes these alongside repository and workspace tests. |
+
+Unit tests stay with the package they exercise. Individual scenario guides describe optional live checks and their prerequisites.
+
+## Cross-package scenarios
 
 These private workspaces test how PCW components work together. They stay out of the distributed CLI. Dependencies flow from scenarios to product packages only.
 

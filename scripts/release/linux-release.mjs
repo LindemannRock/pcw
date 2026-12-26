@@ -21,7 +21,7 @@ export function linuxRelease(tag, commit) {
      tar -xf - -C source
      cd source
      npm ci --ignore-scripts --offline >&2
-     node scripts/check-release.mjs "$1" ../assets >&2
+     node scripts/release/check-release.mjs "$1" ../assets >&2
      cd ../assets
      sha256sum --check SHA256SUMS >&2
      cat "$2"`, 'pcw-build', tag, filename,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readdir, readFile} from 'node:fs/promises';
 import test from 'node:test';
 
-const root = new URL('../', import.meta.url);
+const root = new URL('../../', import.meta.url);
 
 async function readJson(path) {
   return JSON.parse(await readFile(new URL(path, root), 'utf8'));
@@ -213,12 +213,13 @@ test('the generic suite checkpoint anchor owns its contract and isolates signing
     }
     return files;
   }
+  // The scan includes this file. Build the export strings from declarations.
   const owners = [
-    'export const SUITE_CHECKPOINT_ANCHOR_ROLE',
-    'export function canonicalSuiteCheckpointTrustPolicy',
-    'export function createSuiteCheckpointAnchor',
-    'export function verifySuiteCheckpointAnchor',
-  ];
+    'const SUITE_CHECKPOINT_ANCHOR_ROLE',
+    'function canonicalSuiteCheckpointTrustPolicy',
+    'function createSuiteCheckpointAnchor',
+    'function verifySuiteCheckpointAnchor',
+  ].map(declaration => `export ${declaration}`);
   for (const directory of ['packages/profiles', 'tests']) {
     for (const path of await sourceFiles(directory)) {
       const source = await readFile(new URL(path, root), 'utf8');

@@ -17,14 +17,14 @@ test('contributor hooks preserve existing configuration and check staged commits
     delete env.PCW_SKIP_HOOKS;
     const run = (cmd, ...args) => execFileSync(cmd, args, {cwd, env, encoding:'utf8', stdio:'pipe'}).trim();
     const git = (...args) => run('git', ...args);
-    const install = () => run(process.execPath, 'scripts/install-hooks.mjs');
+    const install = () => run(process.execPath, 'scripts/hooks/install-hooks.mjs');
     git('init', '-q');
     git('config', 'user.name', 'Fixture');
     git('config', 'user.email', 'fixture@example.invalid');
-    cpSync(new URL('../.githooks', import.meta.url), join(cwd, '.githooks'), {recursive:true});
-    mkdirSync(join(cwd, 'scripts'));
+    cpSync(new URL('../../.githooks', import.meta.url), join(cwd, '.githooks'), {recursive:true});
+    mkdirSync(join(cwd, 'scripts/hooks'), {recursive:true});
     for (const name of ['install-hooks.mjs', 'check-commit.mjs']) {
-      cpSync(new URL(name, import.meta.url), join(cwd, 'scripts', name));
+      cpSync(new URL('../../scripts/hooks/' + name, import.meta.url), join(cwd, 'scripts/hooks', name));
     }
     writeFileSync(join(cwd, 'package.json'), '{"version":"0.1.0"}');
     git('config', 'core.hooksPath', 'custom');
@@ -63,8 +63,9 @@ test('contributor hooks preserve existing configuration and check staged commits
     for (const message of ['amend! fix: add check', 'fixup! fix: add check', 'squash! fix: add check', 'chore(main): release 0.20.0']) {
       git('commit', '--allow-empty', '-qm', message);
     }
-    writeFileSync(join(cwd, 'scripts/hooks.test.mjs'), 'test\n');
-    git('add', 'scripts');
+    mkdirSync(join(cwd, 'tests/repository'), {recursive:true});
+    writeFileSync(join(cwd, 'tests/repository/hooks.test.mjs'), 'test\n');
+    git('add', 'tests');
     commit('test(hooks): cover hooks');
     const file = join(cwd, 'example.test.mjs');
     writeFileSync(file, 'test  \n');
