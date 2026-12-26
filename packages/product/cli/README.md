@@ -18,14 +18,39 @@ Keep the archive in place for validation and reinstalls. If your exact version i
 
 ## Guided start
 
-From the directory where you installed PCW, run `npx pcw`. Use the arrow keys and Enter. The menu offers setup on a fresh install, project status after setup, or diagnostics when setup is blocked. After each action, choose a next step, **View details** for identifiers and digests, or **Main menu**. The demo returns to the menu too. Setup and starting a review require explicit confirmation; Enter alone goes back.
+Run `npx pcw` where you installed PCW. Use the arrow keys and Enter. **Set up PCW here** shows the two files it will create. Enter confirms setup. It doesn't start a review.
 
-- **Back** returns to the previous input or result. Earlier results are marked as historical and never replay a write. The session keeps up to ten results until you return to the main menu.
+1. **Check for prior work.** If you have a saved command, choose **Check a saved handoff command**. Otherwise, check earlier work before starting another review. A clean project or an empty list of local notes tells you nothing about previous approval.
+2. **Prepare a review request.** Describe what to check. If you've already included the expected result, press Enter to skip the second question. For example: “Product URL” and “Winter Sale becomes winter-sale”. Choose files or folders to compare, such as `src, tests`. Use exact project-relative paths, not globs. Skip this if you don’t know the files yet; PCW won’t guess which changes matter. Confirm to save a private note with the current Git snapshot, including uncommitted changes. Print just that request with `npx pcw request show ID` (add `--target DIR` for another project). Choose **Preview draft for approval** to see the message to copy. The command and ID are under **Open saved work** → **View details**. Use **Show technical record** for the full identifiers. IDs also appear in `npx pcw status --json`. Check the text before sharing it through your usual channel. PCW does not send it, run tests or approve work.
+3. **Open saved work** or run `npx pcw resume`. Type to search the title, expected result or ID. Press Tab to switch between Active, Needs attention, Completed and All. Reviews move to Needs attention when files change, files cannot be compared or history is on hold. Draft requests stay in Active. This changes only the list, not the recorded decision. Use ←/→ to sort newest first by update or creation time. Ctrl+P includes other projects with saved work connected to this installation, not every repository on your computer. Ctrl+O hides or shows the preview when there’s room. Press Enter to open, Esc to go back, or Ctrl+C to exit. Search and selection stay local to the session. Update times reflect the local review records, not Git activity. Choose the request to see whether the files changed. If they did, confirm the new scope with the owner. A matching snapshot alone says nothing about correctness or changes to other projects.
+4. **Review and approve as owner** is available when the project is clean and still matches. Enter your name or short ID once. PCW may suggest your global Git name. After you explicitly approve, PCW remembers the name across projects in `~/.pcw-local/owner.json` (or under `PCW_LOCAL_DIR`). This is a label, not a login. Check the project, request and approving owner every time. **Change identity** updates the default only after approval, never past records. Every review needs separate approval. No editing or publishing is authorized. If files changed, choose **Show what changed**. Open **View file differences** for the Git patch, or prepare a new version directly from the comparison. Back returns to the changed paths. Earlier versions are read-only. **View previous versions** keeps earlier requests and decisions available without copying approvals. New requests are separate even when the wording matches.
+5. **Assign an investigator** to check the behavior. Use **Show instructions to share** for a teammate or coding agent. The handoff includes a snapshot comparison command. Run it from the project using the installed CLI; if it doesn’t match, stop and contact the owner. Tell them where to access the matching project and how to contact the approving owner. Returning investigators and validators see the recording option first. Have them perform the check in the selected project. PCW doesn't execute commands from a request. Use **Record findings and evidence** to enter the assigned investigator's actual steps, result and limitations. Keep original evidence separately.
+6. Give the new instructions and evidence to a different person or independent session. They must check the behavior themselves. Use **Record the independent decision** to capture their ID, observations and acceptance or rejection. Open the request again or use `npx pcw status` to see the result. A rejection needs a fresh decision on further work, not an overwritten report.
+
+**What changed?** PCW compares the two Git trees when both are available. **Recheck needed** means a declared path changed. **Outside scope** means the changed paths fall outside that list, not that dependencies or behavior are unaffected. Without a path list, the impact is unknown. Dirty or missing snapshots may prevent an exact comparison. No label grants approval or automatically reuses a review.
+
+The owner supplies the authorization. PCW records it as a scope and starts a private run outside the checkout. IDs are declarations, not authentication. Treat these as local review records, not signed proof or suite claims. Keep independent backups of the notes and review folders. A missing or damaged checkpoint can put a run on hold. Do not recreate authority from a reminder. Different computers do not automatically share this history.
+
+For a separately issued authority file, use **More options** → **Start with an external approval file**. This starts a separate run, not a local request. See the [owner workflow](#register-a-reviewed-claim) for registered claims. Save the printed handoff separately.
+
+For a single project, use **More options** → **Add a Git project** to connect another one. **Switch or add a project** lists the current Git project and folders you added, not other projects on your computer. Dependencies appear under **More options** when the project contains a package.json or composer.json file. Use this when PCW is installed in a separate client. The menu reopens a sole remembered project if the client isn't a readable Git root. With multiple projects, select one. Explicit commands use the current folder unless you pass `--target DIR`.
+
+### Where saved work lives
+
+PCW keeps a reference in `.pcw/local/reviews/` when a guided review starts. A missing history or reference puts that review on hold; the reference cannot approve anything. PCW saves requests in `.pcw/local/requests/` and run shortcuts in `.pcw/local/handoffs/` in the selected Git project. In a regular checkout, the first save adds `/.pcw/local/` to Git’s local `.git/info/exclude` if needed. No tracked ignore file is edited. If you use a linked worktree or a conflicting rule, exclude that directory yourself before saving. Tracked local records block use. Git exclusions do not protect against force-adding files, backups or other tools that copy the directory.
+
+On supported Unix systems, `~/.pcw-local/` holds connected-project shortcuts and separate guided review stores, including evidence. Set `PCW_LOCAL_DIR` to a private absolute directory outside your projects to relocate **external storage only**. Keep it consistent between sessions. PCW does not scan your computer. Ctrl+P includes explicitly connected projects. Review an external run at its original store.
+
+A same-filesystem rename preserves physical project identity. Re-add a moved connected project at its new path. A copy, replacement or cross-filesystem move is not automatically the same project: copied records will not authorize work. A fresh clone does not include ignored records. If PCW cannot verify the original identity, stop and recover the original checkout and external history before continuing.
+
+Back up both locations privately. Records are plain text, not encrypted or synced by PCW. Don't put secrets in requests. Project status and `request show` include request text and scope. Review that text before sharing. Use `pcw doctor` for setup diagnostics without saved requests. Open a review in `pcw resume` to read findings and validator notes. Notes are reminders, not trusted history. Keep original approvals, evidence and checkpoints independently.
+
+- **Back** returns to the previous input or menu. It never repeats a write.
 - **Cancel** abandons the current form. **Exit PCW** ends the session. Neither undoes completed work.
 - At a text prompt, enter `/back`, `/cancel` or `/exit`. Ctrl+C at a prompt returns to the main menu; at the main menu it exits.
-- A previously selected directory is suggested for later checks in this session only. If a checkout cannot be read, choose another directory without restarting.
+- **View details** summarizes a saved request. **Show technical record** reveals the snapshots and identifiers. **Main menu** returns to the selected project.
 
-The interactive shortcuts `init`, `continue` and `demo` open the same session. Explicit commands such as `pcw status`, `pcw doctor` and `pcw installation validate --project .` still return directly to the shell.
+The interactive shortcuts `init`, `continue`, `resume` and `demo` open the same session. Explicit commands such as `pcw status`, `pcw doctor` and `pcw installation validate --project .` still return directly to the shell.
 
 | Goal | Command |
 | --- | --- |
@@ -33,13 +58,14 @@ The interactive shortcuts `init`, `continue` and `demo` open the same session. E
 | Check local setup and Git changes | `npx pcw status` |
 | Inspect a sibling checkout from a separate client | `npx pcw status --target ../app` |
 | Diagnose the package, profile and checkout | `npx pcw doctor --target ../app` |
+| Search saved requests and reviews | `npx pcw resume` |
 | Check a saved review handoff without starting work | `npx pcw continue` |
 
-The current directory owns the installation. Only the Git check follows `--target`. Enter plain paths without quotes or shell variables. A separate client need not be a Git repository. **Project status does not check claims.** Use [suite status](#check-recorded-claims) for that.
+The current directory owns the installation. The Git check and local requests follow `--target`. Enter plain paths without quotes or shell variables. A separate client need not be a Git repository. **Project status does not check claims.** Use [suite status](#check-recorded-claims) for that.
 
 Project status and doctor support `--json`. Exit 0 means the installation validated and the Git checkout was readable (possibly dirty). Exit 1 means setup is incomplete or the checkout is unavailable. Exit 2 means blocked installation or invalid arguments. Inspect `result.installation` and `result.checkout`; `ok` only means a report was produced. Neither command repairs files.
 
-In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The interactive shortcuts `init` and `continue` require a terminal. Agents should use [explicit installation](#verify-the-installation) and [guarded status](#check-a-saved-handoff). The menu's **Start an authorized review** uses the installed review profile and requires an externally approved authority file and separate run store. See [register a reviewed claim](#register-a-reviewed-claim).
+In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The interactive shortcuts `init`, `continue` and `resume` require a terminal. Agents should use [explicit installation](#verify-the-installation) and [guarded status](#check-a-saved-handoff). The menu's **Start with an external approval file** uses the installed review profile and requires an externally approved authority file and separate run store. See [register a reviewed claim](#register-a-reviewed-claim).
 
 ## Try it before initialization
 
@@ -78,7 +104,7 @@ npx pcw status --store "$STORE" --run "$RUN_ID"
 npx pcw status --store "$STORE" --run "$RUN_ID" --json
 ```
 
-In a terminal, run `npx pcw continue`, enter the run store directory, then paste the saved command exactly as printed (beginning with `pcw status`). PCW reads the identifiers, not shell instructions. Alternatively enter the run ID, saved digest and writer separately. Enter `-` only if no writer was assigned. This checks recorded history without resuming execution or granting permission.
+In a terminal, run `npx pcw continue`, paste the saved command exactly as printed (beginning with `pcw status`), then enter the run store directory. PCW reads the identifiers, not shell instructions. Alternatively enter the run ID, store directory, saved digest and writer separately. Enter `-` only if no writer was assigned. This checks recorded history without resuming execution or granting permission.
 
 The text report includes a command with the full run ID, head digest and writer (when recorded). Save it at handoff time. In the next session, set `RUNS` to the same run store and use that saved command with your installed PCW executable. Never replace a conflicting handoff with a newly generated one just to get a match.
 

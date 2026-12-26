@@ -22,7 +22,9 @@ You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots
 
 ## Where to start
 
-With the [local CLI installed](packages/product/cli/README.md#install-in-a-project), run `npx pcw` in a terminal. Choose **Try the demo** to explore without writing files, or **Set up this project** to create a local profile. Run `npx pcw doctor` if setup is blocked. For automation, use explicit commands and `--json` instead of the menu. Check `npx pcw --help` for the commands available in your version.
+With the [local CLI installed](packages/product/cli/README.md#install-in-a-project), ask your agent which reviews still apply to the intended checkout. For an existing suite, use [recorded claims](packages/product/cli/README.md#check-recorded-claims) and [live comparisons](packages/product/cli/README.md#check-the-working-trees-too) with the approved inputs. Plain `pcw status` reports local setup and saved work. It leaves suite claims unchecked.
+
+For an optional [guided review](packages/product/cli/README.md#guided-start), run `npx pcw` and choose **Try the demo** or **Set up PCW here**. Save a request for one behavior and reopen it with `npx pcw resume`. Owner approval, investigation and independent review are separate steps. Local decisions do not automatically register suite claims. Run `npx pcw doctor` for setup diagnostics.
 
 ## See it happen
 

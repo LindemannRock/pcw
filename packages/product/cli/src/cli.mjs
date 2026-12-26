@@ -32,8 +32,10 @@ Start here:
   pcw                             Guided menu in an interactive terminal.
   pcw init                        Set up a local review profile with confirmation.
   pcw status [--target DIR]       Check setup and Git without a store.
+  pcw request show ID [--target DIR]  Print one saved request to share with its owner.
   pcw continue                    Check a saved run handoff.
   pcw doctor [--target DIR]       Diagnose local installation and checkout.
+  pcw resume                       Search and open local saved work.
   pcw demo [--json]                Try a shared dependency change without setup.
   pcw discover --target .          Review npm and Composer dependencies.
   pcw target --help                Check a Git checkout without a store.
@@ -68,22 +70,33 @@ const requested = argv[0] === 'help' ? argv.slice(1) :
   ['--help', '-h'].includes(argv.at(-1)) ? argv.slice(0, -1) : [];
 const topic = requested.length === 1 || (requested.length === 2 && !requested[1].startsWith('-')) ? requested[0] : null;
 const shortcuts = new Map([
+  ['resume', 'Usage: pcw resume\nInteractive saved work for this installation. For automation: pcw status --json'],
   ['init', 'Usage: pcw init\nInteractive setup in the current project. For automation: pcw installation init --project . --profile generic-repository'],
   ['doctor', 'Usage: pcw doctor [--target DIR] [--json]\nCheck local installation and Git. No repairs or approvals.'],
   ['continue', 'Usage: pcw continue\nCheck saved run store, ID, head digest and writer. For automation: pcw status --store DIR --run ID --expected-head DIGEST [--expected-writer ID]'],
 ]);
-if (!argv.length || (argv.length === 1 && ['init', 'continue', 'demo'].includes(argv[0]))) {
+if (!argv.length || (argv.length === 1 && ['init', 'continue', 'resume', 'demo'].includes(argv[0]))) {
   if (process.stdin.isTTY && process.stdout.isTTY && !process.env.CI && process.env.TERM !== 'dumb') {
     const {guide} = await import('./guided.mjs');
     process.exitCode = await guide(argv[0], process, help);
   } else if (argv[0] === 'demo') {
     const {runDemo} = await import('./demo.mjs');
     process.exitCode = runDemo([], process);
-  } else if (!argv.length) process.stdout.write(help);
+  } else if (!argv.length) {
+    if (process.stdin.isTTY && process.stdout.isTTY && process.env.TERM === 'dumb') {
+      process.stderr.write('This terminal reports TERM=dumb. Open an interactive terminal with arrow-key support for the menu.\n');
+    }
+    process.stdout.write(help);
+  }
   else {
     process.stderr.write(shortcuts.get(argv[0]) + '\n');
     process.exitCode = 2;
   }
+} else if (topic === 'request') {
+  process.stdout.write('Usage: pcw request show ID [--target DIR]\nFind local request IDs with pcw status --json. Review the text before sharing.\n');
+} else if (argv[0] === 'request') {
+  const {showRequest} = await import('./project.mjs');
+  process.exitCode = await showRequest(argv.slice(1), process);
 } else if (shortcuts.has(topic)) {
   process.stdout.write(shortcuts.get(topic) + '\n');
 } else if (argv[0] === 'doctor' || (argv[0] === 'status' &&

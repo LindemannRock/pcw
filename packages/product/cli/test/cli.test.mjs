@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
-import {copyFile, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, unlink, writeFile} from 'node:fs/promises';
+import {copyFile, lstat, mkdir, mkdtemp, readFile, realpath, readdir, rename, rm, symlink, unlink, writeFile} from 'node:fs/promises';
 import {computeProfileDigest} from '@proof-carrying-workflows/orchestrator/contracts';
 import {computeDistributionContentDigest, digestBytes} from '../src/distribution.mjs';
 import {tmpdir} from 'node:os';
@@ -27,15 +27,21 @@ function nextPatch(version) {
   return [major, minor, Number(patch) + 1].join('.');
 }
 
-test('guided setup offers writes only in the applicable installation state', () => {
-  const ids = status => actions({status}).map(option => option.value);
-  assert.equal(ids('not-initialized')[0], 'init');
-  assert.equal(ids('valid')[0], 'status');
-  assert.equal(ids('blocked')[0], 'doctor');
-  for (const state of ['not-initialized', 'valid', 'blocked']) {
-    assert.equal(ids(state).includes('start'), state === 'valid');
-    assert.equal(ids(state).includes('init'), state === 'not-initialized');
-  }
+test('guided menus show only relevant tasks and put the next useful action first', () => {
+  const state = {installation: {status: 'valid'}, checkout: {status: 'clean'}, requests: [], savedRuns: 0};
+  const ids = (patch, more) => actions({...state, ...patch}, more).map(option => option.value);
+  assert.deepEqual(ids({installation: {status: 'not-initialized'}}), ['init', 'demo', 'exit']);
+  assert.deepEqual(ids({installation: {status: 'blocked'}}), ['doctor', 'status', 'exit']);
+  assert.deepEqual(ids({warning: 'unreadable'}), ['doctor', 'status', 'help', 'exit']);
+  assert.deepEqual(ids({checkout: {status: 'unavailable'}}), ['add', 'status', 'more', 'exit']);
+  assert.deepEqual(ids({checkout: {status: 'unavailable'}, linked: 2}), ['switch', 'status', 'more', 'exit']);
+  assert.deepEqual(ids({}), ['request', 'continue', 'more', 'exit']);
+  assert.deepEqual(ids({linked: 1, requests: [{}]}), ['saved', 'request', 'continue', 'switch', 'more', 'exit']);
+  assert.deepEqual(ids({savedRuns: 1}), ['saved', 'request', 'continue', 'more', 'exit']);
+  assert.deepEqual(ids({}, true), ['start', 'add', 'doctor', 'demo', 'help', 'back', 'exit']);
+  assert.deepEqual(ids({checkout: {status: 'dirty'}, manifests: true, linked: 1}, true),
+    ['discover', 'add', 'doctor', 'demo', 'help', 'back', 'exit']);
+  assert.deepEqual(ids({checkout: {status: 'unavailable'}, manifests: true}, true), ['doctor', 'demo', 'help', 'back', 'exit']);
 });
 
 test('continue accepts a saved handoff as data, never arbitrary shell instructions', () => {
@@ -139,14 +145,34 @@ test('installs one pinned archive and exercises installation plus an authorized 
         const events = [];
         const log = message => events.push(message);
         const ui = {intro: log, outro: log, log: {info: log, success: log, warn: log, error: log},
-          select({message, options, initialValue}) {
+          pickWork(target, rows) {
             const choice = answers.shift();
-            if (options.some(o => o.value === 'yes')) assert.equal(initialValue, 'back');
+            if (['back', 'exit'].includes(choice)) return choice;
+            assert.ok(rows[choice], 'Missing saved item ' + choice);
+            return rows[choice].note;
+          },
+          select({message, options, initialValue}) {
+            const input = answers.shift();
+            const choice = input === '<Enter>' ? initialValue ?? options[0].value : input;
+            if (message === 'What next?') {
+              const values = options.map(item => item.value);
+              if (values.includes('approve')) assert.equal(initialValue ?? values[0], 'share');
+              assert.deepEqual(values.slice(values.indexOf('home')), ['home', 'exit']);
+              if (values.includes('back')) assert.equal(values.at(-3), 'back');
+            }
+            if (message === 'Save this request?' && initialValue === 'scope') assert.ok(options.some(o => o.value === 'scope'));
+            else if (options.some(o => o.value === 'yes')) assert.equal(initialValue, message === 'Create this review run?' ? 'back' : 'yes');
             assert.ok(options.some(o => o.value === choice), message + ' missing ' + choice);
             return choice;
           },
           text({message, validate}) {
             const answer = answers.shift();
+            if (Array.isArray(answer)) {
+              assert.match(validate(answer[0]), new RegExp(answer[1]));
+              const corrected = answers.shift();
+              assert.equal(validate(corrected), undefined, message);
+              return corrected;
+            }
             assert.equal(validate(answer), undefined, message);
             return answer;
           }};
@@ -156,21 +182,32 @@ test('installs one pinned archive and exercises installation plus an authorized 
         console.log(events.join('\\n'));
       `;
       return (await execFileAsync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify(answers)],
-        {cwd: consumer})).stdout;
+        {cwd: consumer, env: {...process.env, PCW_LOCAL_DIR: join(root, 'notes')}})).stdout;
     };
     await session(['init', 'back', 'init', 'cancel', 'demo', 'done', 'exit']);
     await assert.rejects(lstat(join(consumer, '.pcw/installation.json')), {code: 'ENOENT'});
-    const setup = await session(['init', 'yes', 'status', 'missing', 'back', 'discover', '.', 'home', 'exit']);
+    const setup = await session(['init', 'yes', 'status', 'more', 'help', 'back', 'back', 'exit']);
     assert.match(setup, /Project setup complete/);
-    assert.match(setup, /Cannot inspect/);
-    assert.match(setup, /Previous result/);
-    assert.match(setup, /Direct dependency declarations/);
+    assert.match(setup, /not a readable Git project/);
     assert.doesNotMatch(setup, /sha256:/);
-    assert.match(await session(['doctor', '.', 'details', 'back', 'exit']), /installation digest: sha256:/);
-    const abandoned = await session(['start', '.', 'unapproved', 'unused', 'back', 'another', 'cancel',
-      'continue', 'unused', '/back', '/cancel', 'start', '/exit']);
-    assert.match(abandoned, /Cancelled/);
-    for (const name of ['unused', 'another']) await assert.rejects(lstat(join(consumer, name)), {code: 'ENOENT'});
+    assert.match(await session(['more', 'doctor', 'details', 'back', 'exit']), /installation digest: sha256:/);
+    await session(['add', '/back', 'exit']);
+    const projects = [join(root, 'east', 'shop'), join(root, 'west', 'shop')];
+    for (const directory of projects) {
+      await mkdir(directory, {recursive: true});
+      await execFileAsync('git', ['init', '-q'], {cwd: directory});
+      await execFileAsync('git', ['-c', 'user.name=Example', '-c', 'user.email=test@example.invalid',
+        'commit', '-q', '--allow-empty', '-m', 'baseline'], {cwd: directory});
+      assert.match(await session([...(directory === projects[0] ? [] : ['switch']), 'add', directory, 'yes', 'exit']), /No uncommitted changes/);
+      if (directory === projects[0]) {
+        assert.match(await session(['request', 'East only', 'Result', 'yes', 'exit']), /Request saved/);
+      }
+    }
+    assert.match(await session([projects[0], 'saved', '0', 'exit']), /East only/);
+    assert.doesNotMatch(await session([projects[1], 'exit']), /1 saved request|East only/);
+    await rename(projects[1], projects[1] + '-moved');
+    assert.match(await session([projects[1], projects[0], 'exit']), /moved or was replaced/);
+    await rename(projects[1] + '-moved', projects[1]);
     const initialized = JSON.parse((await execFileAsync(pcw, ['installation', 'init', '--project', consumer, '--profile', 'generic-repository', '--json'], {encoding: 'utf8'})).stdout).result;
     assert.equal(initialized.status, 'valid');
     assert.equal(initialized.packageVersion, archive.version);
@@ -194,6 +231,43 @@ test('installs one pinned archive and exercises installation plus an authorized 
 
     const snapshot = JSON.parse((await execFileAsync(pcw, ['target', 'snapshot', '--target', consumer, '--json'], {encoding: 'utf8'})).stdout).result;
     assert.equal(snapshot.changeCount, 0);
+    const request = ['request', 'Customer link', 'Winter Sale becomes winter-sale'];
+    const damaged = join(root, 'notes', (await readdir(join(root, 'notes')))[0], 'invalid.json');
+    await writeFile(damaged, '{}');
+    assert.match(await session(['doctor', 'exit']), /Local notes could not be read/);
+    await unlink(damaged);
+    const inventory = () => readdir(join(root, 'notes'), {recursive: true});
+    const beforeCancel = await inventory();
+    await session([...request, 'cancel', 'exit']);
+    assert.deepEqual(await inventory(), beforeCancel);
+    await assert.rejects(lstat(join(consumer, '.pcw/local')), {code: 'ENOENT'});
+    assert.match(await session([...request, 'yes', 'exit']), /Request saved/);
+    const reopened = () => session(['saved', '0', 'exit']);
+    const withNotes = (...args) => execFileAsync(pcw, args, {cwd: consumer, env: {...process.env, PCW_LOCAL_DIR: join(root, 'notes')}});
+    const [pendingRequest] = JSON.parse((await withNotes('status', '--json')).stdout).result.requests;
+    const requestPath = join(consumer, '.pcw/local/requests', pendingRequest.id + '.json');
+    assert.equal((await lstat(requestPath)).mode & 0o777, 0o600);
+    assert.equal((await readFile(requestPath, 'utf8')).includes(consumer), false);
+    assert.deepEqual(await inventory(), beforeCancel);
+    assert.equal((await execFileAsync('git', ['status', '--porcelain'], {cwd: consumer})).stdout, '');
+    const shared = (await withNotes('request', 'show', pendingRequest.id)).stdout;
+    assert.match(shared, /Winter Sale becomes winter-sale/);
+    assert.match(shared, /PCW cannot tell/);
+    assert.ok(!shared.includes(root));
+    await assert.rejects(withNotes('request', 'show', pendingRequest.id, '--target', projects[0]), {code: 1});
+    assert.match(await reopened(), /Winter Sale becomes winter-sale/);
+    assert.match(await reopened(), /Project files unchanged/);
+    await writeFile(join(consumer, 'README.md'), 'changed\n');
+    assert.match(await reopened(), /Files changed since this request/);
+    assert.match(await session(['saved', '0', 'changes', 'back', 'exit']), /cannot reconstruct an exact file list/);
+    await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
+    assert.match(await session(['saved', '0', 'share', 'back', 'back', 'back', 'exit']), /PCW cannot tell/);
+    assert.match(await session(['switch', consumer, 'exit']), /1 saved request/);
+    assert.match(await session(['more', 'discover', 'back', 'exit']), /Direct dependency declarations/);
+    const abandoned = await session(['more', 'start', 'unapproved', 'unused', 'back', 'another', 'cancel',
+      'continue', 'example', '/back', '/cancel', 'more', 'start', '/exit']);
+    assert.match(abandoned, /Session closed/);
+    for (const name of ['unused', 'another']) await assert.rejects(lstat(join(consumer, name)), {code: 'ENOENT'});
     for (const command of ['doctor', 'status']) {
       const {stdout, stderr} = await local(command, '--json', '--target', '.');
       const result = JSON.parse(stdout).result;
@@ -206,13 +280,73 @@ test('installs one pinned archive and exercises installation plus an authorized 
       await assert.rejects(local(command, '--json', '--json'), {code: 2});
     }
     assert.match((await execFileAsync(pcw, [])).stdout, /target compare/);
-    for (const topic of ['demo', 'status']) {
+    for (const topic of ['demo', 'status', 'resume']) {
       for (const args of [['help', topic], [topic, '-h'], [topic, '--help']]) {
         assert.ok((await execFileAsync(pcw, args)).stdout.includes('Usage: pcw ' + topic));
       }
     }
     const compareArgs = ['target', 'compare', '--target', consumer, '--expected', snapshot.snapshot];
     assert.match((await execFileAsync(pcw, compareArgs)).stdout, /Comparison: matches. No claims verified/);
+    const follow = (...steps) => session(['saved', '0', ...steps, 'exit']);
+    const preference = join(root, 'notes', 'owner.json');
+    await follow('approve', 'owner', 'cancel');
+    await assert.rejects(lstat(preference), {code: 'ENOENT'});
+    assert.match(await reopened(), /No review recorded for this version/);
+    assert.match(await follow('approve', 'Alex Rivera', 'confirm'), /Scope approved by Alex Rivera/);
+    assert.equal((await lstat(preference)).mode & 0o777, 0o600);
+    assert.equal(JSON.parse(await readFile(preference)).name, 'Alex Rivera');
+    assert.match(await session(['switch', projects[0], 'saved', '0', 'approve', 'cancel', 'exit']), /Approving owner: Alex Rivera/);
+    assert.match(await session(['switch', projects[0], 'saved', '0', 'exit']), /No review recorded for this version/);
+    assert.match(await follow('begin', 'investigator', 'confirm'), /Review in progress/);
+    assert.match(await follow('instructions', 'back'), /Investigate this behavior[\s\S]+approved by Alex Rivera[\s\S]+pcw target compare --target \. --expected git-tree:[\s\S]+limitations to Alex Rivera for request/);
+    assert.match(await follow('submit', ['other', 'assigned investigator'], 'investigator', 'Observed winter-sale from Winter Sale', 'confirm'), /Independent check needed/);
+    assert.match(await follow('instructions', 'back'), /Independently reproduce/);
+    await writeFile(join(consumer, 'README.md'), 'changed again\n');
+    assert.match(await reopened(), /Historical only/);
+    await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
+    assert.match(await follow('validate', ['INVESTIGATOR', 'cannot validate'], 'other', 'Checked the value independently', 'valid', 'confirm'), /Accepted by the validator/);
+    assert.match(await reopened(), /Checked the value independently/);
+    const accepted = JSON.parse((await withNotes('status', '--json')).stdout).result;
+    assert.equal(accepted.requests[0].review.state, 'validated');
+    assert.equal(accepted.claims, 'unchecked');
+    assert.match(accepted.nextAction, /No further action for this review/);
+    const sharedReview = (await withNotes('request', 'show', pendingRequest.id)).stdout;
+    assert.match(sharedReview, /Accepted by the validator/);
+    const privateDetails = /Alex Rivera|Observed winter-sale|Checked the value independently/;
+    assert.doesNotMatch(sharedReview, privateDetails);
+    for (const flags of [[], ['--json']]) {
+      const diagnostic = (await withNotes('doctor', ...flags)).stdout;
+      assert.doesNotMatch(diagnostic, privateDetails);
+      assert.doesNotMatch(diagnostic, /Customer link|Winter Sale/);
+      assert.doesNotMatch((await withNotes('status', ...flags)).stdout, privateDetails);
+    }
+    assert.doesNotMatch(await session(['more', 'doctor', 'details', 'back', 'exit']), privateDetails);
+    assert.match(await follow('details', 'back'), /Review: Accepted/);
+    await writeFile(join(consumer, 'README.md'), 'change after acceptance\n');
+    assert.match(await follow('details', 'technical', 'back', 'back'), /review \/ decision: valid \(historical only\)/);
+    await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
+    const moved = consumer + '-renamed';
+    await rename(consumer, moved);
+    try {
+      const reopened = await execFileAsync(join(moved, 'node_modules/.bin/pcw'), ['status', '--json'],
+        {cwd: moved, env: {...process.env, PCW_LOCAL_DIR: join(root, 'notes')}});
+      assert.deepEqual(JSON.parse(reopened.stdout).result.requests, accepted.requests);
+    } finally { await rename(moved, consumer); }
+    const reviewFolder = join(root, 'notes', (await readdir(join(root, 'notes'))).find(name => name.endsWith(pendingRequest.id)));
+    await rename(reviewFolder, reviewFolder + '-missing');
+    assert.match(await reopened(), /history incomplete/);
+    await rename(reviewFolder + '-missing', reviewFolder);
+    const marker = join(consumer, '.pcw/local/reviews', pendingRequest.id + '.json');
+    await rename(marker, marker + '-missing');
+    assert.match(await reopened(), /history incomplete/);
+    await rename(marker + '-missing', marker);
+    await rename(join(reviewFolder, '4.json'), join(reviewFolder, 'saved-head'));
+    assert.match(await reopened(), /history incomplete/);
+    await rename(join(reviewFolder, 'saved-head'), join(reviewFolder, '4.json'));
+    await writeFile(join(consumer, 'README.md'), 'different tree\n');
+    assert.match(await reopened(), /Historical only/);
+    await writeFile(join(consumer, 'README.md'), 'consumer baseline\n');
+    assert.match(await reopened(), /Accepted by the validator/);
     const authority = {
       baselineSnapshot: snapshot.snapshot,
       domainAuthorityDigest: `sha256:${'a'.repeat(64)}`,
@@ -229,6 +363,55 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await writeFile(authorityPath, JSON.stringify(authority));
     await writeFile(resultPath, 'implemented result\n');
     await writeFile(reportPath, 'independent validation\n');
+    const skipped = await session(['request', 'Check the newsletter link', '', 'yes', 'share', 'back', 'exit']);
+    assert.match(skipped, /Check the newsletter link/);
+    assert.doesNotMatch(skipped, /Expected:|git-tree:|undefined/);
+    assert.match(await follow('approve', 'change', 'Other Owner', 'cancel'), /Approving owner: Other Owner/);
+    assert.equal(JSON.parse(await readFile(preference)).name, 'Alex Rivera');
+    const declined = await follow('approve', 'change', 'owner', 'confirm', 'begin', 'writer', 'confirm',
+      'submit', 'writer', 'Could not demonstrate the expected link', 'confirm',
+      'validate', 'reviewer', 'Evidence insufficient', 'invalid', 'confirm');
+    assert.match(declined, /Rejected by the validator/);
+    assert.doesNotMatch(declined, /Actor:/);
+    assert.equal(JSON.parse(await readFile(preference)).name, 'owner');
+    assert.match(await session(['saved', '1', 'exit']), /Scope approved by Alex Rivera/);
+    assert.match(await follow('refresh', 'new'), /Request saved/);
+    assert.match(await reopened(), /No review recorded for this version/);
+    const latest = JSON.parse((await withNotes('status', '--json')).stdout).result.requests;
+    assert.equal(latest[0].previousId, latest[1].id);
+    assert.match(await session(['saved', '0', 'history', latest[1].id, 'exit']), /Rejected by the validator/);
+    assert.match(await session(['saved', '1', 'exit']), /Scope approved by Alex Rivera/);
+    // Return to a connected project, inspect an actual commit and continue
+    // from the comparison without returning to the request menu.
+    const east = projects[0];
+    await writeFile(join(east, 'guide.txt'), 'Updated shop guide\n');
+    await execFileAsync('git', ['add', 'guide.txt'], {cwd: east});
+    await execFileAsync('git', ['-c', 'user.name=Example', '-c', 'user.email=test@example.invalid',
+      'commit', '-qm', 'update guide'], {cwd: east});
+    const visit = (...steps) => session(['switch', east, 'saved', '0', ...steps, 'exit']);
+    const preview = await visit('<Enter>', '<Enter>', 'back', 'refresh', 'back', 'refresh', 'cancel');
+    assert.match(preview, /Added +"guide.txt"/);
+    assert.match(preview, /\+Updated shop guide/);
+    assert.doesNotMatch(preview, /Request saved/);
+    const revised = await visit('<Enter>', '<Enter>', '<Enter>', '<Enter>', 'src', '<Enter>');
+    assert.match(revised, /Version 2/);
+    assert.match(revised, /Files in scope: "src"/);
+    const eastNotes = JSON.parse((await withNotes('status', '--target', east, '--json')).stdout).result.requests;
+    assert.equal(eastNotes.length, 2);
+    assert.equal(eastNotes[0].previousId, eastNotes[1].id);
+    assert.equal(eastNotes[0].review, undefined);
+    assert.match(await visit('<Enter>', 'back'), /Copy this request/);
+    assert.match(await visit('history', eastNotes[1].id, 'changes', 'diff', 'home'), /Updated shop guide/);
+    const guidedStore = join(root, 'guided-store');
+    assert.match(await session(['more', 'start', authorityPath, guidedStore, 'yes', 'exit']), /Review run created/);
+    assert.match(await reopened(), /Handoff: matched/);
+    const notesDir = join(consumer, '.pcw', 'local');
+    const folder = 'handoffs';
+    const entries = await Promise.all((await readdir(join(notesDir, folder))).map(async name =>
+      JSON.parse(await readFile(join(notesDir, folder, name), 'utf8'))));
+    const guidedId = handoffFlags(entries.find(entry => entry.kind === 'run').line)[1];
+    await local('run', 'begin', '--store', guidedStore, '--run', guidedId, '--implementer', 'example', '--json');
+    assert.match(await reopened(), /HOLD/);
     const started = JSON.parse((await execFileAsync(pcw, ['run', 'start', '--profile', join(consumer, '.pcw', 'profile.json'), '--workflow', 'review', '--target', consumer, '--authority', authorityPath, '--store', store, '--json'], {encoding: 'utf8'})).stdout).result;
     const handoffArgs = ['status', '--store', store, '--run', started.runId];
     const handoff = async (...args) => JSON.parse((await execFileAsync(pcw, [...handoffArgs, ...args, '--json'])).stdout).result;
@@ -243,11 +426,14 @@ test('installs one pinned archive and exercises installation plus an authorized 
       assert.match(result.nextAction, /^HOLD/);
       return true;
     };
+    assert.match(await session(['continue', 'example', join(root, 'missing-store'), '/cancel', 'exit']), /Review folder not found/);
+    assert.match(await session(['continue', 'example', store,
+      'sha256:' + '0'.repeat(64), '-', 'exit']), /Check the saved run ID/);
     const initial = await handoff();
     assert.equal(initial.handoff, undefined);
     const saved = 'pcw status --store "$RUNS" --run ' + started.runId + ' --expected-head ' + started.headEventDigest;
-    assert.match(await session(['continue', store, saved, 'exit']), /Handoff: matched/);
-    assert.match(await session(['continue', store, saved + ' --expected-writer other', 'details', 'back', 'exit']), /HOLD/);
+    assert.match(await session(['continue', saved, store, 'exit']), /Handoff: matched/);
+    assert.match(await session(['continue', saved + ' --expected-writer other', store, 'details', 'back', 'exit']), /HOLD/);
     await assert.rejects(handoff(...guarded(initial.run, 'writer-1')), held('writer-mismatch'));
     for (const args of [['--expected-writer', 'writer-1'], ['--expected-head', 'invalid'],
       guarded(initial.run, 'bad name'), [...guarded(initial.run), ...guarded(initial.run)]]) {
