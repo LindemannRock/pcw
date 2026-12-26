@@ -9,7 +9,7 @@ import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runDiscovery} from './discover.mjs';
 import {changes, explain, shopIntro} from './demo.mjs';
 import {runInstallationCli} from './installation-cli.mjs';
-import {installationLine, projectReport, progressLine, prioritized} from './project.mjs';
+import {installationLine, projectReport, projectStatus, progressLine, prioritized, suiteLines} from './project.mjs';
 import {displayPath, runStatusCli} from './status-cli.mjs';
 
 const labels = {
@@ -60,7 +60,7 @@ function heading(target, report) {
     savedRuns && savedRuns + (savedRuns === 1 ? ' saved handoff (unchecked)' : ' saved handoffs (unchecked)'),
     first && displayPath(first.question.slice(0, 90)) + ' · ' + (first.review ? reviewLabel(first.review) : 'Draft') +
       (first.comparison === 'matched' ? '' : ' · Historical only · ' + first.impact),
-    'Next: ' + report.nextAction, 'Suite claims unchecked.'].filter(Boolean).join('\n');
+    ...suiteLines(report.suite), 'Next: ' + report.nextAction].filter(Boolean).join('\n');
 }
 
 // Only recognize the exact, data-only handoff printed by status. Never evaluate shell input.
@@ -774,7 +774,7 @@ async function resultMenu(result, ui, parent) {
 }
 
 async function context(target) {
-  const report = await projectReport(target);
+  const report = await projectStatus(target, true);
   const {notes, warning} = await connections();
   const paths = [...new Set(notes.map(note => note.target).filter(path => path !== process.cwd()))];
   const manifests = await Promise.all(['package.json', 'composer.json'].map(file =>

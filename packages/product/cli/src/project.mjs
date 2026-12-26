@@ -1,6 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {compareFiles, identity, notebook, requestText, versions} from './notebook.mjs';
 import {reviewFor, reviewLabel, stepFor} from './review.mjs';
+import {configuredSuite} from './configured-suite.mjs';
 import {displayPath} from './status-cli.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
@@ -133,6 +134,33 @@ function describeRequest(request, checkout) {
     request.comparison !== 'matched' && 'Historical only. Verify the current files separately.'].filter(Boolean).join('\n');
 }
 
+export async function projectStatus(target, includeEvidence = false) {
+  const project = await projectReport(target, {includeEvidence});
+  const suite = await configuredSuite(target, project);
+  if (!suite) return project;
+  const showSuiteAction = suite.status === 'hold' ||
+    (!project.requests.length && !project.savedRuns && !project.warning && project.checkout.status === 'clean');
+  return {...project, suite, claims: suite.evaluation?.status ?? 'unchecked',
+    nextAction: showSuiteAction ? suite.nextAction : project.nextAction};
+}
+
+export function suiteLines(suite) {
+  const lines = [];
+  if (suite?.evaluation) {
+    lines.push('Recorded claims: ' + suite.evaluation.status + '. Live targets: ' + suite.liveTargets +
+      '. Dependency review: ' + suite.dependencyReview.status + '.');
+    const groups = new Map();
+    for (const row of suite.evaluation.results) {
+      if (!groups.has(row.status)) groups.set(row.status, []);
+      groups.get(row.status).push([row.targetId, row.workflowId, row.claimId].join('/'));
+    }
+    for (const [status, claims] of groups) lines.push(status + ': ' + claims.slice(0, 5).join(', ') +
+      (claims.length > 5 ? ' and ' + (claims.length - 5) + ' more' : ''));
+  } else if (suite) lines.push('Suite on hold (' + suite.reason + '). Claims unchecked.');
+  else lines.push('Suite claims unchecked. Use npx pcw status --help for store checks.');
+  return lines;
+}
+
 export async function runProjectCli([command, ...args], io) {
   const json = args.includes('--json');
   const options = args.filter(arg => arg !== '--json');
@@ -143,8 +171,11 @@ export async function runProjectCli([command, ...args], io) {
     else io.stderr.write('Usage: pcw ' + command + ' [--target DIR] [--json]\n');
     return 2;
   }
-  const result = await projectReport(options[1] ?? '.', {diagnostics: command === 'doctor', includeEvidence: false});
-  const {installation, checkout, nextAction} = result;
+  const target = options[1] ?? '.';
+  const result = command === 'doctor'
+    ? await projectReport(target, {diagnostics: true, includeEvidence: false})
+    : await projectStatus(target);
+  const {installation, checkout, nextAction, suite} = result;
   const lines = ['Project: ' + displayPath(resolve(options[1] ?? '.'))];
   if (resolve(options[1] ?? '.') !== process.cwd()) lines.push('PCW installed in ' + displayPath(process.cwd()));
   lines.push(installationLine(installation), checkout.status === 'unavailable'
@@ -167,12 +198,12 @@ export async function runProjectCli([command, ...args], io) {
     }
     if (ordered.length > 5) lines.push((ordered.length - 5) + ' more. Open npx pcw resume or use status --json.');
     if (result.savedRuns) lines.push('Saved review shortcuts: ' + result.savedRuns + ' (not checked).');
-    if (!result.requests.length && !result.warning) lines.push('Has this been reviewed? PCW cannot tell. A review may already exist.');
+    if (!result.requests.length && !result.warning && !suite) lines.push('Has this been reviewed? PCW cannot tell. A review may already exist.');
   }
-  lines.push('Suite claims unchecked. Use npx pcw status --help for store checks.');
+  lines.push(...suiteLines(suite));
   if (result.warning && result.warning !== nextAction) lines.push(result.warning);
   lines.push('Next: ' + nextAction);
   io.stdout.write(json ? stableStringify({ok: true, result}) : lines.join('\n') + '\n');
   return installation.status === 'blocked' ? 2 :
-    result.warning || installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
+    suite?.status === 'hold' || result.warning || installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
 }

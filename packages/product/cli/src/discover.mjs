@@ -19,7 +19,7 @@ function check(condition, code = 'discover.usage') {
   if (!condition) throw new SuiteStoreError(code);
 }
 
-async function read(path, optional = false) {
+export async function readObject(path, optional = false) {
   const stats = await lstat(path).catch(error => {
     if (optional && error.code === 'ENOENT') return null;
     throw new SuiteStoreError('discover.unreadable');
@@ -104,7 +104,7 @@ async function readPackages(directory) {
   check(await realpath(directory) === directory && (await lstat(directory)).isDirectory(), 'discover.unsafe-root');
   const files = new Map();
   for (const file of manifests.keys()) {
-    const value = await read(join(directory, file), true);
+    const value = await readObject(join(directory, file), true);
     if (value) files.set(file, value);
   }
   check(files.size, 'discover.no-manifest');
@@ -121,7 +121,7 @@ async function discover({target, scope, candidates}) {
   const declared = new Map();
   let subject = null;
   if (scope) {
-    const record = await read(scope);
+    const record = await readObject(scope);
     subject = record.targetId;
     check(validId(subject) && Array.isArray(record.dependencies), 'discover.invalid-scope');
     for (const dep of record.dependencies) {

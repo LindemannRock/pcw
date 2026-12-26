@@ -111,11 +111,40 @@ The interactive shortcuts `init`, `continue`, `resume` and `demo` open the same 
 | Search saved requests and reviews | `npx pcw resume` |
 | Check a saved review handoff without starting work | `npx pcw continue` |
 
-The current directory owns the installation. The Git check and local requests follow `--target`. Enter plain paths without quotes or shell variables. A separate client need not be a Git repository. **Project status does not check claims.** Use [suite status](#check-recorded-claims) for that.
+The current directory owns the installation. The Git check and local requests follow `--target`. Enter plain paths without quotes or shell variables. A separate client need not be a Git repository. Without a suite connection, project status leaves claims unchecked. You can also use [explicit suite status](#check-recorded-claims).
 
-Project status and doctor support `--json`. Exit 0 means the installation validated and the Git checkout was readable (possibly dirty). Exit 1 means setup is incomplete, the checkout is unavailable or local notes need recovery. Exit 2 means blocked installation or invalid arguments. Inspect `result.installation` and `result.checkout`; `ok` only means a report was produced. Neither command repairs files.
+Project status and doctor support `--json`. Exit 0 means the installation validated and the Git checkout was readable (possibly dirty). Exit 1 means setup is incomplete, the checkout is unavailable, local notes need recovery or a configured suite needs attention. Doctor skips suite discovery. Exit 2 means blocked installation or invalid arguments. Inspect `result.installation` and `result.checkout`; `ok` only means a report was produced. Neither command repairs files.
 
 In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The interactive shortcuts `init`, `continue` and `resume` require a terminal. Agents can [continue local requests](#continue-a-local-request) directly. For separate runs use [explicit installation](#verify-the-installation) and [guarded status](#check-a-saved-handoff). The menu's **Start with an external approval file** uses the installed review profile and requires an externally approved authority file and separate run store. See [register a reviewed claim](#register-a-reviewed-claim).
+
+## Connect an existing suite
+
+For a project with an approved suite already in use, an authorized maintainer or agent can set up one read-only connection per checkout. The project chooses whether to share the suite name in Git. Keep the binding private. A connection never transfers requests, approves work or synchronizes history.
+
+1. At the selected Git root, create `.pcw/config.json` containing exactly `{"version":1,"suite":"shop"}`. Choose a stable name such as `shop`. Stop if a different configuration already exists. This name identifies the connection and grants no authority.
+2. From the initialized client run `pcw status --json`, adding `--target DIR` for a separate workspace. On first use expect exit 1 and `result.suite.reason` of `binding-missing`. Use the filename in `result.suite.bindingFile` under `PCW_LOCAL_DIR` or its default `~/.pcw-local/`. The name is tied to this physical checkout. A clone or another worktree needs its own binding.
+3. With permission, create that private directory (mode 0700) outside the projects and the named file (0600). Fill in the existing store, requirements file, independent pins and target paths using this shape. Replace both digest placeholders with the full approved values. Use absolute physical paths and up to 32 distinct target roots.
+
+```json
+{
+  "version": 1,
+  "suite": "shop",
+  "store": "/private-data/shop/ledger",
+  "requirements": "/private-data/shop/requirements.json",
+  "approved": "sha256:<approved requirements digest>",
+  "checkpoint": "sha256:<independently retained checkpoint digest>",
+  "targets": {
+    "checkout": "/work/checkout",
+    "rates": "/work/rates"
+  }
+}
+```
+
+Use the same trusted inputs as explicit suite status. Never derive approval or a replacement checkpoint from the ledger being checked. After an authorized observation, use the independently confirmed successor checkpoint. A missing file, mismatched pin or invalid connection requires recovery. Avoid starting a replacement history.
+
+By default each mapped target needs a readable package.json or composer.json. Dependency-only packages need a name. For projects without those manifests, confirm the scope and add `"manifestReview": false` to the private binding. This skips the advisory manifest comparison for the entire suite. Dependency review will read `unchecked`. PCW still checks declared dependencies, approved expectations and live revisions.
+
+Run `pcw status` again or refresh the menu. The check compares all mapped live targets, reviews manifest dependencies when enabled and checks the approved expectations. In JSON, `result.claims` describes recorded history only. Check `result.suite.status` for the combined result. A hold exits 1 even if the recorded claims are current. Inspect `suite.checks`, `suite.evaluation.results` and `suite.dependencyReview` when available. A match covers only the declared scope and current checkouts. Confirm the intended branch and project decisions separately. Treat the status report as private.
 
 ## Try it before initialization
 

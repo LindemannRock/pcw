@@ -3,7 +3,7 @@
 import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runInstallationCli} from './installation-cli.mjs';
 
-const statusHelp = `Usage: pcw status [--target DIR] [--json]   Setup, Git and local reviews. Suite claims unchecked.
+const statusHelp = `Usage: pcw status [--target DIR] [--json]   Setup, local reviews and configured suite.
        pcw status --store DIR (--run ID | --expectations FILE) [--json] [--strict]
        pcw status --store DIR --requirements FILE --approved DIGEST --expected CHECKPOINT [--json] [--strict]
 
@@ -22,7 +22,7 @@ const statusHelp = `Usage: pcw status [--target DIR] [--json]   Setup, Git and l
   --package ID=DIR     Suite only. Repeat for each subject and local package to
                        compare direct npm and Composer declarations with scope.
 
-Read-only. No live checkout comparison unless --live is supplied. With --strict, history alone,
+Read-only. No live checkout comparison with --store unless --live is supplied. With --strict, history alone,
 a non-current claim or a dependency hold returns 1. No store yet? Try pcw demo.
 `;
 
@@ -31,7 +31,7 @@ const help = `Proof-Carrying Workflows (PCW)
 Start here:
   pcw                             Guided menu in an interactive terminal.
   pcw init                        Set up a local review profile with confirmation.
-  pcw status [--target DIR]       Summarize local reviews, setup and Git.
+  pcw status [--target DIR]       Summarize local work and any configured suite.
   pcw request --help             Prepare, inspect or continue a local review.
   pcw continue                    Check a saved run handoff.
   pcw doctor [--target DIR]       Diagnose local installation and checkout.

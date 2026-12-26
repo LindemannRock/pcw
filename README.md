@@ -22,7 +22,7 @@ You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots
 
 ## Where to start
 
-With the [local CLI installed](packages/product/cli/README.md#install-in-a-project), ask your agent which reviews still apply to the intended checkout. For an existing suite, use [recorded claims](packages/product/cli/README.md#check-recorded-claims) and [live comparisons](packages/product/cli/README.md#check-the-working-trees-too) with the approved inputs. Plain `pcw status` reports local setup and saved work. It leaves suite claims unchecked.
+With the [local CLI installed](packages/product/cli/README.md#install-in-a-project), ask your agent which reviews still apply to the intended checkout. For an existing suite, use [recorded claims](packages/product/cli/README.md#check-recorded-claims) and [live comparisons](packages/product/cli/README.md#check-the-working-trees-too) with the approved inputs. Plain `pcw status` reports local setup and saved work. A [configured suite](packages/product/cli/README.md#connect-an-existing-suite) also checks recorded claims and live checkouts. A fresh clone needs its own private connection.
 
 For a concise update, ask your agent “Where did we leave off, what still holds and what needs my decision? Don't change anything.” Use the project's own rules and records. A short handoff can follow this format.
 

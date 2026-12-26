@@ -101,7 +101,7 @@ const liveActions = {
   unreadable: 'Check that the supplied directory is a readable physical Git root.',
 };
 
-async function report({storePath, runId, expectations, requirements, approved, checkpoint, mappings, roots, head, writer}) {
+export async function report({storePath, runId, expectations, requirements, approved, checkpoint, mappings, roots, head, writer}) {
   if (runId) {
     const run = await inspectRunHandoff({storePath, runId});
     const result = {...header, kind: 'run', history: 'verified', currentness: 'unchecked', run, nextAction: runActions[run.state]};

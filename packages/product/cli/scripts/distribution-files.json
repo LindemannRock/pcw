@@ -8,6 +8,7 @@
   "packages/product/cli/README.md",
   "packages/product/cli/installation-contract.md",
   "packages/product/cli/src/cli.mjs",
+  "packages/product/cli/src/configured-suite.mjs",
   "packages/product/cli/src/demo.mjs",
   "packages/product/cli/src/discover.mjs",
   "packages/product/cli/src/distribution.mjs",
