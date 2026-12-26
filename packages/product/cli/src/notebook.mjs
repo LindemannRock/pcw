@@ -1,10 +1,11 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {lstat, mkdir, open, readdir, realpath, rename, stat, unlink} from 'node:fs/promises';
+import {link, lstat, mkdir, open, readdir, realpath, rename, stat, unlink} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {homedir} from 'node:os';
-import {join, resolve, sep} from 'node:path';
+import {dirname, join, resolve, sep} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
 import {promisify} from 'node:util';
 import {digestBytes} from './distribution.mjs';
 
@@ -107,14 +108,27 @@ export async function reviewMarker(note, create = false) {
 }
 
 async function save(path, data) {
-  const file = await open(path, 'wx', 0o600);
-  try { await file.writeFile(data); } finally { await file.close(); }
+  // Publish complete bytes without replacing a concurrent writer's record.
+  const temp = join(dirname(path), '.pcw-' + randomUUID() + '.tmp');
+  const file = await open(temp, 'wx', 0o600);
+  try {
+    try {
+      await file.writeFile(data);
+      await file.sync();
+    } finally { await file.close(); }
+    await link(temp, path);
+  } finally { await unlink(temp); }
 }
 
 async function read(path) {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
-    const info = await file.stat();
+    let info = await file.stat();
+    if (info.nlink === 2) {
+      // Publication may still be removing the temporary name.
+      await delay(30);
+      info = await file.stat();
+    }
     if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid() || (info.mode & 0o077) ||
         info.size > 32768) throw Error('Unsafe note.');
     return JSON.parse(await file.readFile('utf8'));
@@ -272,13 +286,57 @@ export async function remember(target, snapshot, fields) {
   return {...note, id};
 }
 
+class RecoveryError extends Error {}
+const recovery = error => ({notes: [], warning: error instanceof RecoveryError ? error.message : warning});
+
+const pendingName = name => /^\.pcw-[a-f0-9-]{36}\.tmp$/u.test(name);
+
+async function interruptedAlias(path, names) {
+  const info = await lstat(path, {bigint: true});
+  if (!info.isFile() || info.nlink !== 2n || info.uid !== BigInt(process.getuid()) || info.mode & 0o077n) return;
+  for (const name of names.filter(pendingName)) {
+    const alias = await lstat(join(dirname(path), name), {bigint: true}).catch(missing);
+    if (alias?.dev === info.dev && alias.ino === info.ino && alias.nlink === 2n) return name;
+  }
+}
+
 async function records(path, kind, target, key) {
   const notes = [];
-  for (const name of await readdir(path)) {
+  // If publication was interrupted between link and unlink, diagnose the
+  // published record before its temporary alias, regardless of directory order.
+  const names = await readdir(path);
+  names.sort((a, b) => Number(a.startsWith('.')) - Number(b.startsWith('.')));
+  for (const name of names) {
+    const file = join(path, name);
+    const pending = pendingName(name);
+    if (name === '.DS_Store' || pending) {
+      let info = pending ? await lstat(file).catch(missing) : await lstat(file);
+      if (pending && info?.nlink === 2) {
+        await delay(30);
+        info = await lstat(file).catch(missing);
+      }
+      if (!info) continue;
+      if (info.isFile() && info.nlink === 1 && info.uid === process.getuid() &&
+          (!pending || !(info.mode & 0o077))) continue;
+      throw Error('Unsafe metadata.');
+    }
     if (!/^[a-f0-9-]{36}\.json$/u.test(name)) throw Error('Unexpected note.');
-    const note = await read(join(path, name));
-    if (kind !== 'project') note.target = target;
-    if (!valid(note) || note.kind !== kind || (kind !== 'project' && note.key !== key)) throw Error('Invalid note.');
+    let note;
+    try {
+      note = await read(file);
+      if (kind !== 'project') note.target = target;
+      if (!valid(note) || note.kind !== kind) throw Error('Invalid note.');
+    } catch {
+      const location = kind === 'project' ? 'connected-project record ' + name : groups[kind] + '/' + name;
+      const alias = await interruptedAlias(file, names);
+      if (alias) throw new RecoveryError('Possible interrupted save of ' + location +
+        '. Stop writers and verify the temporary hard link ' + alias + ' before removing only that temporary name. Keep the JSON record.');
+      throw new RecoveryError('Local notes could not be read. Check permissions and ownership of ' +
+        location + '. If damaged, restore the original from a verified backup before continuing.');
+    }
+    if (kind !== 'project' && note.key !== key) {
+      throw new RecoveryError('Project identity changed. Recover the original checkout and its private history. Do not copy approvals.');
+    }
     notes.push({...note, id: name.slice(0, -5)});
   }
   return notes;
@@ -291,7 +349,7 @@ export async function connections() {
     if (!await lstat(path).catch(missing)) return {notes: []};
     const notes = await records(path, 'project');
     return {notes: notes.sort((a, b) => b.created - a.created)};
-  } catch { return {notes: [], warning}; }
+  } catch (error) { return recovery(error); }
 }
 
 export async function notebook(target = '.') {
@@ -306,7 +364,7 @@ export async function notebook(target = '.') {
       if (group) notes.push(...await records(group, kind, target, key));
     }
     return {notes: notes.sort((a, b) => b.created - a.created)};
-  } catch { return {notes: [], warning}; }
+  } catch (error) { return recovery(error); }
 }
 
 export const unknownReview = 'Previous reviews: unknown. PCW cannot tell what others have checked.';

@@ -24,6 +24,13 @@ You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots
 
 With the [local CLI installed](packages/product/cli/README.md#install-in-a-project), ask your agent which reviews still apply to the intended checkout. For an existing suite, use [recorded claims](packages/product/cli/README.md#check-recorded-claims) and [live comparisons](packages/product/cli/README.md#check-the-working-trees-too) with the approved inputs. Plain `pcw status` reports local setup and saved work. It leaves suite claims unchecked.
 
+For a concise update, ask your agent “Where did we leave off, what still holds and what needs my decision? Don't change anything.” Use the project's own rules and records. A short handoff can follow this format.
+
+> Give the owner a short handoff. Aim for 120 words, keeping required evidence even if you need more room.
+> - Lead with the outcome and any decision needed now. Name the candidate and what still holds.
+> - Separate technical checks, private record comparisons and project decisions. Include exits, blocked checks, simulated evidence and coverage limits.
+> - Explain what remains open and why. End with one permitted next step and who owns it. Leave detailed logs and commands for follow-up.
+
 For an optional [guided review](packages/product/cli/README.md#guided-start), run `npx pcw` and choose **Try the demo** or **Set up PCW here**. Save a request for one behavior and reopen it with `npx pcw resume`. Owner approval, investigation and independent review are separate steps. Local decisions do not automatically register suite claims. Run `npx pcw doctor` for setup diagnostics.
 
 ## See it happen

@@ -45,6 +45,18 @@ A same-filesystem rename preserves physical project identity. Re-add a moved con
 
 Back up both locations privately. Records are plain text, not encrypted or synced by PCW. Don't put secrets in requests. Project status and `request show` include request text and scope. Review that text before sharing. Use `pcw doctor` for setup diagnostics without saved requests. Open a review in `pcw resume` to read findings and validator notes. Notes are reminders, not trusted history. Keep original approvals, evidence and checkpoints independently.
 
+### Recover saved work
+
+If project status reports a local storage warning, treat the list as incomplete. Plain status and doctor return 1 for a notebook warning on a valid installation. A blocked installation takes precedence with exit 2. Save private copies of both storage locations before attempting recovery.
+
+- PCW publishes a completed local note using a hard link, then removes its temporary name. The filesystem must support hard links. A regular, owner-held Finder `.DS_Store` or a private, single-link `.pcw-<uuid>.tmp` left before publication is ignored. Never promote a temporary file to a review.
+- If a save was interrupted after publication, first stop all writers and retry. In the same private directory, verify that the JSON record and temporary file are regular files owned by you with the same device and inode and exactly two links. Only then remove the temporary name, leaving the JSON record in place. If unsure, keep both and seek help. This also applies to review markers. A recovered marker alone cannot complete a review.
+- If a record is empty or unreadable, check ownership and permissions first. Compare the indicated record and its history with your independent backup. Restore the verified original as a private, single-link file. Never delete a decision to clear a warning. Check that private directories belong to you and allow access only to you.
+- A remount can change the device number used to identify a checkout. Return to the original volume and checkout with the original external store. If identity still differs, keep the old records as history. Start in a fresh checkout with a new owner request and independent review. Never edit identity keys or transfer approvals.
+- Run `npx pcw status` again and inspect the selected review in `npx pcw resume`. A missing marker, history or checkpoint still requires recovery even when the request is readable. Verify suite claims separately.
+
+### Menu navigation
+
 - **Back** returns to the previous input or menu. It never repeats a write.
 - **Cancel** abandons the current form. **Exit PCW** ends the session. Neither undoes completed work.
 - At a text prompt, enter `/back`, `/cancel` or `/exit`. Ctrl+C at a prompt returns to the main menu; at the main menu it exits.

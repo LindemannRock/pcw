@@ -135,8 +135,9 @@ export async function runProjectCli([command, ...args], io) {
     if (!result.requests.length) lines.push('Has this been reviewed? PCW cannot tell. A review may already exist.');
   }
   lines.push('Suite claims unchecked. Use suite status to verify recorded claims.');
+  if (result.warning && result.warning !== nextAction) lines.push(result.warning);
   lines.push('Next: ' + nextAction);
   io.stdout.write(json ? stableStringify({ok: true, result}) : lines.join('\n') + '\n');
   return installation.status === 'blocked' ? 2 :
-    installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
+    result.warning || installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
 }

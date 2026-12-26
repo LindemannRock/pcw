@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
-import {cp, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile} from 'node:fs/promises';
+import {cp, link, mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, symlink, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
@@ -89,4 +89,76 @@ test('a missing HEAD keeps local requests visible without confirming current fil
   assert.equal(report.checkout.status, 'unavailable');
   assert.equal(report.requests[0].id, note.id);
   assert.equal(report.requests[0].comparison, 'unknown');
+});
+
+test('Finder files and unfinished writes do not hide requests or grant authority', async t => {
+  const {project} = await fixture(t);
+  const first = await save(project);
+  const dir = join(project, '.pcw/local/requests');
+  const temp = join(dir, '.pcw-' + first.id + '.tmp');
+  await writeFile(join(dir, '.DS_Store'), 'metadata');
+  await writeFile(temp, '{', {mode: 0o600});
+  assert.deepEqual((await notebook(project)).notes, [first]);
+  await save(project);
+  assert.equal((await notebook(project)).notes.length, 2);
+  assert.equal(await readFile(temp, 'utf8'), '{');
+  await rm(join(dir, '.DS_Store'));
+  await symlink(temp, join(dir, '.DS_Store'));
+  assert.ok((await notebook(project)).warning);
+});
+
+test('damaged published records block writes and recover only with original bytes', async t => {
+  const {project} = await fixture(t);
+  const first = await save(project);
+  const second = await save(project);
+  const path = join(project, '.pcw/local/requests', first.id + '.json');
+  const original = await readFile(path);
+  await writeFile(path, '');
+  const held = await notebook(project);
+  assert.ok(held.warning.includes(first.id));
+  assert.deepEqual(held.notes, []);
+  await assert.rejects(save(project));
+  assert.equal(await readFile(path, 'utf8'), '');
+  await writeFile(path, original);
+  assert.deepEqual((await notebook(project)).notes.map(note => note.id).sort(), [first.id, second.id].sort());
+});
+
+test('a changed physical key cannot rebind history even at the original path', async t => {
+  const {project} = await fixture(t);
+  const note = await save(project);
+  const path = join(project, '.pcw/local/requests', note.id + '.json');
+  const original = await readFile(path);
+  await writeFile(path, JSON.stringify({...JSON.parse(original), key: '0'.repeat(64)}));
+  assert.match((await notebook(project)).warning, /original checkout/);
+  await assert.rejects(save(project));
+  await writeFile(path, original);
+  assert.deepEqual((await notebook(project)).notes, [note]);
+});
+
+test('interruption after publication identifies the record and never overwrites it', async t => {
+  const {project} = await fixture(t);
+  const note = await save(project);
+  const dir = join(project, '.pcw/local/requests');
+  const record = join(dir, note.id + '.json');
+  const temp = join(dir, '.pcw-00000000-0000-4000-8000-000000000000.tmp');
+  const original = await readFile(record);
+  await link(record, temp);
+  const held = await notebook(project);
+  assert.ok(held.warning.includes(note.id));
+  assert.match(held.warning, /temporary hard link .*000000000000.tmp/);
+  await assert.rejects(save(project));
+  assert.deepEqual(await readFile(record), original);
+  await rm(temp);
+  assert.deepEqual((await notebook(project)).notes, [note]);
+});
+
+test('overlapping saves preserve all requests and leave no temporary names', async t => {
+  const {project} = await fixture(t);
+  const first = await save(project);
+  const others = await Promise.all(Array.from({length: 4}, () => save(project)));
+  const saved = await notebook(project);
+  assert.equal(saved.warning, undefined);
+  assert.deepEqual(saved.notes.map(note => note.id).sort(), [first, ...others].map(note => note.id).sort());
+  const entries = await readdir(join(project, '.pcw/local/requests'));
+  assert.deepEqual(entries.sort(), saved.notes.map(note => note.id + '.json').sort());
 });
