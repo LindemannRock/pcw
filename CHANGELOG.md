@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.22.0](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.21.1...v0.22.0) (2026-12-27)
+
+
+### Added
+
+* **cli:** back up and recover local implementation history ([80552e4](https://github.com/LindemannRock/proof-carrying-workflows/commit/80552e4f0b4e01aac64e76de89b4134d883c955d))
+* **cli:** compare a live Git checkout with a retained snapshot ([d3ef2f1](https://github.com/LindemannRock/proof-carrying-workflows/commit/d3ef2f114f94360d5e7a23e8e3a7ee06ea05286c))
+* **cli:** demonstrate dependency invalidation without project setup ([0175504](https://github.com/LindemannRock/proof-carrying-workflows/commit/0175504be1e4c743915d52147c1d7f4361b069fa))
+* **cli:** discover configured suite history during project status ([dca0b98](https://github.com/LindemannRock/proof-carrying-workflows/commit/dca0b989ffaac19a2af4731770de8dd6c4e039d4))
+* **cli:** discover direct npm and Composer dependencies for scope review ([9824c61](https://github.com/LindemannRock/proof-carrying-workflows/commit/9824c614ff98b4d86596ebbea755690e7d3646c3))
+* **cli:** distinguish Git targets from file matches in agent handoffs ([a11f273](https://github.com/LindemannRock/proof-carrying-workflows/commit/a11f2736e9d1f97b3ab665ca08515c01d596a999))
+* **cli:** flag dependency scope gaps in status handoffs ([9a47b4f](https://github.com/LindemannRock/proof-carrying-workflows/commit/9a47b4f49833f9a23f38a110b3515bd63e49845f))
+* **cli:** guide project setup and review handoffs with Clack ([9d9c2eb](https://github.com/LindemannRock/proof-carrying-workflows/commit/9d9c2eb3a162032dc6850530ac1d11a3b4e252c0))
+* **cli:** hold stale run handoffs and conflicting writer assignments ([f78401b](https://github.com/LindemannRock/proof-carrying-workflows/commit/f78401b4510be31b5ceda22877ee6761e005f2ac))
+* **cli:** keep guided sessions open with back and cancel navigation ([99fc119](https://github.com/LindemannRock/proof-carrying-workflows/commit/99fc1199ad8585eccb72f1e6624d0f660918b949))
+* **cli:** let users try review invalidation in an interactive shop demo ([51947a6](https://github.com/LindemannRock/proof-carrying-workflows/commit/51947a6b8db546977ac363cf359d610d011fd188))
+* **cli:** prepare review drafts and compare live checkouts during handoff ([b44f5ee](https://github.com/LindemannRock/proof-carrying-workflows/commit/b44f5ee738fee7edb9ae580faed816ea834fe80c))
+* **cli:** preserve implementation intent and progress across local sessions ([047a4e9](https://github.com/LindemannRock/proof-carrying-workflows/commit/047a4e94152d338fe335a61c9de178b7b711f641))
+* **cli:** preview and record committed Git observations in suite stores ([90ac60c](https://github.com/LindemannRock/proof-carrying-workflows/commit/90ac60c2e86ba0323a69fb0b8055fa7cc0504529))
+* **cli:** register scoped claims from independently reviewed runs ([37f3628](https://github.com/LindemannRock/proof-carrying-workflows/commit/37f3628d8ff9fecfc799809605f09835f7d5c58b))
+* **cli:** report recorded claim status and run handoffs ([844a295](https://github.com/LindemannRock/proof-carrying-workflows/commit/844a295a3bd8e48c074ebb438db9cd84b09545b4))
+* **cli:** reuse approved requirements across suite checkpoints ([09b52e9](https://github.com/LindemannRock/proof-carrying-workflows/commit/09b52e91fbf29072ea09a61c08653457a70fcdaa))
+* **cli:** save and resume scoped local reviews with independent decisions ([3942846](https://github.com/LindemannRock/proof-carrying-workflows/commit/3942846dda6bb57d5e16f91f0ca4f2942deec345))
+* **cli:** share scoped reviews between people and agents ([b2c9a42](https://github.com/LindemannRock/proof-carrying-workflows/commit/b2c9a425371d5f594ea10a63fbe8e6d65b182c75))
+
+
+### Fixed
+
+* **cli:** protect saved requests during interrupted writes ([13c87ec](https://github.com/LindemannRock/proof-carrying-workflows/commit/13c87ec47dbc98e2d6ab26cf9cd42e938fa369f0))
+
 ## [0.21.1](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.21.0...v0.21.1) (2026-12-22)
 
 
