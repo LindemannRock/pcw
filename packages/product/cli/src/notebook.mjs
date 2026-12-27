@@ -120,16 +120,20 @@ async function save(path, data) {
   } finally { await unlink(temp); }
 }
 
-async function read(path, canonical = false) {
+async function read(path, canonical = false, alias = null) {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     let info = await file.stat();
-    if (info.nlink === 2) {
+    if (!alias && info.nlink === 2) {
       // Publication may still be removing the temporary name.
       await delay(30);
       info = await file.stat();
     }
-    if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid() || (info.mode & 0o077) ||
+    if (alias) {
+      const other = await lstat(alias);
+      if (!other.isFile() || info.dev !== other.dev || info.ino !== other.ino) throw Error('Invalid temporary link.');
+    }
+    if (!info.isFile() || info.nlink !== (alias ? 2 : 1) || info.uid !== process.getuid() || (info.mode & 0o077) ||
         info.size > 32768) throw Error('Unsafe note.');
     const bytes = await file.readFile();
     const value = JSON.parse(new TextDecoder('utf8', {fatal: true}).decode(bytes));
@@ -406,5 +410,6 @@ export async function withRequestLock(note, operation) {
 export async function workFolder(target, create) {
   return folder(await directory(create, target) + '.work', create);
 }
-export const readWorkRecord = path => read(path, true);
+export const privateFolder = folder;
+export const readWorkRecord = (path, alias) => read(path, true, alias);
 export const publishWorkRecord = save;

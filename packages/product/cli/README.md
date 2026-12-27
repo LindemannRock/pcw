@@ -42,6 +42,30 @@ For later saves, replace the entire `intent` field with `"checkpoint": "<checkpo
 
 Notes live under `PCW_LOCAL_DIR` (default `~/.pcw-local`) in a private directory ending in `.work`, keyed to the physical checkout. Keep secrets out of notes and IDs. Status includes IDs and reported outcomes. The full history is plain text and stays local. Copying or cloning the checkout does not transfer it. Checksums and chained revisions catch accidental edits. They cannot authenticate a writer or prove that the newest record was retained. Notes grant no permissions, change no reviews and never establish a passing claim.
 
+### Back up and restore implementation notes
+
+Pause writers before taking a backup. Use an absolute path to a new directory under a trusted existing parent outside Git repositories, the installation and private storage. The backup contains plain text. Secure it like the original. Include the same `--target DIR` on every command for a linked project.
+
+```sh
+./node_modules/.bin/pcw status --json
+./node_modules/.bin/pcw work backup "$BACKUP" --json
+```
+
+Retain the returned `result.checkpoint` separately. Compare it with `result.work.checkpoint` from status when available. It covers all published task chains in this checkout. A single task’s `work show` checkpoint covers only that task. Keep the original files and any evidence independently. Reviews, approvals, suite bindings and run stores require separate backups.
+
+To recover a missing history, set `BACKUP` to the verified backup directory and `EXPECTED` to its independently retained checkpoint. Use the original physical checkout. A same-filesystem rename preserves that identity. A copy, clone or replacement checkout requires separate reconciliation.
+
+```sh
+./node_modules/.bin/pcw work restore "$BACKUP" --expected "$EXPECTED" --json
+./node_modules/.bin/pcw status --json
+```
+
+Restore checks the source and staged copy before publishing to absent or empty private work storage. It refuses an occupied destination or a conflict with locally retained task checkpoints. Compare the restored checkpoint and history with the retained records before resuming. A checkpoint from an older backup cannot prove there were no subsequent saves. If the whole storage root or its private receipts disappear, PCW may have no way to detect that work is missing.
+
+For a storage move, test restoration with a fresh, private `PCW_LOCAL_DIR` for this checkout. Verify from another session before switching the normal setting. Keep one writer. Returning to the original location is safe only if no new work was saved or all later changes have been reconciled. Changing the setting affects other PCW data too. This command moves no other records.
+
+**After an interruption**, stop writers and retry status. Preserve the original directory. Backup skips unpublished temporary files and counts them in `skippedUnpublished`. It can copy a validated published record with an extra temporary hard link, counted in `recoveredLinks`. It leaves both names untouched. Restore into separate private storage and compare the last complete revision with independent records. If there are no published revisions or damaged records, recover from a prior verified backup. Never promote a temporary file or a leftover `.pcw-staging-*` directory. A save without a confirmed response may already have published its revision.
+
 ## Continue a local request
 
 From the directory with the verified local installation, start with a read-only summary. Use the same commands from a coding agent or a shell. For a linked checkout add `--target DIR` to each command. Keep the installation directory and private storage location consistent.
