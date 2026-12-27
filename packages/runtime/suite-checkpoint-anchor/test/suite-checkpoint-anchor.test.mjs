@@ -7,18 +7,18 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   computeCheckpointDigest,
   createStoreManifest,
-} from '@proof-carrying-workflows/suite-store/contracts';
-import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
-import {createStoredSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/inspection';
-import {initializeSuiteStore} from '@proof-carrying-workflows/suite-store/store';
+} from '@lindemannrock/pcw-suite-store/contracts';
+import {buildSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/evaluation';
+import {createStoredSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/inspection';
+import {initializeSuiteStore} from '@lindemannrock/pcw-suite-store/store';
 import {
   keyIdFromPublicKey,
   publicKeyRecordFromKey,
-} from '@proof-carrying-workflows/authenticated-provenance/keys';
+} from '@lindemannrock/pcw-authenticated-provenance/keys';
 
 import {
   buildSuiteCheckpointAnchorSubject,

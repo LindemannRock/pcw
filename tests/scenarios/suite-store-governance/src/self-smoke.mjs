@@ -1,17 +1,17 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {join} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   computeTransitionDigest,
   verifyExpectedCheckpoint,
-} from '@proof-carrying-workflows/suite-store';
-import {createStoredSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/inspection';
-import {observeCommittedTransition} from '@proof-carrying-workflows/suite-store/observation';
+} from '@lindemannrock/pcw-suite-store';
+import {createStoredSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/inspection';
+import {observeCommittedTransition} from '@lindemannrock/pcw-suite-store/observation';
 import {
   initializeSuiteStore,
   registerSuiteClaim,
   registerSuiteTransition,
-} from '@proof-carrying-workflows/suite-store/store';
+} from '@lindemannrock/pcw-suite-store/store';
 import {digestRecord} from './digests.mjs';
 import {asSuiteGovernanceScenarioError, SuiteGovernanceScenarioError} from './errors.mjs';
 import {

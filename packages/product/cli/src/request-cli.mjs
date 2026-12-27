@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {resolve} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {fileList, notebook, remember, ownerName} from './notebook.mjs';
 import {projectReport, showRequest} from './project.mjs';
 import {checkpoint, recordReview, outcomes} from './review.mjs';

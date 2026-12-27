@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {isAbsolute, resolve} from 'node:path';
 
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {validateExternalRuntimePlan} from '@proof-carrying-workflows/external-runtime/contracts';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {validateExternalRuntimePlan} from '@lindemannrock/pcw-external-runtime/contracts';
 
 import {digestValue} from './digests.mjs';
 import {DockerEngineAdapterError} from './errors.mjs';

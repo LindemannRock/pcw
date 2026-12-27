@@ -5,8 +5,8 @@ import {lstat, mkdir, open, readFile, realpath, rename, rmdir, unlink, writeFile
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {computeProfileDigest, validateProfile} from '@proof-carrying-workflows/orchestrator/contracts';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {computeProfileDigest, validateProfile} from '@lindemannrock/pcw-orchestrator/contracts';
 
 import {
   computeDistributionContentDigest,

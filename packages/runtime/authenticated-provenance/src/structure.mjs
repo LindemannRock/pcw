@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {AuthenticatedProvenanceError} from './errors.mjs';
 

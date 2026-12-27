@@ -22,7 +22,7 @@ import {
   publicKeyRecordFromKey,
   verifyEvidenceAttestation,
   verifyLinkedProofWithEvidenceAttestation,
-} from '@proof-carrying-workflows/authenticated-provenance';
+} from '@lindemannrock/pcw-authenticated-provenance';
 
 const trustPolicy = {
   version: '1',

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync, sign} from 'node:crypto';
 import test from 'node:test';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
-import {computeSuitePublicCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-contracts-v2';
-import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
-import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance/keys';
+import {computeSuitePublicCheckpointTrustPolicyDigest} from '@lindemannrock/pcw-suite-checkpoint-anchor/public-contracts-v2';
+import {createStoreManifest} from '@lindemannrock/pcw-suite-store/contracts';
+import {buildSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/evaluation';
 
 import {
   canonicalSuitePublicAnchorPublication,

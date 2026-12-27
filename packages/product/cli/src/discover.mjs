@@ -2,8 +2,8 @@
 import {constants} from 'node:fs';
 import {lstat, open, realpath} from 'node:fs/promises';
 import {join, resolve} from 'node:path';
-import {compareStrings, matchesPathSelector, stableStringify} from '@proof-carrying-workflows/kernel';
-import {SuiteStoreError, validateDependency} from '@proof-carrying-workflows/suite-store';
+import {compareStrings, matchesPathSelector, stableStringify} from '@lindemannrock/pcw-kernel';
+import {SuiteStoreError, validateDependency} from '@lindemannrock/pcw-suite-store';
 
 const manifests = new Map([
   ['package.json', ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']],

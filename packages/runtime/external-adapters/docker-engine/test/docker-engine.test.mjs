@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   buildDockerContainerCreateArguments,
   buildDockerStartArguments,

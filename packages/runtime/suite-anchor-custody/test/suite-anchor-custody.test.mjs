@@ -5,8 +5,8 @@ import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 
-import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
-import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
+import {createStoreManifest} from '@lindemannrock/pcw-suite-store/contracts';
+import {buildSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/evaluation';
 
 import {
   canonicalSuiteAnchorProviderReceipt,

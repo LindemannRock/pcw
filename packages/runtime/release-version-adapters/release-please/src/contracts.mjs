@@ -2,12 +2,12 @@
 import {createHash} from 'node:crypto';
 import {isAbsolute} from 'node:path';
 
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   digestReleaseVersionRecord,
   isExactSemanticVersion,
   validateReleaseVersionStrategySelection,
-} from '@proof-carrying-workflows/release-version-resolution';
+} from '@lindemannrock/pcw-release-version-resolution';
 
 import {
   RELEASE_PLEASE_ADAPTER_ID,

@@ -4,7 +4,7 @@ import {
   compareStrings,
   getPathError,
   getPatternError,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 import {
   CHECKPOINT_FORMAT,
   CLAIM_FORMAT,

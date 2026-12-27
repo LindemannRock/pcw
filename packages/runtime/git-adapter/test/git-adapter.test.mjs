@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {evaluate, stableStringify} from '@proof-carrying-workflows/kernel';
+import {evaluate, stableStringify} from '@lindemannrock/pcw-kernel';
 import {buildGitEnvironment} from '../src/git-runner.mjs';
 import {captureGitTransition, GitAdapterError} from '../src/index.mjs';
 

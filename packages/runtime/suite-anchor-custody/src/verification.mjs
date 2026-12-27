@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {verifySuiteCheckpointAnchor} from '@proof-carrying-workflows/suite-checkpoint-anchor/verification';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {verifySuiteCheckpointAnchor} from '@lindemannrock/pcw-suite-checkpoint-anchor/verification';
 
 import {DIGEST_PATTERN, VERSION} from './constants.mjs';
 import {

@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat, realpath} from 'node:fs/promises';
 import {basename, resolve} from 'node:path';
-import {SuiteStoreError} from '@proof-carrying-workflows/suite-store';
+import {SuiteStoreError} from '@lindemannrock/pcw-suite-store';
 import {addMapping, readObject} from './discover.mjs';
 import {directory} from './notebook.mjs';
 import {report} from './status-cli.mjs';

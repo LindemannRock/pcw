@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/git-repository-custody-adapter",
+  "name": "@lindemannrock/pcw-git-repository-custody-adapter",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,14 +14,14 @@
     "./publication": "./src/publication.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/suite-anchor-custody": "0.1.0",
-    "@proof-carrying-workflows/suite-checkpoint-anchor": "0.1.0"
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-suite-anchor-custody": "0.1.0",
+    "@lindemannrock/pcw-suite-checkpoint-anchor": "0.1.0"
   },
   "devDependencies": {
-    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
-    "@proof-carrying-workflows/suite-checkpoint-anchor": "0.1.0",
-    "@proof-carrying-workflows/suite-store": "0.1.0"
+    "@lindemannrock/pcw-authenticated-provenance": "0.1.0",
+    "@lindemannrock/pcw-suite-checkpoint-anchor": "0.1.0",
+    "@lindemannrock/pcw-suite-store": "0.1.0"
   },
   "engines": {
     "node": ">=22"

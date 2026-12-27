@@ -6,8 +6,8 @@ import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
 import test from 'node:test';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
-import {computeSuiteCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance/keys';
+import {computeSuiteCheckpointTrustPolicyDigest} from '@lindemannrock/pcw-suite-checkpoint-anchor/contracts';
 
 import {runLocalSuiteAnchorCustodyPreflight} from '../src/preflight.mjs';
 import {publishWithOneExactRecovery} from '../src/recovery.mjs';

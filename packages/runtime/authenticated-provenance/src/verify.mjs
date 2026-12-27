@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {verify} from 'node:crypto';
 
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {verifyLinkedProofBundle} from '@proof-carrying-workflows/linked-proof/verification';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {verifyLinkedProofBundle} from '@lindemannrock/pcw-linked-proof/verification';
 
 import {
   ALGORITHM,

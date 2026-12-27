@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/suite-store-governance-validation",
+  "name": "@lindemannrock/pcw-suite-store-governance-validation",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -17,8 +17,8 @@
     "pcw-suite-store-self-smoke": "./src/self-smoke-cli.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/suite-store": "0.1.0"
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-suite-store": "0.1.0"
   },
   "engines": {
     "node": ">=22"

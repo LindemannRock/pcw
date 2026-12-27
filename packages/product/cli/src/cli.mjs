@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
+import {runPcwCli} from '@lindemannrock/pcw-orchestrator/cli-api';
 import {runInstallationCli} from './installation-cli.mjs';
 
 const statusHelp = `Usage: pcw status [--target DIR] [--json]   Setup, local reviews and configured suite.

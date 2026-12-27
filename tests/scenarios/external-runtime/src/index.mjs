@@ -5,15 +5,15 @@ import {join} from 'node:path';
 import {
   keyIdFromPublicKey,
   publicKeyRecordFromKey,
-} from '@proof-carrying-workflows/authenticated-provenance';
-import {computeExternalRuntimeTrustPolicyDigest} from '@proof-carrying-workflows/authenticated-provenance/runtime-v2';
+} from '@lindemannrock/pcw-authenticated-provenance';
+import {computeExternalRuntimeTrustPolicyDigest} from '@lindemannrock/pcw-authenticated-provenance/runtime-v2';
 import {
   computeExternalRuntimeAuthorityDigest,
   computeExternalRuntimePlanDigest,
   deriveExternalRuntimeAuthority,
-} from '@proof-carrying-workflows/external-runtime';
-import {runExternalRuntime} from '@proof-carrying-workflows/external-runtime/supervisor';
-import {verifyExternalRuntimeEvidenceEnvelope} from '@proof-carrying-workflows/external-runtime/verification';
+} from '@lindemannrock/pcw-external-runtime';
+import {runExternalRuntime} from '@lindemannrock/pcw-external-runtime/supervisor';
+import {verifyExternalRuntimeEvidenceEnvelope} from '@lindemannrock/pcw-external-runtime/verification';
 
 import {FakeEngineAdapter} from './fake-engine.mjs';
 

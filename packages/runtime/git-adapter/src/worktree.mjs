@@ -9,7 +9,7 @@ import {
   canonicalize,
   compareStrings,
   stableStringify,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {
   readAndValidateTree,

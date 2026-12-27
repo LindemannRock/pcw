@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 
-import {evaluate, stableStringify} from '@proof-carrying-workflows/kernel';
+import {evaluate, stableStringify} from '@lindemannrock/pcw-kernel';
 import {captureGitTransition, captureGitWorktreeTransition, GitAdapterError} from '../src/index.mjs';
 import {captureGitWorktreeTransitionForTest} from '../src/worktree.mjs';
 

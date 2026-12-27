@@ -6,7 +6,7 @@ import {
   evaluate,
   stableStringify,
   validateEvaluationInput,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {artifactDigest, artifactPreimage} from './artifact.mjs';
 import {

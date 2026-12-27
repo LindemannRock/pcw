@@ -8,12 +8,12 @@ import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {after, before, test} from 'node:test';
 
-import {composeGitEvaluation} from '@proof-carrying-workflows/composition';
+import {composeGitEvaluation} from '@lindemannrock/pcw-composition';
 import {
   evidenceRecordsFromArtifact,
   runGitEvidence,
-} from '@proof-carrying-workflows/evidence';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-evidence';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   computeLinkedAuthorityDigest,
   createLinkedProofBundle,
@@ -653,7 +653,7 @@ test('offline library import graph contains no acquisition or execution capabili
       assert.equal(specifier.includes('/adapters/'), false, `${file}: ${specifier}`);
       if (specifier.startsWith('.')) {
         pending.push(resolve(dirname(file), specifier));
-      } else if (specifier.startsWith('@proof-carrying-workflows/')) {
+      } else if (specifier.startsWith('@lindemannrock/pcw-')) {
         pending.push(fileURLToPath(import.meta.resolve(specifier)));
       }
     }

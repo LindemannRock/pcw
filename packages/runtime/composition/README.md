@@ -2,7 +2,7 @@
 
 This Node.js 22 package is the thin, read-only outer composition layer for Proof-Carrying Workflows. It connects an accepted Git capture API to the pure evaluator and emits one deterministic, portable evaluation artifact. The package is an unpublished private prototype with declared dependencies on the Git adapter and kernel; no publication, or standalone-distribution readiness is declared.
 
-The public library exports `composeGitEvaluation(request)`, `verifyEvaluationArtifact(artifact)`, and `CompositionError` through `@proof-carrying-workflows/composition`. Its Git adapter and kernel imports resolve through declared package dependencies; private implementation modules are not exported.
+The public library exports `composeGitEvaluation(request)`, `verifyEvaluationArtifact(artifact)`, and `CompositionError` through `@lindemannrock/pcw-composition`. Its Git adapter and kernel imports resolve through declared package dependencies; private implementation modules are not exported.
 
 ## Composition request
 

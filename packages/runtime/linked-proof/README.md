@@ -12,7 +12,7 @@ import {
   createLinkedProofBundle,
   LinkedProofError,
   verifyLinkedProofBundle,
-} from '@proof-carrying-workflows/linked-proof';
+} from '@lindemannrock/pcw-linked-proof';
 
 const evidencePlan = {
   id: 'plan:authorized-checks',

@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/suite-checkpoint-anchor",
+  "name": "@lindemannrock/pcw-suite-checkpoint-anchor",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -21,9 +21,9 @@
     "./public-verification-v2": "./src/public-verification-v2.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/suite-store": "0.1.0"
+    "@lindemannrock/pcw-authenticated-provenance": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-suite-store": "0.1.0"
   },
   "engines": {
     "node": ">=22"

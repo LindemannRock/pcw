@@ -5,7 +5,7 @@ import {chmod, link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename,
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {digestBytes} from '../src/distribution.mjs';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
 

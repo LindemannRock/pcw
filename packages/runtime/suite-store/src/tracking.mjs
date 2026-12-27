@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat} from 'node:fs/promises';
-import {captureGitTransition, captureGitWorktreeRoot} from '@proof-carrying-workflows/git-adapter';
+import {captureGitTransition, captureGitWorktreeRoot} from '@lindemannrock/pcw-git-adapter';
 import {DIGEST_PATTERN, ID_PATTERN, TRANSITION_FORMAT, VERSION} from './constants.mjs';
 import {createStoreManifest, validateTransition} from './contracts.mjs';
 import {digestRecord} from './digests.mjs';

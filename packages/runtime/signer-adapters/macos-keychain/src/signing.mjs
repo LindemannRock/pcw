@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {verify} from 'node:crypto';
 
-import {publicKeyFromRecord} from '@proof-carrying-workflows/authenticated-provenance/keys';
+import {publicKeyFromRecord} from '@lindemannrock/pcw-authenticated-provenance/keys';
 
 import {canonicalMacosKeychainKeyReference} from './contracts.mjs';
 import {BASE64URL_PATTERN, VERSION} from './constants.mjs';

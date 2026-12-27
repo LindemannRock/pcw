@@ -3,7 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {constants as fsConstants} from 'node:fs';
 import {link, lstat, open, unlink} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {EVENT_FORMAT, MAX_OBJECT_BYTES, VERSION} from './constants.mjs';
 import {digestBytes, digestRecord} from './digests.mjs';
 import {buildSuiteCheckpoint} from './evaluation.mjs';

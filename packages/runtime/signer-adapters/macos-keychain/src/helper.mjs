@@ -4,7 +4,7 @@ import {constants as fsConstants} from 'node:fs';
 import {lstat, open, realpath} from 'node:fs/promises';
 import {isAbsolute, resolve} from 'node:path';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {
   BASE64URL_PATTERN,

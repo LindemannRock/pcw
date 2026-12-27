@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {verify} from 'node:crypto';
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
-import {publicKeyFromRecord} from '@proof-carrying-workflows/authenticated-provenance/keys';
-import {verifyEvidenceRunArtifact} from '@proof-carrying-workflows/evidence/verification';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
+import {publicKeyFromRecord} from '@lindemannrock/pcw-authenticated-provenance/keys';
+import {verifyEvidenceRunArtifact} from '@lindemannrock/pcw-evidence/verification';
 
 import {ATTESTATION_FORMAT, ROLE, VERSION} from './constants.mjs';
 import {

@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {verifySuiteAnchorPublicationChain} from '@proof-carrying-workflows/suite-anchor-custody/verification';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {verifySuiteAnchorPublicationChain} from '@lindemannrock/pcw-suite-anchor-custody/verification';
 
 import {asScenarioError} from './errors.mjs';
 import {LOCAL_CUSTODY_PREFLIGHT_LIMITATIONS} from './index.mjs';

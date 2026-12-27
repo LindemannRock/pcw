@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {compareStrings, matchesPathSelector} from '@proof-carrying-workflows/kernel';
+import {compareStrings, matchesPathSelector} from '@lindemannrock/pcw-kernel';
 import {CHECKPOINT_FORMAT, VERSION} from './constants.mjs';
 import {
   claimIdentityKey,

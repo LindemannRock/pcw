@@ -1,11 +1,11 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {canonicalSuiteCheckpointAnchorRecord} from '@proof-carrying-workflows/suite-checkpoint-anchor/verification';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {canonicalSuiteCheckpointAnchorRecord} from '@lindemannrock/pcw-suite-checkpoint-anchor/verification';
 import {
   computeCheckpointDigest,
   createStoreManifest,
   validateCheckpoint,
-} from '@proof-carrying-workflows/suite-store/contracts';
+} from '@lindemannrock/pcw-suite-store/contracts';
 
 import {
   ANCHOR_CONTENT_FORMAT,

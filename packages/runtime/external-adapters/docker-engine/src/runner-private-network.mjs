@@ -5,12 +5,12 @@ import {lstat, mkdir, open, readFile, readdir, realpath, rm, writeFile} from 'no
 import {join, resolve} from 'node:path';
 import {promisify} from 'node:util';
 
-import {runGitEvidence} from '@proof-carrying-workflows/evidence';
+import {runGitEvidence} from '@lindemannrock/pcw-evidence';
 import {
   computeRunnerPrivateNetworkAuthorityDigest,
   validatePlanAgainstRunnerPrivateNetworkAuthority,
-} from '@proof-carrying-workflows/runner-private-network-profile/contracts';
-import {stableStringify, canonicalize} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-runner-private-network-profile/contracts';
+import {stableStringify, canonicalize} from '@lindemannrock/pcw-kernel';
 
 import {verifyCachedDockerLauncher} from './acquisition.mjs';
 import {digestBytes, digestValue} from './digests.mjs';

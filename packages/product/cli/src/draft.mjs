@@ -1,11 +1,11 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {resolve} from 'node:path';
-import {inspectProfile} from '@proof-carrying-workflows/orchestrator/cli-api';
-import {validateAuthority} from '@proof-carrying-workflows/orchestrator/contracts';
-import {inspectRunHandoff, OrchestratorError} from '@proof-carrying-workflows/orchestrator/inspection';
-import {buildSuiteCheckpoint, claimIdentityKey, runIdentityKey, SuiteStoreError, validateImportAuthority} from '@proof-carrying-workflows/suite-store';
-import {inspectSuiteStore} from '@proof-carrying-workflows/suite-store/inspection';
-import {readReviewScope} from '@proof-carrying-workflows/suite-store/tracking';
+import {inspectProfile} from '@lindemannrock/pcw-orchestrator/cli-api';
+import {validateAuthority} from '@lindemannrock/pcw-orchestrator/contracts';
+import {inspectRunHandoff, OrchestratorError} from '@lindemannrock/pcw-orchestrator/inspection';
+import {buildSuiteCheckpoint, claimIdentityKey, runIdentityKey, SuiteStoreError, validateImportAuthority} from '@lindemannrock/pcw-suite-store';
+import {inspectSuiteStore} from '@lindemannrock/pcw-suite-store/inspection';
+import {readReviewScope} from '@lindemannrock/pcw-suite-store/tracking';
 
 export const usage = `Usage: pcw draft authority --profile FILE --id ID
        pcw draft mapping --runs DIR --run ID

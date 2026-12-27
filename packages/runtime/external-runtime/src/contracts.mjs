@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {isAbsolute, resolve} from 'node:path';
 
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {verifyEvidenceRunArtifact} from '@proof-carrying-workflows/evidence/verification';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {verifyEvidenceRunArtifact} from '@lindemannrock/pcw-evidence/verification';
 
 import {
   AUTHORITY_CONTENT_FORMAT,

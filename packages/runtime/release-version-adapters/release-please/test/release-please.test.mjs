@@ -8,8 +8,8 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
 
-import {evaluateReleaseVersionCurrentness} from '@proof-carrying-workflows/release-version-resolution';
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
+import {evaluateReleaseVersionCurrentness} from '@lindemannrock/pcw-release-version-resolution';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
 
 import {captureGitWorktreeTransitionForTest} from '../../../git-adapter/src/worktree.mjs';
 import {resolveReleasePleaseVersion, resolveReleasePleaseVersionForTest} from '../src/resolution.mjs';

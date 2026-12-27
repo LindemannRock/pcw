@@ -1,9 +1,9 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {displayPath} from './status-cli.mjs';
 import {resolve} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {SuiteStoreError} from '@proof-carrying-workflows/suite-store';
-import {reviewSuite, trackSuite} from '@proof-carrying-workflows/suite-store/tracking';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {SuiteStoreError} from '@lindemannrock/pcw-suite-store';
+import {reviewSuite, trackSuite} from '@lindemannrock/pcw-suite-store/tracking';
 
 const usage = `Usage: pcw suite init --store DIR --id SUITE --target ROOT
        pcw suite observe --store DIR --id SUITE --target ROOT --name TARGET --expected CHECKPOINT

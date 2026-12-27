@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
-import {canonicalize} from '@proof-carrying-workflows/kernel';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
 import {EVENT_FORMAT, ID_PATTERN, MAX_INPUT_BYTES, MAX_REASON_LENGTH, VERSION} from './constants.mjs';
 import {computeProfileDigest, validateAuthority, validateProfile} from './contracts.mjs';
 import {digestRecord} from './digests.mjs';

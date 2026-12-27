@@ -20,7 +20,7 @@ import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
 import {
   beginRun,
   computeProfileDigest,
@@ -28,7 +28,7 @@ import {
   startRun,
   submitRun,
   validateRun,
-} from '@proof-carrying-workflows/orchestrator';
+} from '@lindemannrock/pcw-orchestrator';
 import {
   buildSuiteCheckpoint,
   claimIdentityKey,
@@ -230,7 +230,7 @@ test('default pure import graph excludes filesystem, Git, process, and network c
       assert.equal(prohibited.has(specifier), false, `${file}: ${specifier}`);
       assert.equal(specifier.includes('git-adapter'), false, `${file}: ${specifier}`);
       if (specifier.startsWith('.')) pending.push(resolve(dirname(file), specifier));
-      else if (specifier.startsWith('@proof-carrying-workflows/')) pending.push(fileURLToPath(import.meta.resolve(specifier)));
+      else if (specifier.startsWith('@lindemannrock/pcw-')) pending.push(fileURLToPath(import.meta.resolve(specifier)));
     }
   }
   assert.ok(visited.size > 8);
@@ -244,13 +244,13 @@ test('inspection import graph excludes write, Git observation, and v1 import cap
     if (visited.has(file)) continue;
     visited.add(file);
     const source = await readFile(file, 'utf8');
-    for (const forbidden of ['write-operation.mjs', 'durability.mjs', 'observation.mjs', 'import-v1.mjs', '@proof-carrying-workflows/git-adapter', 'node:child_process', 'node:net']) {
+    for (const forbidden of ['write-operation.mjs', 'durability.mjs', 'observation.mjs', 'import-v1.mjs', '@lindemannrock/pcw-git-adapter', 'node:child_process', 'node:net']) {
       assert.equal(source.includes(forbidden), false, `${file}: ${forbidden}`);
     }
     for (const match of source.matchAll(/from\s+(['"])([^'"]+)\1/gu)) {
       const specifier = match[2];
       if (specifier.startsWith('.')) pending.push(resolve(dirname(file), specifier));
-      else if (specifier.startsWith('@proof-carrying-workflows/')) pending.push(fileURLToPath(import.meta.resolve(specifier)));
+      else if (specifier.startsWith('@lindemannrock/pcw-')) pending.push(fileURLToPath(import.meta.resolve(specifier)));
     }
   }
   assert.ok(visited.size > 8);

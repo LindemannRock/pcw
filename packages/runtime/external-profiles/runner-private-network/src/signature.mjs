@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
 import {ATTESTATION_FORMAT, VERSION} from './constants.mjs';
 
 export function runnerPrivateNetworkSignaturePreimage(value) {

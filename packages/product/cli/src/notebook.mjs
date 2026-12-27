@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {promisify} from 'node:util';
-import {inspectCheckout} from '@proof-carrying-workflows/suite-store/tracking';
+import {inspectCheckout} from '@lindemannrock/pcw-suite-store/tracking';
 import {digestBytes} from './distribution.mjs';
 
 // A same-filesystem rename preserves this physical identity. A copy must not

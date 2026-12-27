@@ -2,12 +2,12 @@
 import {
   captureGitTransition,
   captureGitWorktreeTransition,
-} from '@proof-carrying-workflows/git-adapter';
+} from '@lindemannrock/pcw-git-adapter';
 import {
   ContractValidationError,
   evaluate,
   validateEvaluationInput,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {buildArtifact} from './artifact.mjs';
 import {VERSION} from './constants.mjs';

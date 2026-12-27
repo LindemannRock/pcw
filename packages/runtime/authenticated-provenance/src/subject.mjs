@@ -2,9 +2,9 @@
 import {
   evidenceRecordsFromArtifact,
   verifyEvidenceRunArtifact,
-} from '@proof-carrying-workflows/evidence/verification';
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {evidenceRecordSetDigest} from '@proof-carrying-workflows/linked-proof';
+} from '@lindemannrock/pcw-evidence/verification';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {evidenceRecordSetDigest} from '@lindemannrock/pcw-linked-proof';
 
 import {asAuthenticatedProvenanceError} from './errors.mjs';
 

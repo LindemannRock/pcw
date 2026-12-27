@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize, compareStrings} from '@proof-carrying-workflows/kernel';
+import {canonicalize, compareStrings} from '@lindemannrock/pcw-kernel';
 
 import {
   DIGEST_PATTERN,

@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
-import {createStoredSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/inspection';
+import {createStoredSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/inspection';
 import {shopDemo} from '../src/guided.mjs';
 import {shopReview} from '../src/demo.mjs';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
@@ -97,7 +97,7 @@ test('installed status evaluates only retained observations and rejects stale ch
     }
     assert.deepEqual(await readdir(empty), []);
   });
-  const reader = join(project, 'node_modules/@lindemannrock/pcw/node_modules/@proof-carrying-workflows/suite-store');
+  const reader = join(project, 'node_modules/@lindemannrock/pcw/node_modules/@lindemannrock/pcw-suite-store');
   const manifest = JSON.parse(await readFile(join(reader, 'package.json')));
   assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './evaluation', './inspection', './tracking', './verification']);
   assert.deepEqual((await readdir(join(reader, 'src'))).sort(), [

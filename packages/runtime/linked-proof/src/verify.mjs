@@ -1,10 +1,10 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {verifyEvaluationArtifact} from '@proof-carrying-workflows/composition/verification';
+import {verifyEvaluationArtifact} from '@lindemannrock/pcw-composition/verification';
 import {
   evidenceRecordsFromArtifact,
   verifyEvidenceRunArtifact,
-} from '@proof-carrying-workflows/evidence/verification';
-import {canonicalize} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-evidence/verification';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
 import {
   AUTHORITY_PREIMAGE_FORMAT,
   BUNDLE_FORMAT,

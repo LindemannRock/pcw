@@ -47,7 +47,7 @@
     "test": "npm run test:architecture && npm run test --workspaces --if-present",
     "test:architecture": "node --test tests/repository/*.test.mjs tests/packages/*.test.mjs",
     "test:packages": "node tests/packages/package-isolation.mjs",
-    "build:standalone": "npm run build:archive --workspace @proof-carrying-workflows/cli --",
+    "build:standalone": "npm run build:archive --workspace @lindemannrock/pcw-cli --",
     "test:all": "npm test && npm run test:packages"
   }
 }

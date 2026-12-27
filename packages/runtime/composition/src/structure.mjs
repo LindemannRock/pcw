@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {compareStrings, stableStringify} from '@proof-carrying-workflows/kernel';
+import {compareStrings, stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {CompositionError} from './errors.mjs';
 

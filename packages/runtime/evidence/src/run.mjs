@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {buildEvidenceArtifact} from './artifact.mjs';
 import {asEvidenceRunnerError, EvidenceRunnerError} from './errors.mjs';

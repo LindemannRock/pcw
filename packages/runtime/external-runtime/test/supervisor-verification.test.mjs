@@ -10,7 +10,7 @@ import test from 'node:test';
 import {
   computeExternalRuntimeTrustPolicyDigest,
   createExternalRuntimeAttestation,
-} from '@proof-carrying-workflows/authenticated-provenance/runtime-v2';
+} from '@lindemannrock/pcw-authenticated-provenance/runtime-v2';
 import {
   buildExternalRuntimeEnvelope,
   computeExternalRuntimeAuthorityDigest,
@@ -23,7 +23,7 @@ import {
 } from '../src/index.mjs';
 import {recoverExternalRuntimeRuns, runExternalRuntime} from '../src/supervisor.mjs';
 import {verifyExternalRuntimeEvidenceEnvelope} from '../src/verification.mjs';
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {
   createFakeRuntimeFixture,
@@ -766,7 +766,7 @@ test('default, contracts, and verifier transitive import graphs have no filesyst
       for (const specifier of importSpecifiers(source)) {
         assert.equal(banned.has(specifier), false, `${absolute} imports ${specifier}`);
         if (specifier.startsWith('.')) await visit(resolve(dirname(absolute), specifier));
-        else if (specifier.startsWith('@proof-carrying-workflows/')) await visit(fileURLToPath(import.meta.resolve(specifier)));
+        else if (specifier.startsWith('@lindemannrock/pcw-')) await visit(fileURLToPath(import.meta.resolve(specifier)));
       }
     }
     await visit(join(packageRoot, entry));

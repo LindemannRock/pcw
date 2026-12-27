@@ -16,7 +16,7 @@ import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {matchesPathSelector} from '@proof-carrying-workflows/kernel';
+import {matchesPathSelector} from '@lindemannrock/pcw-kernel';
 import {
   getSelfGovernanceScenarioPolicy,
   validateSelfGovernanceScenarioPolicy,
@@ -418,7 +418,7 @@ test('default policy and offline entries preserve pure and read-only capability 
     assert.equal(source.includes('/suite-store/observation'), false, name);
   }
   const offline = await readFile(join(packageRoot, 'src/offline.mjs'), 'utf8');
-  assert.equal(offline.includes('@proof-carrying-workflows/suite-store/inspection'), true);
+  assert.equal(offline.includes('@lindemannrock/pcw-suite-store/inspection'), true);
   for (const forbidden of ['/suite-store/store', '/suite-store/observation', 'node:child_process', 'node:net']) {
     assert.equal(offline.includes(forbidden), false, forbidden);
   }

@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize} from '@proof-carrying-workflows/kernel';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
 
 import {
   AUTHORITY_PREIMAGE_FORMAT,

@@ -4,7 +4,7 @@ import {access, lstat, realpath} from 'node:fs/promises';
 import {isAbsolute, resolve} from 'node:path';
 import {TextDecoder} from 'node:util';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {HOSTNAME, VERSION} from './constants.mjs';
 import {GitHubRepositoryCustodyError} from './errors.mjs';

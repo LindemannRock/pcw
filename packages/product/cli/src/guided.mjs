@@ -6,7 +6,7 @@ import {lstat} from 'node:fs/promises';
 import {basename, resolve} from 'node:path';
 import {fileDifference, compareFiles, fileList, versions, connections, identity, notebook, ownerName, preferredOwner, remember, rememberOwner, requestText, suggestedOwner} from './notebook.mjs';
 import * as p from './terminal.mjs';
-import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
+import {runPcwCli} from '@lindemannrock/pcw-orchestrator/cli-api';
 import {runDiscovery} from './discover.mjs';
 import {changes, explain, shopIntro} from './demo.mjs';
 import {runInstallationCli} from './installation-cli.mjs';

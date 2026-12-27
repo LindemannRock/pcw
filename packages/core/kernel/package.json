@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/kernel",
+  "name": "@lindemannrock/pcw-kernel",
   "version": "0.1.0",
   "private": true,
   "type": "module",

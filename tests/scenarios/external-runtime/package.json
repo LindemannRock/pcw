@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/external-runtime-validation",
+  "name": "@lindemannrock/pcw-external-runtime-validation",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,14 +11,14 @@
     "./docker-pilot": "./src/docker-pilot/pilot.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
-    "@proof-carrying-workflows/external-runtime": "0.1.0",
-    "@proof-carrying-workflows/docker-engine-adapter": "0.1.0",
-    "@proof-carrying-workflows/evidence": "0.1.0",
-    "@proof-carrying-workflows/git-adapter": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/runner-private-network-profile": "0.1.0",
-    "@proof-carrying-workflows/suite-store": "0.1.0"
+    "@lindemannrock/pcw-authenticated-provenance": "0.1.0",
+    "@lindemannrock/pcw-external-runtime": "0.1.0",
+    "@lindemannrock/pcw-docker-engine-adapter": "0.1.0",
+    "@lindemannrock/pcw-evidence": "0.1.0",
+    "@lindemannrock/pcw-git-adapter": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-runner-private-network-profile": "0.1.0",
+    "@lindemannrock/pcw-suite-store": "0.1.0"
   },
   "engines": {
     "node": ">=22"

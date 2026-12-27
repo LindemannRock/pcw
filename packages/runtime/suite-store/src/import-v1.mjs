@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {readdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {verifyRunHistory} from '@proof-carrying-workflows/orchestrator/verification';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {verifyRunHistory} from '@lindemannrock/pcw-orchestrator/verification';
 import {IMPORTED_RUN_FORMAT, VERSION} from './constants.mjs';
 import {validateImportedRun, validateImportAuthority} from './contracts.mjs';
 import {digestBytes} from './digests.mjs';

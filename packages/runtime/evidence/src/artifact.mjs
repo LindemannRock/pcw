@@ -5,7 +5,7 @@ import {
   canonicalize,
   compareStrings,
   stableStringify,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {ARTIFACT_FORMAT, ARTIFACT_PREIMAGE_FORMAT, VERSION} from './constants.mjs';
 import {digestValue} from './plan.mjs';

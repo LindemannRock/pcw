@@ -9,16 +9,16 @@ import {promisify} from 'node:util';
 import test from 'node:test';
 import {generateKeyPairSync, sign} from 'node:crypto';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
-import {computeSuiteCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
-import {computeSuitePublicCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-contracts-v2';
-import {createSuiteAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/publication';
-import {computeSuiteAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/contracts';
-import {createSuitePublicAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/public-publication-v2';
-import {computeSuitePublicAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/public-contracts-v2';
-import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
-import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance/keys';
+import {computeSuiteCheckpointTrustPolicyDigest} from '@lindemannrock/pcw-suite-checkpoint-anchor/contracts';
+import {computeSuitePublicCheckpointTrustPolicyDigest} from '@lindemannrock/pcw-suite-checkpoint-anchor/public-contracts-v2';
+import {createSuiteAnchorPublication} from '@lindemannrock/pcw-suite-anchor-custody/publication';
+import {computeSuiteAnchorPublicationDigest} from '@lindemannrock/pcw-suite-anchor-custody/contracts';
+import {createSuitePublicAnchorPublication} from '@lindemannrock/pcw-suite-anchor-custody/public-publication-v2';
+import {computeSuitePublicAnchorPublicationDigest} from '@lindemannrock/pcw-suite-anchor-custody/public-contracts-v2';
+import {createStoreManifest} from '@lindemannrock/pcw-suite-store/contracts';
+import {buildSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/evaluation';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {publishSuiteAnchorToGit} from '../src/publication.mjs';
 

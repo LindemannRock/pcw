@@ -1,11 +1,11 @@
 {
-  "name": "@proof-carrying-workflows/release-version-resolution",
+  "name": "@lindemannrock/pcw-release-version-resolution",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "files": ["src"],
   "exports": {".": "./src/index.mjs"},
   "engines": {"node": ">=22"},
-  "dependencies": {"@proof-carrying-workflows/kernel": "0.1.0"},
+  "dependencies": {"@lindemannrock/pcw-kernel": "0.1.0"},
   "scripts": {"test": "node --test"}
 }

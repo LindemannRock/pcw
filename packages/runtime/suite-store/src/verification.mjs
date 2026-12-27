@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {verifyRunHistory} from '@proof-carrying-workflows/orchestrator/verification';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {verifyRunHistory} from '@lindemannrock/pcw-orchestrator/verification';
 import {digestBytes, digestRecord} from './digests.mjs';
 import {
   claimIdentityKey,

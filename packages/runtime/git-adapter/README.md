@@ -70,7 +70,7 @@ Success returns this version-1 envelope:
 
 `repositoryState` and `changeSet` are directly compatible with the kernel's version-1 input contracts. Evidence is always empty because this adapter does not execute or claim evidence. `provenance` is an outer adapter record and is not a kernel version-1 object.
 
-The library returns recursively canonicalized object keys. The CLI uses the kernel's stable JSON serializer through the declared `@proof-carrying-workflows/kernel` dependency. Consumers import this adapter through `@proof-carrying-workflows/git-adapter`; private implementation modules are not exported.
+The library returns recursively canonicalized object keys. The CLI uses the kernel's stable JSON serializer through the declared `@lindemannrock/pcw-kernel` dependency. Consumers import this adapter through `@lindemannrock/pcw-git-adapter`; private implementation modules are not exported.
 
 Working-tree success uses the same envelope and kernel-compatible inner records with `captureMode: "working-tree"`. Its provenance has the immutable baseline commit/tree plus a result capture-policy record and detailed changed entries. It does not pretend the mutable filesystem has a commit or Git tree object ID.
 

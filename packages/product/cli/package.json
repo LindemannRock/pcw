@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/cli",
+  "name": "@lindemannrock/pcw-cli",
   "version": "0.1.0",
   "private": true,
   "author": {
@@ -13,9 +13,9 @@
   "exports": {".": "./src/index.mjs"},
   "bin": {"pcw": "./src/cli.mjs"},
   "dependencies": {
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/orchestrator": "0.1.0",
-    "@proof-carrying-workflows/suite-store": "0.1.0"
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-orchestrator": "0.1.0",
+    "@lindemannrock/pcw-suite-store": "0.1.0"
   },
   "scripts": {"build:archive": "node scripts/build.mjs", "test": "node --test test/*.test.mjs"}
 }

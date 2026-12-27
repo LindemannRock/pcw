@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   buildSuiteCheckpoint, claimIdentityKey, computeClaimDigest, createStoreManifest, evaluateExpectationSet,
-} from '@proof-carrying-workflows/suite-store';
+} from '@lindemannrock/pcw-suite-store';
 
 // Synthetic inputs to the same evaluator used by status. No real ledger or authority.
 function scenario(targetId, shared = true) {

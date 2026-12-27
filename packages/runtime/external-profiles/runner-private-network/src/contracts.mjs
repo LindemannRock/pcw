@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
-import {validateExternalRuntimePlan, deriveExternalRuntimeAuthority} from '@proof-carrying-workflows/external-runtime/contracts';
-import {verifyEvidenceRunArtifact} from '@proof-carrying-workflows/evidence/verification';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
+import {validateExternalRuntimePlan, deriveExternalRuntimeAuthority} from '@lindemannrock/pcw-external-runtime/contracts';
+import {verifyEvidenceRunArtifact} from '@lindemannrock/pcw-evidence/verification';
 
 import {
   AUTHORITY_FORMAT, CHALLENGE, DIGEST, ENVELOPE_FORMAT, ID, OBSERVATION_FORMAT,

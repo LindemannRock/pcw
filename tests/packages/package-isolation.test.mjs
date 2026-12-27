@@ -26,7 +26,7 @@ test('package-isolation inventory rejects missing and non-workspace directories'
   assert.throws(
     () => validatePackageIsolationInventory(manifest.workspaces, [
       ...PACKAGES,
-      {directory: 'packages/product/not-a-workspace', name: '@proof-carrying-workflows/not-a-workspace'},
+      {directory: 'packages/product/not-a-workspace', name: '@lindemannrock/pcw-not-a-workspace'},
     ]),
     /must exactly match/u,
   );

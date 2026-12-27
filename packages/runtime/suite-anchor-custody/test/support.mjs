@@ -1,10 +1,10 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {generateKeyPairSync, sign} from 'node:crypto';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
-import {computeSuiteCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
-import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
-import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance/keys';
+import {computeSuiteCheckpointTrustPolicyDigest} from '@lindemannrock/pcw-suite-checkpoint-anchor/contracts';
+import {buildSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/evaluation';
+import {createStoreManifest} from '@lindemannrock/pcw-suite-store/contracts';
 
 import {computeSuiteAnchorPublicationDigest} from '../src/contracts.mjs';
 import {createSuiteAnchorPublication} from '../src/publication.mjs';

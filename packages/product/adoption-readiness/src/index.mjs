@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {compareStrings, stableStringify} from '@proof-carrying-workflows/kernel';
+import {compareStrings, stableStringify} from '@lindemannrock/pcw-kernel';
 
 export const ADOPTION_READINESS_FORMAT = 'proof-carrying-workflows.adoption-readiness';
 export const ADOPTION_READINESS_VERSION = '1';

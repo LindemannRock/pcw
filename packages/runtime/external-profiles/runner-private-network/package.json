@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/runner-private-network-profile",
+  "name": "@lindemannrock/pcw-runner-private-network-profile",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,10 +12,10 @@
   },
   "files": ["README.md", "contract.md", "src"],
   "dependencies": {
-    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
-    "@proof-carrying-workflows/evidence": "0.1.0",
-    "@proof-carrying-workflows/external-runtime": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0"
+    "@lindemannrock/pcw-authenticated-provenance": "0.1.0",
+    "@lindemannrock/pcw-evidence": "0.1.0",
+    "@lindemannrock/pcw-external-runtime": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0"
   },
   "scripts": {"test": "node --test test/*.test.mjs"}
 }

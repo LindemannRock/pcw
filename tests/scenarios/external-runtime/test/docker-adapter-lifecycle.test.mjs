@@ -8,18 +8,18 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
 
-import {acquireDockerLauncher} from '@proof-carrying-workflows/docker-engine-adapter/acquisition';
-import {DockerEngineAdapter, prepareDockerRuntime} from '@proof-carrying-workflows/docker-engine-adapter/adapter';
-import {computeReadOnlyInputTreeDigest} from '@proof-carrying-workflows/docker-engine-adapter/input-inspection';
+import {acquireDockerLauncher} from '@lindemannrock/pcw-docker-engine-adapter/acquisition';
+import {DockerEngineAdapter, prepareDockerRuntime} from '@lindemannrock/pcw-docker-engine-adapter/adapter';
+import {computeReadOnlyInputTreeDigest} from '@lindemannrock/pcw-docker-engine-adapter/input-inspection';
 import {
   computeExternalRuntimeAuthorityDigest,
   computeExternalRuntimePlanDigest,
   deriveExternalRuntimeAuthority,
-} from '@proof-carrying-workflows/external-runtime';
-import {runExternalRuntime} from '@proof-carrying-workflows/external-runtime/supervisor';
-import {verifyExternalRuntimeEvidenceEnvelope} from '@proof-carrying-workflows/external-runtime/verification';
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-external-runtime';
+import {runExternalRuntime} from '@lindemannrock/pcw-external-runtime/supervisor';
+import {verifyExternalRuntimeEvidenceEnvelope} from '@lindemannrock/pcw-external-runtime/verification';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {createFakeRuntimeFixture} from '../src/index.mjs';
 

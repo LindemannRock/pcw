@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat, readFile, readdir, realpath} from 'node:fs/promises';
 import {isAbsolute, join, resolve} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {DIGEST_PATTERN, ID_PATTERN} from './constants.mjs';
 import {digestBytes} from './digests.mjs';
 import {OrchestratorError} from './errors.mjs';

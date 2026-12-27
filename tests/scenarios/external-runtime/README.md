@@ -1,6 +1,6 @@
 # External-Runtime Validation Scenarios
 
-This private scenario owns cross-package validation only: the genuine version-1 Git-evidence summary bridge, injected Docker-adapter integration, and an opt-in Docker pilot. The generic version-2 contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier invariants are owned and run by `@proof-carrying-workflows/external-runtime` itself.
+This private scenario owns cross-package validation only: the genuine version-1 Git-evidence summary bridge, injected Docker-adapter integration, and an opt-in Docker pilot. The generic version-2 contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier invariants are owned and run by `@lindemannrock/pcw-external-runtime` itself.
 
 The fake engine emits only synthetic fixture data. Its unchanged version-1 evidence artifact is a synthetic host-launch record used to prove format preservation and v1/v2 result correspondence; it is not evidence that a real external engine or command ran.
 
@@ -8,7 +8,7 @@ The cross-package bridge test proves that the supervisor derives version-2 resul
 
 ## Direct Docker pilot
 
-The modular `src/docker-pilot/` slice is a separate explicit capability inside this validation package. `npm run pilot:docker --workspace @proof-carrying-workflows/external-runtime-validation` stops with a sanitized blocker unless all independent anchors are supplied: `PCW_DOCKER_PILOT=1`; an absolute canonical `PCW_DOCKER_LAUNCHER` plus `PCW_DOCKER_LAUNCHER_DIGEST`; an already-local immutable `PCW_DOCKER_IMAGE_ID`; an absolute canonical `PCW_DOCKER_GUEST_MANIFEST` plus `PCW_DOCKER_GUEST_MANIFEST_DIGEST`; and an exact `PCW_DOCKER_PLATFORM` (`amd64` or `arm64`). The manifest is read as a bounded regular no-follow file before its internal integrity contract is checked.
+The modular `src/docker-pilot/` slice is a separate explicit capability inside this validation package. `npm run pilot:docker --workspace @lindemannrock/pcw-external-runtime-validation` stops with a sanitized blocker unless all independent anchors are supplied: `PCW_DOCKER_PILOT=1`; an absolute canonical `PCW_DOCKER_LAUNCHER` plus `PCW_DOCKER_LAUNCHER_DIGEST`; an already-local immutable `PCW_DOCKER_IMAGE_ID`; an absolute canonical `PCW_DOCKER_GUEST_MANIFEST` plus `PCW_DOCKER_GUEST_MANIFEST_DIGEST`; and an exact `PCW_DOCKER_PLATFORM` (`amd64` or `arm64`). The manifest is read as a bounded regular no-follow file before its internal integrity contract is checked.
 
 When every gate passes, the pilot creates only a task-owned synthetic committed Git repository, test launcher cache, per-run config directories, journals, and challenge-labelled containers under an exact temporary root. It runs pass, ordinary-fail, and timeout/forced-cleanup scenarios through the real Docker CLI and real `runGitEvidence`, verifies zero container/config residue and terminal journals, then removes the temporary root. It never pulls, builds, tags, loads, installs, opens a network, uses a remote engine, invokes a shell, or touches a Craft plugin.
 

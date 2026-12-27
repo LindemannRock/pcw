@@ -7,20 +7,20 @@ import {tmpdir} from 'node:os';
 import {basename, join, resolve} from 'node:path';
 import {promisify} from 'node:util';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance';
-import {computeExternalRuntimeTrustPolicyDigest} from '@proof-carrying-workflows/authenticated-provenance/runtime-v2';
-import {acquireDockerLauncher} from '@proof-carrying-workflows/docker-engine-adapter/acquisition';
-import {DockerEngineAdapter, prepareDockerRuntime} from '@proof-carrying-workflows/docker-engine-adapter/adapter';
-import {computeReadOnlyInputTreeDigest} from '@proof-carrying-workflows/docker-engine-adapter/input-inspection';
-import {validateGuestToolManifest} from '@proof-carrying-workflows/docker-engine-adapter/contracts';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance';
+import {computeExternalRuntimeTrustPolicyDigest} from '@lindemannrock/pcw-authenticated-provenance/runtime-v2';
+import {acquireDockerLauncher} from '@lindemannrock/pcw-docker-engine-adapter/acquisition';
+import {DockerEngineAdapter, prepareDockerRuntime} from '@lindemannrock/pcw-docker-engine-adapter/adapter';
+import {computeReadOnlyInputTreeDigest} from '@lindemannrock/pcw-docker-engine-adapter/input-inspection';
+import {validateGuestToolManifest} from '@lindemannrock/pcw-docker-engine-adapter/contracts';
 import {
   computeExternalRuntimeAuthorityDigest,
   computeExternalRuntimePlanDigest,
   deriveExternalRuntimeAuthority,
-} from '@proof-carrying-workflows/external-runtime';
-import {runExternalRuntime} from '@proof-carrying-workflows/external-runtime/supervisor';
-import {verifyExternalRuntimeEvidenceEnvelope} from '@proof-carrying-workflows/external-runtime/verification';
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
+} from '@lindemannrock/pcw-external-runtime';
+import {runExternalRuntime} from '@lindemannrock/pcw-external-runtime/supervisor';
+import {verifyExternalRuntimeEvidenceEnvelope} from '@lindemannrock/pcw-external-runtime/verification';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
 
 const execFileAsync = promisify(execFile);
 const DIGEST = /^sha256:[0-9a-f]{64}$/u;

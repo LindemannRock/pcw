@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** @copyright Copyright (c) 2026 LindemannRock */
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {captureGitTransition} from './capture.mjs';
 import {GitAdapterError, asGitAdapterError} from './errors.mjs';

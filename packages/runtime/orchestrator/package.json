@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/orchestrator",
+  "name": "@lindemannrock/pcw-orchestrator",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,8 +19,8 @@
     "pcw": "./src/cli.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/git-adapter": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0"
+    "@lindemannrock/pcw-git-adapter": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0"
   },
   "engines": {
     "node": ">=22"

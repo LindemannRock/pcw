@@ -1,13 +1,13 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   validateExpectationSet,
   verifyExpectedCheckpoint,
-} from '@proof-carrying-workflows/suite-store';
+} from '@lindemannrock/pcw-suite-store';
 import {
   createStoredSuiteCheckpoint,
   evaluateStoredExpectationSet,
-} from '@proof-carrying-workflows/suite-store/inspection';
+} from '@lindemannrock/pcw-suite-store/inspection';
 import {SuiteGovernanceScenarioError} from './errors.mjs';
 import {historicalExpectations} from './policy.mjs';
 

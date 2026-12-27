@@ -6,14 +6,14 @@ import {
   computeTransitionDigest,
   evaluateExpectationSet,
   verifyExpectedCheckpoint,
-} from '@proof-carrying-workflows/suite-store';
-import {inspectSuiteStore} from '@proof-carrying-workflows/suite-store/inspection';
-import {observeCommittedTransition} from '@proof-carrying-workflows/suite-store/observation';
+} from '@lindemannrock/pcw-suite-store';
+import {inspectSuiteStore} from '@lindemannrock/pcw-suite-store/inspection';
+import {observeCommittedTransition} from '@lindemannrock/pcw-suite-store/observation';
 import {
   initializeSuiteStore,
   registerSuiteClaim,
   registerSuiteTransition,
-} from '@proof-carrying-workflows/suite-store/store';
+} from '@lindemannrock/pcw-suite-store/store';
 import {digestRecord} from './digests.mjs';
 import {asSuiteGovernanceScenarioError, SuiteGovernanceScenarioError} from './errors.mjs';
 import {

@@ -170,7 +170,7 @@ The current native Ed25519 anchor signature is not relabeled as an in-toto or Re
 ## Dependency rules
 
 - The kernel depends only on its own pure contract, validation, matching, and deterministic serialization modules.
-- The Git adapter depends inward on accepted pure path-validation and stable-serialization behavior through the declared `@proof-carrying-workflows/kernel` package boundary.
+- The Git adapter depends inward on accepted pure path-validation and stable-serialization behavior through the declared `@lindemannrock/pcw-kernel` package boundary.
 - The release-version-resolution contract depends inward only on stable kernel serialization. Concrete release-version adapters depend on that provider-neutral contract and are selected by explicit import; inner packages never depend back on them.
 - The composition prototype depends inward on the Git adapter's public capture APIs and the kernel's public validation, evaluation, and stable-serialization APIs through declared package boundaries. Its offline verifier is kept separate from repository acquisition and command execution.
 - The evidence runner depends inward on the working-tree Git adapter and portable kernel serialization/path contracts. Its offline artifact verifier remains separated from repository, filesystem, child-process, and network capabilities. Composition may consume verified extracted kernel records. The two original artifact formats remain independently verifiable and unchanged; linked proof binds complete instances in a separate outer bundle.

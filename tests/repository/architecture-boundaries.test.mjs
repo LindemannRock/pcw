@@ -21,6 +21,16 @@ function dependencyNames(manifest) {
   return Object.keys(manifest.dependencies ?? {});
 }
 
+test('private workspaces use distinct PCW names under the publisher scope', async () => {
+  const names = new Set();
+  for (const {manifest} of await workspaceManifests()) {
+    assert.equal(manifest.private, true, manifest.name);
+    assert.match(manifest.name, /^@lindemannrock\/pcw-[a-z0-9]+(?:-[a-z0-9]+)*$/u);
+    assert.ok(!names.has(manifest.name), manifest.name);
+    names.add(manifest.name);
+  }
+});
+
 test('external-engine adapters depend inward and core/runtime packages never depend back on them', async () => {
   const workspaces = await workspaceManifests();
   const byName = new Map(workspaces.map((entry) => [entry.manifest.name, entry]));
@@ -30,7 +40,7 @@ test('external-engine adapters depend inward and core/runtime packages never dep
 
   for (const {manifest} of adapters) {
     for (const dependency of dependencyNames(manifest)) {
-      if (!dependency.startsWith('@proof-carrying-workflows/')) continue;
+      if (!dependency.startsWith('@lindemannrock/pcw-')) continue;
       const target = byName.get(dependency);
       assert.ok(target, `${manifest.name} has an unresolved PCW dependency: ${dependency}`);
       assert.ok(
@@ -53,12 +63,12 @@ test('external-engine adapters depend inward and core/runtime packages never dep
 test('release-version contracts and provider adapters preserve dependency direction', async () => {
   const generic = await readJson('packages/core/release-version-resolution/package.json');
   const adapter = await readJson('packages/runtime/release-version-adapters/release-please/package.json');
-  assert.deepEqual(Object.keys(generic.dependencies), ['@proof-carrying-workflows/kernel']);
+  assert.deepEqual(Object.keys(generic.dependencies), ['@lindemannrock/pcw-kernel']);
   assert.deepEqual(Object.keys(adapter.exports).sort(), ['.', './contracts', './inspection', './resolution']);
   assert.deepEqual(Object.keys(adapter.dependencies).sort(), [
-    '@proof-carrying-workflows/git-adapter',
-    '@proof-carrying-workflows/kernel',
-    '@proof-carrying-workflows/release-version-resolution',
+    '@lindemannrock/pcw-git-adapter',
+    '@lindemannrock/pcw-kernel',
+    '@lindemannrock/pcw-release-version-resolution',
   ]);
   for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/errors.mjs']) {
     const source = await readFile(new URL(`packages/core/release-version-resolution/${path}`, root), 'utf8');
@@ -94,13 +104,13 @@ test('the standalone CLI composes installation, orchestration and suite tracking
   const manifest = await readJson('packages/product/cli/package.json');
   assert.deepEqual(Object.keys(manifest.exports), ['.']);
   assert.deepEqual(manifest.dependencies, {
-    '@proof-carrying-workflows/kernel': '0.1.0',
-    '@proof-carrying-workflows/orchestrator': '0.1.0',
-    '@proof-carrying-workflows/suite-store': '0.1.0',
+    '@lindemannrock/pcw-kernel': '0.1.0',
+    '@lindemannrock/pcw-orchestrator': '0.1.0',
+    '@lindemannrock/pcw-suite-store': '0.1.0',
   });
   assert.equal(Object.hasOwn(manifest, 'bundledDependencies'), false);
   const builder = await readFile(new URL('packages/product/cli/scripts/build.mjs', root), 'utf8');
-  assert.match(builder, /'@proof-carrying-workflows\/kernel',[\s\S]*'@proof-carrying-workflows\/orchestrator'/u);
+  assert.match(builder, /'@lindemannrock\/pcw-kernel',[\s\S]*'@lindemannrock\/pcw-orchestrator'/u);
   assert.doesNotMatch(builder, /copyPortableSpecifications/u);
   const inventory = await readJson('packages/product/cli/scripts/distribution-files.json');
   assert.ok(inventory.every(file => file.startsWith('packages/')));
@@ -108,7 +118,7 @@ test('the standalone CLI composes installation, orchestration and suite tracking
     !directory.startsWith('packages/profiles/') && !directory.startsWith('specifications/')));
   assert.match(builder, /computeDistributionContentDigest/u);
   const source = await readFile(new URL('packages/product/cli/src/cli.mjs', root), 'utf8');
-  assert.match(source, /@proof-carrying-workflows\/orchestrator\/cli-api/u);
+  assert.match(source, /@lindemannrock\/pcw-orchestrator\/cli-api/u);
   assert.match(source, /runInstallationCli/u);
   assert.doesNotMatch(source, /packages\/runtime|tests\/scenarios\/|external-adapters/u);
 });
@@ -130,10 +140,10 @@ test('additive external profiles depend inward without weakening external-runtim
   const profile = await readJson('packages/runtime/external-profiles/runner-private-network/package.json');
   assert.deepEqual(Object.keys(profile.exports).sort(), ['.', './contracts', './signing', './verification']);
   assert.deepEqual(Object.keys(profile.dependencies).sort(), [
-    '@proof-carrying-workflows/authenticated-provenance',
-    '@proof-carrying-workflows/evidence',
-    '@proof-carrying-workflows/external-runtime',
-    '@proof-carrying-workflows/kernel',
+    '@lindemannrock/pcw-authenticated-provenance',
+    '@lindemannrock/pcw-evidence',
+    '@lindemannrock/pcw-external-runtime',
+    '@lindemannrock/pcw-kernel',
   ]);
   for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs']) {
     const source = await readFile(new URL(`packages/runtime/external-profiles/runner-private-network/${path}`, root), 'utf8');
@@ -164,7 +174,7 @@ test('the suite store keeps pure and capability-bearing entries explicit', async
   for (const path of pureFiles) {
     const source = await readFile(new URL(`packages/runtime/suite-store/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
-    assert.equal(source.includes('@proof-carrying-workflows/git-adapter'), false, `${path} loads Git observation`);
+    assert.equal(source.includes('@lindemannrock/pcw-git-adapter'), false, `${path} loads Git observation`);
   }
 });
 
@@ -183,9 +193,9 @@ test('the generic suite checkpoint anchor owns its contract and isolates signing
     './verification',
   ]);
   assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
-    '@proof-carrying-workflows/authenticated-provenance',
-    '@proof-carrying-workflows/kernel',
-    '@proof-carrying-workflows/suite-store',
+    '@lindemannrock/pcw-authenticated-provenance',
+    '@lindemannrock/pcw-kernel',
+    '@lindemannrock/pcw-suite-store',
   ]);
   for (const path of [
     'src/index.mjs', 'src/contracts.mjs', 'src/verification.mjs',
@@ -234,7 +244,7 @@ test('suite-anchor custody stays provider-neutral and concrete custody adapters 
   assert.deepEqual(Object.keys(gitAdapter.exports).sort(), ['.', './contracts', './publication']);
   assert.deepEqual(Object.keys(githubAdapter.exports).sort(), ['.', './contracts', './inspection', './publication']);
   for (const adapter of [gitAdapter, githubAdapter]) {
-    assert.ok(dependencyNames(adapter).includes('@proof-carrying-workflows/suite-anchor-custody'));
+    assert.ok(dependencyNames(adapter).includes('@lindemannrock/pcw-suite-anchor-custody'));
     assert.equal(dependencyNames(custody).includes(adapter.name), false);
   }
 

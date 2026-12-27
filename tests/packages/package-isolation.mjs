@@ -22,13 +22,13 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const PACKAGES = Object.freeze([
   {
     directory: 'packages/core/kernel',
-    name: '@proof-carrying-workflows/kernel',
+    name: '@lindemannrock/pcw-kernel',
     exports: ['ContractValidationError', 'canonicalize', 'evaluate', 'stableStringify'],
     bins: ['pcw-evaluate'],
   },
   {
     directory: 'packages/core/release-version-resolution',
-    name: '@proof-carrying-workflows/release-version-resolution',
+    name: '@lindemannrock/pcw-release-version-resolution',
     exports: [
       'ReleaseVersionContractError',
       'createReleaseVersionResolution',
@@ -42,13 +42,13 @@ export const PACKAGES = Object.freeze([
   },
   {
     directory: 'packages/runtime/git-adapter',
-    name: '@proof-carrying-workflows/git-adapter',
+    name: '@lindemannrock/pcw-git-adapter',
     exports: ['GitAdapterError', 'captureGitTransition', 'captureGitWorktreeTransition'],
     bins: ['pcw-git-capture', 'pcw-git-worktree-capture'],
   },
   {
     directory: 'packages/runtime/release-version-adapters/release-please',
-    name: '@proof-carrying-workflows/release-please-version-adapter',
+    name: '@lindemannrock/pcw-release-please-version-adapter',
     exports: [
       'RELEASE_PLEASE_ADAPTER_ID',
       'RELEASE_PLEASE_ADAPTER_VERSION',
@@ -58,33 +58,33 @@ export const PACKAGES = Object.freeze([
       'validateReleasePleaseToolResult',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/release-please-version-adapter/contracts',
+      name: '@lindemannrock/pcw-release-please-version-adapter/contracts',
       exports: ['validateReleasePleaseInput', 'validateReleasePleaseSelection', 'validateReleasePleaseToolResult'],
     }, {
-      name: '@proof-carrying-workflows/release-please-version-adapter/inspection',
+      name: '@lindemannrock/pcw-release-please-version-adapter/inspection',
       exports: ['inspectReleasePleaseCandidate'],
     }, {
-      name: '@proof-carrying-workflows/release-please-version-adapter/resolution',
+      name: '@lindemannrock/pcw-release-please-version-adapter/resolution',
       exports: ['resolveReleasePleaseVersion'],
     }],
   },
   {
     directory: 'packages/runtime/composition',
-    name: '@proof-carrying-workflows/composition',
+    name: '@lindemannrock/pcw-composition',
     exports: [
       'CompositionError',
       'composeGitEvaluation',
       'verifyEvaluationArtifact',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/composition/verification',
+      name: '@lindemannrock/pcw-composition/verification',
       exports: ['verifyEvaluationArtifact'],
     }],
     bins: ['pcw-compose', 'pcw-verify-evaluation'],
   },
   {
     directory: 'packages/runtime/evidence',
-    name: '@proof-carrying-workflows/evidence',
+    name: '@lindemannrock/pcw-evidence',
     exports: [
       'EvidenceRunnerError',
       'evidenceRecordsFromArtifact',
@@ -92,20 +92,20 @@ export const PACKAGES = Object.freeze([
       'verifyEvidenceRunArtifact',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/evidence/contracts',
+      name: '@lindemannrock/pcw-evidence/contracts',
       exports: ['digestEvidencePlan', 'validateEvidencePlan'],
     }, {
-      name: '@proof-carrying-workflows/evidence/inspection',
+      name: '@lindemannrock/pcw-evidence/inspection',
       exports: ['inspectExecutable'],
     }, {
-      name: '@proof-carrying-workflows/evidence/verification',
+      name: '@lindemannrock/pcw-evidence/verification',
       exports: ['evidenceRecordsFromArtifact', 'verifyEvidenceRunArtifact'],
     }],
     bins: ['pcw-run-evidence', 'pcw-verify-evidence'],
   },
   {
     directory: 'packages/runtime/linked-proof',
-    name: '@proof-carrying-workflows/linked-proof',
+    name: '@lindemannrock/pcw-linked-proof',
     exports: [
       'LinkedProofError',
       'computeLinkedAuthorityDigest',
@@ -114,14 +114,14 @@ export const PACKAGES = Object.freeze([
       'verifyLinkedProofBundle',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/linked-proof/verification',
+      name: '@lindemannrock/pcw-linked-proof/verification',
       exports: ['verifyLinkedProofBundle'],
     }],
     bins: ['pcw-build-linked-proof', 'pcw-verify-linked-proof'],
   },
   {
     directory: 'packages/runtime/authenticated-provenance',
-    name: '@proof-carrying-workflows/authenticated-provenance',
+    name: '@lindemannrock/pcw-authenticated-provenance',
     exports: [
       'AuthenticatedProvenanceError',
       'computeTrustPolicyDigest',
@@ -130,10 +130,10 @@ export const PACKAGES = Object.freeze([
       'verifyLinkedProofWithEvidenceAttestation',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/authenticated-provenance/keys',
+      name: '@lindemannrock/pcw-authenticated-provenance/keys',
       exports: ['keyIdFromPublicKey', 'publicKeyFromRecord', 'publicKeyRecordFromKey'],
     }, {
-      name: '@proof-carrying-workflows/authenticated-provenance/runtime-v2',
+      name: '@lindemannrock/pcw-authenticated-provenance/runtime-v2',
       exports: [
         'EXTERNAL_RUNTIME_POLICY_FORMAT',
         'EXTERNAL_RUNTIME_ROLE',
@@ -150,7 +150,7 @@ export const PACKAGES = Object.freeze([
   },
   {
     directory: 'packages/runtime/external-runtime',
-    name: '@proof-carrying-workflows/external-runtime',
+    name: '@lindemannrock/pcw-external-runtime',
     exports: [
       'ExternalRuntimeError',
       'buildExternalRuntimeEnvelope',
@@ -168,19 +168,19 @@ export const PACKAGES = Object.freeze([
       'zeroResidueDigest',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/external-runtime/contracts',
+      name: '@lindemannrock/pcw-external-runtime/contracts',
       exports: ['computeExternalRuntimeAuthorityDigest', 'computeExternalRuntimePlanDigest', 'validateExternalRuntimeAuthority', 'validateExternalRuntimePlan'],
     }, {
-      name: '@proof-carrying-workflows/external-runtime/verification',
+      name: '@lindemannrock/pcw-external-runtime/verification',
       exports: ['verifyExternalRuntimeEvidenceEnvelope'],
     }, {
-      name: '@proof-carrying-workflows/external-runtime/supervisor',
+      name: '@lindemannrock/pcw-external-runtime/supervisor',
       exports: ['recoverExternalRuntimeRuns', 'runExternalRuntime'],
     }],
   },
   {
     directory: 'packages/runtime/external-profiles/runner-private-network',
-    name: '@proof-carrying-workflows/runner-private-network-profile',
+    name: '@lindemannrock/pcw-runner-private-network-profile',
     exports: [
       'RUNNER_PRIVATE_NETWORK_ROLE',
       'RunnerPrivateNetworkError',
@@ -192,19 +192,19 @@ export const PACKAGES = Object.freeze([
       'validateRunnerPrivateNetworkPlan',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/runner-private-network-profile/contracts',
+      name: '@lindemannrock/pcw-runner-private-network-profile/contracts',
       exports: ['computeRunnerPrivateNetworkAuthorityDigest', 'computeRunnerPrivateNetworkPlanDigest', 'validateRunnerPrivateNetworkPlan'],
     }, {
-      name: '@proof-carrying-workflows/runner-private-network-profile/signing',
+      name: '@lindemannrock/pcw-runner-private-network-profile/signing',
       exports: ['createRunnerPrivateNetworkAttestation'],
     }, {
-      name: '@proof-carrying-workflows/runner-private-network-profile/verification',
+      name: '@lindemannrock/pcw-runner-private-network-profile/verification',
       exports: ['verifyRunnerPrivateNetworkEnvelope'],
     }],
   },
   {
     directory: 'packages/runtime/external-adapters/docker-engine',
-    name: '@proof-carrying-workflows/docker-engine-adapter',
+    name: '@lindemannrock/pcw-docker-engine-adapter',
     exports: [
       'DockerEngineAdapterError',
       'buildDockerContainerCreateArguments',
@@ -216,22 +216,22 @@ export const PACKAGES = Object.freeze([
       'validateGuestToolManifest',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/docker-engine-adapter/contracts',
+      name: '@lindemannrock/pcw-docker-engine-adapter/contracts',
       exports: ['buildDockerContainerCreateArguments', 'validateDockerAdapterConfiguration'],
     }, {
-      name: '@proof-carrying-workflows/docker-engine-adapter/acquisition',
+      name: '@lindemannrock/pcw-docker-engine-adapter/acquisition',
       exports: ['acquireDockerLauncher', 'verifyCachedDockerLauncher'],
     }, {
-      name: '@proof-carrying-workflows/docker-engine-adapter/input-inspection',
+      name: '@lindemannrock/pcw-docker-engine-adapter/input-inspection',
       exports: ['computeReadOnlyInputTreeDigest', 'verifyReadOnlyInputTrees'],
     }, {
-      name: '@proof-carrying-workflows/docker-engine-adapter/inspection',
+      name: '@lindemannrock/pcw-docker-engine-adapter/inspection',
       exports: ['inspectDockerRuntime', 'validateDockerContainerInspection'],
     }, {
-      name: '@proof-carrying-workflows/docker-engine-adapter/adapter',
+      name: '@lindemannrock/pcw-docker-engine-adapter/adapter',
       exports: ['DockerEngineAdapter', 'prepareDockerRuntime', 'verifyCandidateExecutable'],
     }, {
-      name: '@proof-carrying-workflows/docker-engine-adapter/runner-private-network',
+      name: '@lindemannrock/pcw-docker-engine-adapter/runner-private-network',
       exports: [
         'buildRunnerPrivateNetworkApplicationCreateArguments',
         'buildRunnerPrivateNetworkDatabaseCreateArguments',
@@ -242,7 +242,7 @@ export const PACKAGES = Object.freeze([
   },
   {
     directory: 'packages/runtime/orchestrator',
-    name: '@proof-carrying-workflows/orchestrator',
+    name: '@lindemannrock/pcw-orchestrator',
     exports: [
       'OrchestratorError',
       'beginRun',
@@ -261,23 +261,23 @@ export const PACKAGES = Object.freeze([
       'verifyStoredRun',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/orchestrator/contracts',
+      name: '@lindemannrock/pcw-orchestrator/contracts',
       exports: ['computeAuthorityDigest', 'computeProfileDigest', 'validateAuthority', 'validateProfile'],
     }, {
-      name: '@proof-carrying-workflows/orchestrator/cli-api',
+      name: '@lindemannrock/pcw-orchestrator/cli-api',
       exports: ['inspectProfile', 'runPcwCli'],
     }, {
-      name: '@proof-carrying-workflows/orchestrator/inspection',
+      name: '@lindemannrock/pcw-orchestrator/inspection',
       exports: ['inspectRun', 'inspectRunHandoff', 'inspectRunAuthorityReference', 'inspectRunResultReference', 'verifyStoredRun'],
     }, {
-      name: '@proof-carrying-workflows/orchestrator/verification',
+      name: '@lindemannrock/pcw-orchestrator/verification',
       exports: ['verifyRunHistory'],
     }],
     bins: ['pcw'],
   },
   {
     directory: 'packages/product/adoption-readiness',
-    name: '@proof-carrying-workflows/adoption-readiness',
+    name: '@lindemannrock/pcw-adoption-readiness',
     exports: [
       'ADOPTION_ITEM_STATUSES',
       'ADOPTION_READINESS_FORMAT',
@@ -293,7 +293,7 @@ export const PACKAGES = Object.freeze([
   },
   {
     directory: 'packages/product/cli',
-    name: '@proof-carrying-workflows/cli',
+    name: '@lindemannrock/pcw-cli',
     exports: [
       'INSTALLATION_FORMAT',
       'INSTALLATION_VERSION',
@@ -308,7 +308,7 @@ export const PACKAGES = Object.freeze([
   },
   {
     directory: 'packages/runtime/suite-store',
-    name: '@proof-carrying-workflows/suite-store',
+    name: '@lindemannrock/pcw-suite-store',
     exports: [
       'SuiteStoreError',
       'buildSuiteCheckpoint',
@@ -321,34 +321,34 @@ export const PACKAGES = Object.freeze([
       'verifySuiteLedger',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/suite-store/contracts',
+      name: '@lindemannrock/pcw-suite-store/contracts',
       exports: ['validateClaim', 'validateExpectationSet', 'validateTransition', 'verifyExpectedCheckpoint'],
     }, {
-      name: '@proof-carrying-workflows/suite-store/evaluation',
+      name: '@lindemannrock/pcw-suite-store/evaluation',
       exports: ['buildSuiteCheckpoint', 'evaluateExpectationSet'],
     }, {
-      name: '@proof-carrying-workflows/suite-store/verification',
+      name: '@lindemannrock/pcw-suite-store/verification',
       exports: ['verifySuiteLedger'],
     }, {
-      name: '@proof-carrying-workflows/suite-store/inspection',
+      name: '@lindemannrock/pcw-suite-store/inspection',
       exports: ['createStoredSuiteCheckpoint', 'evaluateStoredExpectationSet', 'inspectSuiteStore', 'readApprovedRequirements', 'readExpectationSet'],
     }, {
-      name: '@proof-carrying-workflows/suite-store/tracking',
+      name: '@lindemannrock/pcw-suite-store/tracking',
       exports: ['inspectCheckout', 'readReviewScope', 'reviewSuite', 'trackSuite'],
     }, {
-      name: '@proof-carrying-workflows/suite-store/store',
+      name: '@lindemannrock/pcw-suite-store/store',
       exports: ['initializeSuiteStore', 'registerSuiteClaim', 'registerSuiteTransition'],
     }, {
-      name: '@proof-carrying-workflows/suite-store/observation',
+      name: '@lindemannrock/pcw-suite-store/observation',
       exports: ['observeCommittedTransition', 'registerCommittedTransition'],
     }, {
-      name: '@proof-carrying-workflows/suite-store/import-v1',
+      name: '@lindemannrock/pcw-suite-store/import-v1',
       exports: ['importOrchestratorV1Run'],
     }],
   },
   {
     directory: 'packages/runtime/suite-checkpoint-anchor',
-    name: '@proof-carrying-workflows/suite-checkpoint-anchor',
+    name: '@lindemannrock/pcw-suite-checkpoint-anchor',
     exports: [
       'SUITE_CHECKPOINT_ANCHOR_ROLE',
       'SUITE_CHECKPOINT_ANCHOR_SUBJECT_FORMAT',
@@ -363,7 +363,7 @@ export const PACKAGES = Object.freeze([
       'verifySuiteCheckpointAnchor',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/suite-checkpoint-anchor/contracts',
+      name: '@lindemannrock/pcw-suite-checkpoint-anchor/contracts',
       exports: [
         'buildSuiteCheckpointAnchorSubject',
         'canonicalSuiteCheckpointAnchorSubject',
@@ -371,19 +371,19 @@ export const PACKAGES = Object.freeze([
         'computeSuiteCheckpointTrustPolicyDigest',
       ],
     }, {
-      name: '@proof-carrying-workflows/suite-checkpoint-anchor/verification',
+      name: '@lindemannrock/pcw-suite-checkpoint-anchor/verification',
       exports: ['canonicalSuiteCheckpointAnchorRecord', 'verifySuiteCheckpointAnchor'],
     }, {
-      name: '@proof-carrying-workflows/suite-checkpoint-anchor/signing',
+      name: '@lindemannrock/pcw-suite-checkpoint-anchor/signing',
       exports: ['createSuiteCheckpointAnchor'],
     }, {
-      name: '@proof-carrying-workflows/suite-checkpoint-anchor/external-signing',
+      name: '@lindemannrock/pcw-suite-checkpoint-anchor/external-signing',
       exports: ['createSuiteCheckpointAnchorWithSigner'],
     }],
   },
   {
     directory: 'packages/runtime/suite-anchor-custody',
-    name: '@proof-carrying-workflows/suite-anchor-custody',
+    name: '@lindemannrock/pcw-suite-anchor-custody',
     exports: [
       'SUITE_ANCHOR_PUBLICATION_FORMAT',
       'SuiteAnchorCustodyError',
@@ -396,7 +396,7 @@ export const PACKAGES = Object.freeze([
       'verifySuiteAnchorPublicationChain',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/suite-anchor-custody/contracts',
+      name: '@lindemannrock/pcw-suite-anchor-custody/contracts',
       exports: [
         'SUITE_ANCHOR_PUBLICATION_FORMAT',
         'buildSuiteAnchorPublication',
@@ -406,20 +406,20 @@ export const PACKAGES = Object.freeze([
         'computeSuiteCheckpointAnchorDigest',
       ],
     }, {
-      name: '@proof-carrying-workflows/suite-anchor-custody/verification',
+      name: '@lindemannrock/pcw-suite-anchor-custody/verification',
       exports: [
         'verifyHistoricalSuiteAnchorPublicationChain',
         'verifySuiteAnchorPublication',
         'verifySuiteAnchorPublicationChain',
       ],
     }, {
-      name: '@proof-carrying-workflows/suite-anchor-custody/publication',
+      name: '@lindemannrock/pcw-suite-anchor-custody/publication',
       exports: ['createSuiteAnchorPublication', 'publishSuiteAnchorPublication'],
     }],
   },
   {
     directory: 'packages/runtime/custody-adapters/git-repository',
-    name: '@proof-carrying-workflows/git-repository-custody-adapter',
+    name: '@lindemannrock/pcw-git-repository-custody-adapter',
     exports: [
       'GIT_REPOSITORY_CUSTODY_PROVIDER_KIND',
       'GIT_REPOSITORY_CUSTODY_PROVIDER_SCOPE',
@@ -427,20 +427,20 @@ export const PACKAGES = Object.freeze([
       'canonicalGitRepositoryPublicationReceipt',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/git-repository-custody-adapter/contracts',
+      name: '@lindemannrock/pcw-git-repository-custody-adapter/contracts',
       exports: [
         'GIT_REPOSITORY_CUSTODY_PROVIDER_KIND',
         'GIT_REPOSITORY_CUSTODY_PROVIDER_SCOPE',
         'canonicalGitRepositoryPublicationReceipt',
       ],
     }, {
-      name: '@proof-carrying-workflows/git-repository-custody-adapter/publication',
+      name: '@lindemannrock/pcw-git-repository-custody-adapter/publication',
       exports: ['publishSuiteAnchorToGit'],
     }],
   },
   {
     directory: 'packages/runtime/custody-adapters/github-repository',
-    name: '@proof-carrying-workflows/github-repository-custody-adapter',
+    name: '@lindemannrock/pcw-github-repository-custody-adapter',
     exports: [
       'GITHUB_REPOSITORY_CUSTODY_BRANCH',
       'GITHUB_REPOSITORY_CUSTODY_PROVIDER_KIND',
@@ -450,7 +450,7 @@ export const PACKAGES = Object.freeze([
       'canonicalGitHubRepositoryPublicationReceipt',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/github-repository-custody-adapter/contracts',
+      name: '@lindemannrock/pcw-github-repository-custody-adapter/contracts',
       exports: [
         'GITHUB_REPOSITORY_CUSTODY_BRANCH',
         'GITHUB_REPOSITORY_CUSTODY_PROVIDER_KIND',
@@ -459,16 +459,16 @@ export const PACKAGES = Object.freeze([
         'canonicalGitHubRepositoryPublicationReceipt',
       ],
     }, {
-      name: '@proof-carrying-workflows/github-repository-custody-adapter/inspection',
+      name: '@lindemannrock/pcw-github-repository-custody-adapter/inspection',
       exports: ['inspectGitHubRepositoryProtection'],
     }, {
-      name: '@proof-carrying-workflows/github-repository-custody-adapter/publication',
+      name: '@lindemannrock/pcw-github-repository-custody-adapter/publication',
       exports: ['publishSuiteAnchorToGitHub'],
     }],
   },
   {
     directory: 'packages/runtime/signer-adapters/macos-keychain',
-    name: '@proof-carrying-workflows/macos-keychain-signer-adapter',
+    name: '@lindemannrock/pcw-macos-keychain-signer-adapter',
     exports: [
       'MACOS_KEYCHAIN_CUSTODY_MODEL',
       'MacosKeychainSignerError',
@@ -476,14 +476,14 @@ export const PACKAGES = Object.freeze([
       'canonicalMacosKeychainKeyReference',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/macos-keychain-signer-adapter/contracts',
+      name: '@lindemannrock/pcw-macos-keychain-signer-adapter/contracts',
       exports: [
         'MACOS_KEYCHAIN_CUSTODY_MODEL',
         'buildMacosKeychainKeyReference',
         'canonicalMacosKeychainKeyReference',
       ],
     }, {
-      name: '@proof-carrying-workflows/macos-keychain-signer-adapter/key-lifecycle',
+      name: '@lindemannrock/pcw-macos-keychain-signer-adapter/key-lifecycle',
       exports: [
         'createMacosKeychainKey',
         'deleteMacosKeychainKey',
@@ -491,26 +491,26 @@ export const PACKAGES = Object.freeze([
         'inspectMacosKeychainKey',
       ],
     }, {
-      name: '@proof-carrying-workflows/macos-keychain-signer-adapter/signing',
+      name: '@lindemannrock/pcw-macos-keychain-signer-adapter/signing',
       exports: ['createMacosKeychainSigner'],
     }],
   },
   {
     directory: 'tests/scenarios/external-runtime',
-    name: '@proof-carrying-workflows/external-runtime-validation',
+    name: '@lindemannrock/pcw-external-runtime-validation',
     exports: [
       'FakeEngineAdapter',
       'createFakeRuntimeFixture',
       'runFakeExternalRuntimeScenario',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/external-runtime-validation/docker-pilot',
+      name: '@lindemannrock/pcw-external-runtime-validation/docker-pilot',
       exports: ['inspectDockerPilotRequest', 'inspectPilotCleanupState', 'runOptInDockerPilot', 'validatePilotScenarioOutcomes'],
     }],
   },
   {
     directory: 'integrations/agent-ci',
-    name: '@proof-carrying-workflows/agent-ci-integrations',
+    name: '@lindemannrock/pcw-agent-ci-integrations',
     assets: [
       'README.md',
       'ci/github-actions/verify-existing-run.yml',
@@ -520,12 +520,12 @@ export const PACKAGES = Object.freeze([
   },
   {
     directory: 'tests/scenarios/audit-container',
-    name: '@proof-carrying-workflows/audit-container',
+    name: '@lindemannrock/pcw-audit-container',
     bins: ['pcw-audit-container-determinism', 'pcw-audit-container-smoke'],
   },
   {
     directory: 'tests/scenarios/suite-store-governance',
-    name: '@proof-carrying-workflows/suite-store-governance-validation',
+    name: '@lindemannrock/pcw-suite-store-governance-validation',
     exports: [
       'SuiteGovernanceScenarioError',
       'asSuiteGovernanceScenarioError',
@@ -535,41 +535,41 @@ export const PACKAGES = Object.freeze([
       'validateSelfGovernanceScenarioPolicy',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/suite-store-governance-validation/offline',
+      name: '@lindemannrock/pcw-suite-store-governance-validation/offline',
       exports: ['buildHistoricalExpectationSet', 'verifyHistoricalScenarioStore'],
     }, {
-      name: '@proof-carrying-workflows/suite-store-governance-validation/self-smoke',
+      name: '@lindemannrock/pcw-suite-store-governance-validation/self-smoke',
       exports: ['runPcwSelfGovernanceScenario'],
     }, {
-      name: '@proof-carrying-workflows/suite-store-governance-validation/fanout',
+      name: '@lindemannrock/pcw-suite-store-governance-validation/fanout',
       exports: ['runDisposableBaseFanoutScenario'],
     }],
     bins: ['pcw-suite-store-self-smoke'],
   },
   {
     directory: 'tests/scenarios/suite-anchor-custody',
-    name: '@proof-carrying-workflows/suite-anchor-custody-validation',
+    name: '@lindemannrock/pcw-suite-anchor-custody-validation',
     exports: [
       'LOCAL_CUSTODY_PREFLIGHT_LIMITATIONS',
       'SuiteAnchorCustodyScenarioError',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/suite-anchor-custody-validation/offline',
+      name: '@lindemannrock/pcw-suite-anchor-custody-validation/offline',
       exports: ['verifyLocalCustodyPreflightOffline'],
     }, {
-      name: '@proof-carrying-workflows/suite-anchor-custody-validation/preflight',
+      name: '@lindemannrock/pcw-suite-anchor-custody-validation/preflight',
       exports: ['runLocalSuiteAnchorCustodyPreflight'],
     }],
   },
   {
     directory: 'tests/scenarios/remote-anchor-custody',
-    name: '@proof-carrying-workflows/remote-anchor-custody-validation',
+    name: '@lindemannrock/pcw-remote-anchor-custody-validation',
     exports: [
       'REMOTE_ANCHOR_CUSTODY_LIMITATIONS',
       'runInjectedRemoteAnchorCustodyScenario',
     ],
     subpaths: [{
-      name: '@proof-carrying-workflows/remote-anchor-custody-validation/scenario',
+      name: '@lindemannrock/pcw-remote-anchor-custody-validation/scenario',
       exports: ['runInjectedRemoteAnchorCustodyScenario'],
     }],
   },
@@ -640,7 +640,7 @@ async function validateInstalledImports(packageRoot, manifest) {
           target === packageRoot || target.startsWith(`${packageRoot}${sep}`),
           `${manifest.name} escapes its installed package through ${specifier}`,
         );
-      } else if (specifier.startsWith('@proof-carrying-workflows/')) {
+      } else if (specifier.startsWith('@lindemannrock/pcw-')) {
         const dependencyName = specifier.split('/').slice(0, 2).join('/');
         assert.ok(declared.has(dependencyName), `${manifest.name} does not declare ${dependencyName}`);
       }

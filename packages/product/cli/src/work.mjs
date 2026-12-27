@@ -2,7 +2,7 @@
 import {randomUUID} from 'node:crypto';
 import {lstat, mkdtemp, readdir, realpath, rename} from 'node:fs/promises';
 import {dirname, join, resolve, sep} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {parseObject} from './discover.mjs';
 import {digestBytes} from './distribution.mjs';
 import {directory, identity, inspectCandidate, privateFolder, publishWorkRecord, readWorkRecord, workFolder} from './notebook.mjs';

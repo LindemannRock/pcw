@@ -1,11 +1,11 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize, compareStrings} from '@proof-carrying-workflows/kernel';
+import {canonicalize, compareStrings} from '@lindemannrock/pcw-kernel';
 import {
   createStoreManifest,
   computeCheckpointDigest,
   validateCheckpoint,
-} from '@proof-carrying-workflows/suite-store/contracts';
-import {publicKeyFromRecord} from '@proof-carrying-workflows/authenticated-provenance/keys';
+} from '@lindemannrock/pcw-suite-store/contracts';
+import {publicKeyFromRecord} from '@lindemannrock/pcw-authenticated-provenance/keys';
 
 import {
   ALGORITHM,

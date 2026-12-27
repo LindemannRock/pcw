@@ -8,16 +8,16 @@ import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {after, before, test} from 'node:test';
 
-import {composeGitEvaluation} from '@proof-carrying-workflows/composition';
+import {composeGitEvaluation} from '@lindemannrock/pcw-composition';
 import {
   evidenceRecordsFromArtifact,
   runGitEvidence,
-} from '@proof-carrying-workflows/evidence';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-evidence';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   computeLinkedAuthorityDigest,
   createLinkedProofBundle,
-} from '@proof-carrying-workflows/linked-proof';
+} from '@lindemannrock/pcw-linked-proof';
 import {
   AuthenticatedProvenanceError,
   computeTrustPolicyDigest,
@@ -730,7 +730,7 @@ test('offline verifier import graph excludes filesystem, process execution, repo
       );
       if (specifier.startsWith('.')) {
         await visit(resolve(dirname(absolute), specifier));
-      } else if (specifier.startsWith('@proof-carrying-workflows/')) {
+      } else if (specifier.startsWith('@lindemannrock/pcw-')) {
         await visit(fileURLToPath(import.meta.resolve(specifier)));
       }
     }

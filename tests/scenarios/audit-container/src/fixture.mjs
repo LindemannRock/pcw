@@ -2,7 +2,7 @@
 import {chmod, mkdir, realpath, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
 import {portableFileDigest, writeJson, runGit} from './container-support.mjs';
 
 const BASELINE_SOURCE = `export function add(left, right) {\n  return left - right;\n}\n`;

@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/suite-store",
+  "name": "@lindemannrock/pcw-suite-store",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -20,9 +20,9 @@
     "./import-v1": "./src/import-v1.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/git-adapter": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/orchestrator": "0.1.0"
+    "@lindemannrock/pcw-git-adapter": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-orchestrator": "0.1.0"
   },
   "engines": {
     "node": ">=22"

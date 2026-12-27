@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import path from 'node:path';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {buildDockerRunArguments, requireImageId, selectedImage} from './docker-command.mjs';
 import {
   buildHostDockerEnvironment,

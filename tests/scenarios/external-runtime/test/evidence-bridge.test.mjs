@@ -12,12 +12,12 @@ import {
   computeExternalRuntimePlanDigest,
   createSentinel,
   deriveExternalRuntimeAuthority,
-} from '@proof-carrying-workflows/external-runtime';
-import {runExternalRuntime} from '@proof-carrying-workflows/external-runtime/supervisor';
-import {verifyExternalRuntimeEvidenceEnvelope} from '@proof-carrying-workflows/external-runtime/verification';
-import {inspectExecutable} from '@proof-carrying-workflows/evidence/inspection';
-import {runGitEvidence} from '@proof-carrying-workflows/evidence';
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
+} from '@lindemannrock/pcw-external-runtime';
+import {runExternalRuntime} from '@lindemannrock/pcw-external-runtime/supervisor';
+import {verifyExternalRuntimeEvidenceEnvelope} from '@lindemannrock/pcw-external-runtime/verification';
+import {inspectExecutable} from '@lindemannrock/pcw-evidence/inspection';
+import {runGitEvidence} from '@lindemannrock/pcw-evidence';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
 
 import {createFakeRuntimeFixture, FakeEngineAdapter} from '../src/index.mjs';
 

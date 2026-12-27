@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {verify} from 'node:crypto';
 
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {publicKeyFromRecord} from '@proof-carrying-workflows/authenticated-provenance/keys';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {publicKeyFromRecord} from '@lindemannrock/pcw-authenticated-provenance/keys';
 
 import {asSuiteCheckpointAnchorError, SuiteCheckpointAnchorError} from './errors.mjs';
 import {publicSignaturePreimage} from './public-attestation-v2.mjs';

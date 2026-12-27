@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
-import {createSuiteCheckpointAnchorWithSigner} from '@proof-carrying-workflows/suite-checkpoint-anchor/external-signing';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
+import {createSuiteCheckpointAnchorWithSigner} from '@lindemannrock/pcw-suite-checkpoint-anchor/external-signing';
 
 import {
   DIGEST_PATTERN,

@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 export function digestBytes(value) {
   return `sha256:${createHash('sha256').update(value).digest('hex')}`;

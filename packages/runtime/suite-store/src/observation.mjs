@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {captureGitTransition} from '@proof-carrying-workflows/git-adapter';
+import {captureGitTransition} from '@lindemannrock/pcw-git-adapter';
 import {TRANSITION_FORMAT, VERSION} from './constants.mjs';
 import {validateTransition} from './contracts.mjs';
 import {assertPathNonOverlap} from './path-safety.mjs';

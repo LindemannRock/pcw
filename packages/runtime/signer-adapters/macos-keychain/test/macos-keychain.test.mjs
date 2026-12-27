@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance/keys';
 
 import {MACOS_KEYCHAIN_CUSTODY_MODEL, buildMacosKeychainKeyReference} from '../src/index.mjs';
 import {digestBytes} from '../src/digests.mjs';

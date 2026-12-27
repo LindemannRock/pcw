@@ -1,13 +1,13 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {
   verifyExternalRuntimeAttestation,
-} from '@proof-carrying-workflows/authenticated-provenance/runtime-v2';
+} from '@lindemannrock/pcw-authenticated-provenance/runtime-v2';
 import {
   evidenceRecordsFromArtifact,
   verifyEvidenceRunArtifact,
-} from '@proof-carrying-workflows/evidence/verification';
-import {evidenceRecordSetDigest} from '@proof-carrying-workflows/linked-proof';
-import {canonicalize} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-evidence/verification';
+import {evidenceRecordSetDigest} from '@lindemannrock/pcw-linked-proof';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
 
 import {
   externalRuntimeSubject,

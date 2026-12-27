@@ -1,21 +1,21 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createPrivateKey, createPublicKey, generateKeyPairSync, sign} from 'node:crypto';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
-import {publishSuiteAnchorToGitHub} from '@proof-carrying-workflows/github-repository-custody-adapter/publication';
-import {inspectGitHubRepositoryProtection} from '@proof-carrying-workflows/github-repository-custody-adapter/inspection';
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {deleteMacosKeychainKey, importMacosKeychainKey} from '@proof-carrying-workflows/macos-keychain-signer-adapter/key-lifecycle';
-import {createMacosKeychainSigner} from '@proof-carrying-workflows/macos-keychain-signer-adapter/signing';
-import {computeSuiteAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/contracts';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance/keys';
+import {publishSuiteAnchorToGitHub} from '@lindemannrock/pcw-github-repository-custody-adapter/publication';
+import {inspectGitHubRepositoryProtection} from '@lindemannrock/pcw-github-repository-custody-adapter/inspection';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {deleteMacosKeychainKey, importMacosKeychainKey} from '@lindemannrock/pcw-macos-keychain-signer-adapter/key-lifecycle';
+import {createMacosKeychainSigner} from '@lindemannrock/pcw-macos-keychain-signer-adapter/signing';
+import {computeSuiteAnchorPublicationDigest} from '@lindemannrock/pcw-suite-anchor-custody/contracts';
 import {
   createSuiteAnchorPublication,
   publishSuiteAnchorPublication,
-} from '@proof-carrying-workflows/suite-anchor-custody/publication';
-import {verifySuiteAnchorPublicationChain} from '@proof-carrying-workflows/suite-anchor-custody/verification';
-import {computeSuiteCheckpointTrustPolicyDigest} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
-import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
-import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
+} from '@lindemannrock/pcw-suite-anchor-custody/publication';
+import {verifySuiteAnchorPublicationChain} from '@lindemannrock/pcw-suite-anchor-custody/verification';
+import {computeSuiteCheckpointTrustPolicyDigest} from '@lindemannrock/pcw-suite-checkpoint-anchor/contracts';
+import {createStoreManifest} from '@lindemannrock/pcw-suite-store/contracts';
+import {buildSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/evaluation';
 
 import {REMOTE_ANCHOR_CUSTODY_LIMITATIONS} from './index.mjs';
 

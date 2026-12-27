@@ -6,8 +6,8 @@ import {guidanceFor, projectConfig} from './workflow-sources.mjs';
 import {configuredSuite} from './configured-suite.mjs';
 import {candidateLabel, displayPath} from './status-cli.mjs';
 import {resolve} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {inspectCheckout} from '@proof-carrying-workflows/suite-store/tracking';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {inspectCheckout} from '@lindemannrock/pcw-suite-store/tracking';
 import {inspectSetup, InstallationError} from './installation.mjs';
 
 function remedy(code) {

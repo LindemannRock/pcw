@@ -6,14 +6,14 @@ The additive public version-2 entries provide a privacy-safe commitment for publ
 
 Version 2 is deliberately limited to an Ed25519 `non-production-pilot` key. Its full public trust-policy key record carries a mandatory `notAfter`, and signing or verification requires independently supplied expected purpose, expected expiry, and evaluation time. PCW compares that caller time but does not supply or authenticate trusted time. P-256 is not accepted and requires a future versioned algorithm contract.
 
-Pure contracts and offline verification are exported from the default entry. In-memory signing is available only from `@proof-carrying-workflows/suite-checkpoint-anchor/signing`. The explicit `./external-signing` capability accepts an asynchronous caller-owned signer without exposing private-key loading or provider behavior. There is no CLI or filesystem integration.
+Pure contracts and offline verification are exported from the default entry. In-memory signing is available only from `@lindemannrock/pcw-suite-checkpoint-anchor/signing`. The explicit `./external-signing` capability accepts an asynchronous caller-owned signer without exposing private-key loading or provider behavior. There is no CLI or filesystem integration.
 
 ```js
 import {
   computeSuiteCheckpointTrustPolicyDigest,
   verifySuiteCheckpointAnchor,
-} from '@proof-carrying-workflows/suite-checkpoint-anchor';
-import {createSuiteCheckpointAnchor} from '@proof-carrying-workflows/suite-checkpoint-anchor/signing';
+} from '@lindemannrock/pcw-suite-checkpoint-anchor';
+import {createSuiteCheckpointAnchor} from '@lindemannrock/pcw-suite-checkpoint-anchor/signing';
 
 const expectedTrustPolicyDigest = computeSuiteCheckpointTrustPolicyDigest(trustPolicy);
 const anchor = createSuiteCheckpointAnchor({

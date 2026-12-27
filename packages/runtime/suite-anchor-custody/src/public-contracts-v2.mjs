@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {canonicalSuitePublicCheckpointAnchorRecord} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-verification-v2';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {canonicalSuitePublicCheckpointAnchorRecord} from '@lindemannrock/pcw-suite-checkpoint-anchor/public-verification-v2';
 
 import {digestValue} from './digests.mjs';
 import {asSuiteAnchorCustodyError} from './errors.mjs';

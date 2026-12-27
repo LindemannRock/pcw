@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {verifyEvaluationArtifact} from '@proof-carrying-workflows/composition';
+import {verifyEvaluationArtifact} from '@lindemannrock/pcw-composition';
 import {
   evidenceRecordsFromArtifact,
   verifyEvidenceRunArtifact,
-} from '@proof-carrying-workflows/evidence';
+} from '@lindemannrock/pcw-evidence';
 import {readJson, sameValue, writeJson} from './container-support.mjs';
 
 const [evidenceArtifactPath, evaluationArtifactPath, expectationPath, resultPath] =

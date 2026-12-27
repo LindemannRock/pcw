@@ -2,7 +2,7 @@
 import {
   ContractValidationError,
   validateEvaluationInput,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {DIGEST_PATTERN, ID_PATTERN, VERSION} from './constants.mjs';
 import {authorityDigest, canonicalAuthorization} from './digests.mjs';

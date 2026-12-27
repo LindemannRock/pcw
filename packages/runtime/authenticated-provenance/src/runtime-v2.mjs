@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createPublicKey, KeyObject, sign, verify} from 'node:crypto';
 
-import {canonicalize, compareStrings, stableStringify} from '@proof-carrying-workflows/kernel';
+import {canonicalize, compareStrings, stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {
   ALGORITHM,

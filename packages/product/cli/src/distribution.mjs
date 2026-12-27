@@ -14,10 +14,10 @@ export function digestBytes(bytes) {
 
 // npm generates these links from the bundled dependencies' bin declarations.
 const bundledBins = new Map([
-  ['pcw', '../@proof-carrying-workflows/orchestrator/src/cli.mjs'],
-  ['pcw-evaluate', '../@proof-carrying-workflows/kernel/src/cli.mjs'],
-  ['pcw-git-capture', '../@proof-carrying-workflows/git-adapter/src/cli.mjs'],
-  ['pcw-git-worktree-capture', '../@proof-carrying-workflows/git-adapter/src/worktree-cli.mjs'],
+  ['pcw', '../@lindemannrock/pcw-orchestrator/src/cli.mjs'],
+  ['pcw-evaluate', '../@lindemannrock/pcw-kernel/src/cli.mjs'],
+  ['pcw-git-capture', '../@lindemannrock/pcw-git-adapter/src/cli.mjs'],
+  ['pcw-git-worktree-capture', '../@lindemannrock/pcw-git-adapter/src/worktree-cli.mjs'],
 ]);
 
 async function filesBelow(root, relative = '') {

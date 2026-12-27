@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
 
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {ReleaseVersionContractError} from './errors.mjs';
 

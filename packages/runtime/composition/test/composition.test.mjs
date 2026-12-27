@@ -11,8 +11,8 @@ import test from 'node:test';
 import {
   captureGitTransition,
   captureGitWorktreeTransition,
-} from '@proof-carrying-workflows/git-adapter';
-import {evaluate, stableStringify} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-git-adapter';
+import {evaluate, stableStringify} from '@lindemannrock/pcw-kernel';
 import {artifactDigest, artifactPreimage} from '../src/artifact.mjs';
 import {composeGitEvaluation, CompositionError, verifyEvaluationArtifact} from '../src/index.mjs';
 

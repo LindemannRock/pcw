@@ -5,7 +5,7 @@ import {
   canonicalize,
   compareStrings,
   stableStringify,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {
   AUTHORITY_PREIMAGE_FORMAT,

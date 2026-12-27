@@ -4,15 +4,15 @@ import {mkdtemp, realpath, rm} from 'node:fs/promises';
 import {isAbsolute, join, resolve} from 'node:path';
 import {promisify} from 'node:util';
 
-import {canonicalize} from '@proof-carrying-workflows/kernel';
-import {publishSuiteAnchorToGit} from '@proof-carrying-workflows/git-repository-custody-adapter/publication';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
+import {publishSuiteAnchorToGit} from '@lindemannrock/pcw-git-repository-custody-adapter/publication';
 import {
   createSuiteAnchorPublication,
   publishSuiteAnchorPublication,
-} from '@proof-carrying-workflows/suite-anchor-custody/publication';
-import {computeSuiteAnchorPublicationDigest} from '@proof-carrying-workflows/suite-anchor-custody/contracts';
-import {createStoreManifest} from '@proof-carrying-workflows/suite-store/contracts';
-import {buildSuiteCheckpoint} from '@proof-carrying-workflows/suite-store/evaluation';
+} from '@lindemannrock/pcw-suite-anchor-custody/publication';
+import {computeSuiteAnchorPublicationDigest} from '@lindemannrock/pcw-suite-anchor-custody/contracts';
+import {createStoreManifest} from '@lindemannrock/pcw-suite-store/contracts';
+import {buildSuiteCheckpoint} from '@lindemannrock/pcw-suite-store/evaluation';
 
 import {asScenarioError, SuiteAnchorCustodyScenarioError} from './errors.mjs';
 import {verifyLocalCustodyPreflightOffline} from './offline.mjs';

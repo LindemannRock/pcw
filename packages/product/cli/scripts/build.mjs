@@ -7,8 +7,8 @@ import {dirname, isAbsolute, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {computeProfileDigest, validateProfile} from '@proof-carrying-workflows/orchestrator/contracts';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {computeProfileDigest, validateProfile} from '@lindemannrock/pcw-orchestrator/contracts';
 
 import {
   computeDistributionContentDigest,
@@ -23,10 +23,10 @@ const execFileAsync = promisify(execFile);
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repositoryRoot = resolve(packageRoot, '../../..');
 const dependencies = Object.freeze([
-  {name: '@proof-carrying-workflows/kernel', directory: 'packages/core/kernel'},
-  {name: '@proof-carrying-workflows/git-adapter', directory: 'packages/runtime/git-adapter'},
-  {name: '@proof-carrying-workflows/orchestrator', directory: 'packages/runtime/orchestrator'},
-  {name: '@proof-carrying-workflows/suite-store', directory: 'packages/runtime/suite-store'},
+  {name: '@lindemannrock/pcw-kernel', directory: 'packages/core/kernel'},
+  {name: '@lindemannrock/pcw-git-adapter', directory: 'packages/runtime/git-adapter'},
+  {name: '@lindemannrock/pcw-orchestrator', directory: 'packages/runtime/orchestrator'},
+  {name: '@lindemannrock/pcw-suite-store', directory: 'packages/runtime/suite-store'},
 ]);
 
 // Explicit, reviewable inputs. Never enumerate the surrounding checkout.
@@ -75,7 +75,7 @@ async function copyPackage(source, destination) {
   const manifest = JSON.parse(await readFile(await sourceFile(join(source, 'package.json')), 'utf8'));
   await mkdir(destination, {recursive: true, mode: 0o700});
   // Only expose guarded operations, not raw writes or unguarded run imports.
-  if (manifest.name === '@proof-carrying-workflows/suite-store') {
+  if (manifest.name === '@lindemannrock/pcw-suite-store') {
     for (const key of ['./store', './observation', './import-v1']) delete manifest.exports[key];
   }
   await writeFile(join(destination, 'package.json'), JSON.stringify(manifest, null, 2) + '\n', {mode: 0o600});
@@ -109,9 +109,9 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
     delete distributionManifest.scripts;
     distributionManifest.files = [...new Set([...(distributionManifest.files ?? []), 'distribution', 'profiles'])].sort();
     distributionManifest.bundledDependencies = [
-      '@proof-carrying-workflows/kernel',
-      '@proof-carrying-workflows/orchestrator',
-      '@proof-carrying-workflows/suite-store',
+      '@lindemannrock/pcw-kernel',
+      '@lindemannrock/pcw-orchestrator',
+      '@lindemannrock/pcw-suite-store',
     ];
     await writeFile(join(staging, 'package.json'), `${JSON.stringify(distributionManifest, null, 2)}\n`, {mode: 0o600});
     for (const dependency of dependencies) {

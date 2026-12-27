@@ -2,13 +2,13 @@
 import {constants} from 'node:fs';
 import {lstat, mkdir, open, readFile, realpath} from 'node:fs/promises';
 import {join, resolve, sep} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {beginRun, computeAuthorityDigest, startRun, submitRun, validateRun} from '@proof-carrying-workflows/orchestrator';
-import {inspectRunHandoff} from '@proof-carrying-workflows/orchestrator/inspection';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {beginRun, computeAuthorityDigest, startRun, submitRun, validateRun} from '@lindemannrock/pcw-orchestrator';
+import {inspectRunHandoff} from '@lindemannrock/pcw-orchestrator/inspection';
 import {directory, identity, notebook, ownerName, reviewMarker, versions, withRequestLock, remember, writing} from './notebook.mjs';
 import {digestBytes} from './distribution.mjs';
 import {validateInstallation} from './installation.mjs';
-import {inspectCheckout} from '@proof-carrying-workflows/suite-store/tracking';
+import {inspectCheckout} from '@lindemannrock/pcw-suite-store/tracking';
 
 const bytes = value => Buffer.from(stableStringify(value));
 const id = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u;

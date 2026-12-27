@@ -1,10 +1,10 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {addMapping, reviewDependencies} from './discover.mjs';
 import {resolve} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {inspectRunHandoff, OrchestratorError} from '@proof-carrying-workflows/orchestrator/inspection';
-import {claimIdentityKey, evaluateExpectationSet, SuiteStoreError} from '@proof-carrying-workflows/suite-store';
-import {inspectSuiteStore, readApprovedRequirements, readExpectationSet} from '@proof-carrying-workflows/suite-store/inspection';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {inspectRunHandoff, OrchestratorError} from '@lindemannrock/pcw-orchestrator/inspection';
+import {claimIdentityKey, evaluateExpectationSet, SuiteStoreError} from '@lindemannrock/pcw-suite-store';
+import {inspectSuiteStore, readApprovedRequirements, readExpectationSet} from '@lindemannrock/pcw-suite-store/inspection';
 
 const header = {format: 'proof-carrying-workflows.status', version: '1', liveTargets: 'unchecked'};
 const runActions = {

@@ -1,9 +1,9 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
 
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
-import {createSentinel} from '@proof-carrying-workflows/external-runtime';
-import {ExternalRuntimeError} from '@proof-carrying-workflows/external-runtime';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
+import {createSentinel} from '@lindemannrock/pcw-external-runtime';
+import {ExternalRuntimeError} from '@lindemannrock/pcw-external-runtime';
 
 function sha(value) {
   return `sha256:${createHash('sha256').update(value).digest('hex')}`;

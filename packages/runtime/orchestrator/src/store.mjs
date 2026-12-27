@@ -2,7 +2,7 @@
 import {randomBytes} from 'node:crypto';
 import {link, lstat, mkdir, open, readFile, readdir, rmdir, rm, unlink} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {ID_PATTERN} from './constants.mjs';
 import {digestBytes, digestRecord} from './digests.mjs';
 import {OrchestratorError} from './errors.mjs';

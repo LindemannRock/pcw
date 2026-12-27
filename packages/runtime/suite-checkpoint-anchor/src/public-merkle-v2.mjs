@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
 
-import {canonicalize, compareStrings, stableStringify} from '@proof-carrying-workflows/kernel';
-import {validateCheckpoint, validateTargetSnapshot} from '@proof-carrying-workflows/suite-store/contracts';
+import {canonicalize, compareStrings, stableStringify} from '@lindemannrock/pcw-kernel';
+import {validateCheckpoint, validateTargetSnapshot} from '@lindemannrock/pcw-suite-store/contracts';
 
 import {
   DIGEST_PATTERN,

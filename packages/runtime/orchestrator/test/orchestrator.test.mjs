@@ -20,8 +20,8 @@ import {dirname, join, resolve} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   beginRun,
   computeAuthorityDigest,

@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/agent-ci-integrations",
+  "name": "@lindemannrock/pcw-agent-ci-integrations",
   "version": "0.1.0",
   "private": true,
   "type": "module",

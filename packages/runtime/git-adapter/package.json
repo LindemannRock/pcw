@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/git-adapter",
+  "name": "@lindemannrock/pcw-git-adapter",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "pcw-git-worktree-capture": "./src/worktree-cli.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/kernel": "0.1.0"
+    "@lindemannrock/pcw-kernel": "0.1.0"
   },
   "engines": {
     "node": ">=22"

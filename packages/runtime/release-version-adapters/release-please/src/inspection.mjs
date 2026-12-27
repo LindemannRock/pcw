@@ -5,13 +5,13 @@ import {lstat, readFile, realpath} from 'node:fs/promises';
 import {isAbsolute, relative, resolve, sep} from 'node:path';
 import {promisify, TextDecoder} from 'node:util';
 
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
 import {
   RELEASE_VERSION_CANDIDATE_FORMAT,
   RELEASE_VERSION_CONTRACT_VERSION,
   digestReleaseVersionRecord,
   validateReleaseVersionCandidate,
-} from '@proof-carrying-workflows/release-version-resolution';
+} from '@lindemannrock/pcw-release-version-resolution';
 
 import {RELEASE_PLEASE_INPUT_FORMAT, RELEASE_PLEASE_INPUT_VERSION} from './constants.mjs';
 import {

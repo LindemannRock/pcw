@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {compareStrings} from '@proof-carrying-workflows/kernel';
+import {compareStrings} from '@lindemannrock/pcw-kernel';
 
 import {
   ARTIFACT_FORMAT,

@@ -3,8 +3,8 @@
 import {chmod, mkdir, rm} from 'node:fs/promises';
 import path from 'node:path';
 
-import {runGitEvidence} from '@proof-carrying-workflows/evidence';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {runGitEvidence} from '@lindemannrock/pcw-evidence';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {readAndVerifyAuthorityBoundary} from './authority-boundary.mjs';
 import {FORMAT, SCENARIOS, VERSION} from './constants.mjs';
 import {fileDigest, portableFileDigest, readJson, run, writeJson} from './container-support.mjs';

@@ -4,7 +4,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {readFile, writeFile} from 'node:fs/promises';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {FIXED_ENVIRONMENT} from './constants.mjs';
 
 const execFileAsync = promisify(execFile);

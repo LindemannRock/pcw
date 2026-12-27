@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {resolve} from 'node:path';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {computeProfileDigest, validateProfile} from './contracts.mjs';
 import {asOrchestratorError, OrchestratorError} from './errors.mjs';
@@ -86,7 +86,7 @@ async function execute(command, flags) {
         throw new OrchestratorError('target.expected-invalid');
       }
     }
-    const {captureGitWorktreeTransition, captureGitWorktreeRoot, GitAdapterError} = await import('@proof-carrying-workflows/git-adapter');
+    const {captureGitWorktreeTransition, captureGitWorktreeRoot, GitAdapterError} = await import('@lindemannrock/pcw-git-adapter');
     let capture;
     try {
       capture = command === 'target compare'

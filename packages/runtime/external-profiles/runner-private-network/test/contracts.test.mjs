@@ -8,8 +8,8 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {promisify} from 'node:util';
 
-import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@proof-carrying-workflows/authenticated-provenance/keys';
-import {runGitEvidence} from '@proof-carrying-workflows/evidence';
+import {keyIdFromPublicKey, publicKeyRecordFromKey} from '@lindemannrock/pcw-authenticated-provenance/keys';
+import {runGitEvidence} from '@lindemannrock/pcw-evidence';
 
 import {
   buildRunnerPrivateNetworkEnvelope,

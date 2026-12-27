@@ -3,9 +3,9 @@ import {constants as fsConstants} from 'node:fs';
 import {lstat, mkdir, open, readdir, realpath, rm} from 'node:fs/promises';
 import {join, relative, resolve, sep} from 'node:path';
 
-import {runGitEvidence} from '@proof-carrying-workflows/evidence';
-import {createSentinel, deriveExternalRuntimeAuthority, ExternalRuntimeError} from '@proof-carrying-workflows/external-runtime';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {runGitEvidence} from '@lindemannrock/pcw-evidence';
+import {createSentinel, deriveExternalRuntimeAuthority, ExternalRuntimeError} from '@lindemannrock/pcw-external-runtime';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {
   buildDockerContainerCreateArguments,

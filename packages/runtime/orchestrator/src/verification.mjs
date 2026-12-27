@@ -1,5 +1,5 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {DIGEST_PATTERN, EVENT_FORMAT, EVENT_TYPES, ID_PATTERN, MAX_REASON_LENGTH, VERSION} from './constants.mjs';
 import {validateAuthority, validateProfile} from './contracts.mjs';
 import {digestBytes, digestRecord} from './digests.mjs';

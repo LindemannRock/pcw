@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {promisify} from 'node:util';
 
-import {captureGitWorktreeTransition} from '@proof-carrying-workflows/git-adapter';
+import {captureGitWorktreeTransition} from '@lindemannrock/pcw-git-adapter';
 
 const execFileAsync = promisify(execFile);
 

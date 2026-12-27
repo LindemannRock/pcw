@@ -6,7 +6,7 @@ import {
   canonicalize,
   getPathError,
   stableStringify,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {
   DIGEST_PATTERN,

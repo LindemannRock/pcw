@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/external-runtime",
+  "name": "@lindemannrock/pcw-external-runtime",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,10 +13,10 @@
     "./supervisor": "./src/supervisor.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
-    "@proof-carrying-workflows/evidence": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/linked-proof": "0.1.0"
+    "@lindemannrock/pcw-authenticated-provenance": "0.1.0",
+    "@lindemannrock/pcw-evidence": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-linked-proof": "0.1.0"
   },
   "engines": {
     "node": ">=22"

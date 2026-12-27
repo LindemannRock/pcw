@@ -1,11 +1,11 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createPublicKey, KeyObject, sign} from 'node:crypto';
 
-import {canonicalize} from '@proof-carrying-workflows/kernel';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
 import {
   keyIdFromPublicKey,
   publicKeyRecordFromKey,
-} from '@proof-carrying-workflows/authenticated-provenance/keys';
+} from '@lindemannrock/pcw-authenticated-provenance/keys';
 
 import {signaturePreimage} from './attestation-contract.mjs';
 import {

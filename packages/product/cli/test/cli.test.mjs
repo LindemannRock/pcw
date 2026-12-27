@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import {copyFile, lstat, mkdir, mkdtemp, readFile, realpath, readdir, rename, rm, symlink, unlink, writeFile} from 'node:fs/promises';
-import {computeProfileDigest} from '@proof-carrying-workflows/orchestrator/contracts';
+import {computeProfileDigest} from '@lindemannrock/pcw-orchestrator/contracts';
 import {computeDistributionContentDigest, digestBytes} from '../src/distribution.mjs';
 import {tmpdir} from 'node:os';
 import {dirname, join, resolve} from 'node:path';
@@ -68,9 +68,9 @@ test('declares one bounded standalone command surface and bundled runtime owner'
   assert.deepEqual(manifest.bin, {pcw: './src/cli.mjs'});
   assert.equal(Object.hasOwn(manifest, 'bundledDependencies'), false);
   assert.deepEqual(manifest.dependencies, {
-    '@proof-carrying-workflows/kernel': '0.1.0',
-    '@proof-carrying-workflows/orchestrator': '0.1.0',
-    '@proof-carrying-workflows/suite-store': '0.1.0',
+    '@lindemannrock/pcw-kernel': '0.1.0',
+    '@lindemannrock/pcw-orchestrator': '0.1.0',
+    '@lindemannrock/pcw-suite-store': '0.1.0',
   });
 });
 
@@ -116,7 +116,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     const store = join(root, 'store');
     const archive = await buildStandaloneArchive({outputDirectory: output});
     const upgradeArchive = await buildStandaloneArchive({outputDirectory: output, packageVersion: nextPatch(archive.version)});
-    assert.deepEqual(archive.bundled, ['@proof-carrying-workflows/git-adapter', '@proof-carrying-workflows/kernel', '@proof-carrying-workflows/orchestrator', '@proof-carrying-workflows/suite-store']);
+    assert.deepEqual(archive.bundled, ['@lindemannrock/pcw-git-adapter', '@lindemannrock/pcw-kernel', '@lindemannrock/pcw-orchestrator', '@lindemannrock/pcw-suite-store']);
     assert.match(archive.distributionManifestDigest, /^sha256:[0-9a-f]{64}$/u);
     assert.match(archive.contentDigest, /^sha256:[0-9a-f]{64}$/u);
 
@@ -722,7 +722,7 @@ test('guards installation identity through the packed consumer command', async (
       legacy.catalog.path = 'specifications/catalog.json';
       legacy.catalog.digest = 'sha256:d837ff630399573219569ea833f77d0390c721d627e4a99e524fb86a4539435a';
       legacy.profile.digest = 'sha256:fc73007bd03ff9088af4df481b57327e0881d0f38ab2a2dfb50d3b5fc13af533';
-      const {stableStringify} = await import('@proof-carrying-workflows/kernel');
+      const {stableStringify} = await import('@lindemannrock/pcw-kernel');
       const {digestBytes} = await import('../src/distribution.mjs');
       const bytes = Buffer.from(stableStringify(legacy));
       const expected = digestBytes(bytes);
@@ -816,7 +816,7 @@ test('guards installation identity through the packed consumer command', async (
       const bin = join(bins, 'pcw');
       await rename(bin, join(root, 'saved-bin'));
       try {
-        await symlink('../@proof-carrying-workflows/kernel/src/cli.mjs', bin);
+        await symlink('../@lindemannrock/pcw-kernel/src/cli.mjs', bin);
         await rejected(invoke('validate'), 'installation.bin-entry');
       } finally {
         await unlink(bin);

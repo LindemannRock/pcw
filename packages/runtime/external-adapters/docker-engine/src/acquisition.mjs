@@ -4,7 +4,7 @@ import {chmod, link, lstat, mkdir, open, realpath, unlink} from 'node:fs/promise
 import {join, resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 
-import {canonicalize, stableStringify} from '@proof-carrying-workflows/kernel';
+import {canonicalize, stableStringify} from '@lindemannrock/pcw-kernel';
 
 import {digestBytes, digestValue} from './digests.mjs';
 import {asDockerError, DockerEngineAdapterError} from './errors.mjs';

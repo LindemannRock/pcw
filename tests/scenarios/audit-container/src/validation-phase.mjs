@@ -6,12 +6,12 @@ import path from 'node:path';
 import {
   composeGitEvaluation,
   verifyEvaluationArtifact,
-} from '@proof-carrying-workflows/composition';
+} from '@lindemannrock/pcw-composition';
 import {
   evidenceRecordsFromArtifact,
   runGitEvidence,
   verifyEvidenceRunArtifact,
-} from '@proof-carrying-workflows/evidence';
+} from '@lindemannrock/pcw-evidence';
 import {readAndVerifyAuthorityBoundary} from './authority-boundary.mjs';
 import {readJson, sameValue, writeJson} from './container-support.mjs';
 import {SCENARIOS} from './constants.mjs';

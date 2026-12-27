@@ -14,25 +14,25 @@ import {isAbsolute, join, resolve, sep} from 'node:path';
 import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
 
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {
   canonicalSuiteAnchorPublication,
   computeSuiteAnchorPublicationDigest,
-} from '@proof-carrying-workflows/suite-anchor-custody/contracts';
-import {verifySuiteAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/verification';
+} from '@lindemannrock/pcw-suite-anchor-custody/contracts';
+import {verifySuiteAnchorPublication} from '@lindemannrock/pcw-suite-anchor-custody/verification';
 import {
   canonicalSuitePublicAnchorPublication,
   computeSuitePublicAnchorPublicationDigest,
-} from '@proof-carrying-workflows/suite-anchor-custody/public-contracts-v2';
-import {verifySuitePublicAnchorPublication} from '@proof-carrying-workflows/suite-anchor-custody/public-verification-v2';
+} from '@lindemannrock/pcw-suite-anchor-custody/public-contracts-v2';
+import {verifySuitePublicAnchorPublication} from '@lindemannrock/pcw-suite-anchor-custody/public-verification-v2';
 import {
   canonicalSuiteCheckpointTrustPolicy,
   computeSuiteCheckpointTrustPolicyDigest,
-} from '@proof-carrying-workflows/suite-checkpoint-anchor/contracts';
+} from '@lindemannrock/pcw-suite-checkpoint-anchor/contracts';
 import {
   canonicalSuitePublicCheckpointTrustPolicy,
   computeSuitePublicCheckpointTrustPolicyDigest,
-} from '@proof-carrying-workflows/suite-checkpoint-anchor/public-contracts-v2';
+} from '@lindemannrock/pcw-suite-checkpoint-anchor/public-contracts-v2';
 
 import {canonicalGitRepositoryPublicationReceipt} from './contracts.mjs';
 import {

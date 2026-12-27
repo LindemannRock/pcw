@@ -1,6 +1,6 @@
 # macOS Keychain signer adapter
 
-This private pilot adapter supplies the asynchronous callback required by `@proof-carrying-workflows/suite-checkpoint-anchor/external-signing`. Default and `./contracts` exports are pure. Key creation/import/inspection/deletion and signing are isolated in explicit capability entries.
+This private pilot adapter supplies the asynchronous callback required by `@lindemannrock/pcw-suite-checkpoint-anchor/external-signing`. Default and `./contracts` exports are pure. Key creation/import/inspection/deletion and signing are isolated in explicit capability entries.
 
 The adapter launches one absolute canonical SHA-256-checked native helper without a shell. The included Swift reference helper uses Security.framework generic-password items and CryptoKit Ed25519. Each item also binds the derived key ID in `kSecAttrGeneric`; lookup and deletion include that exact attribute so a concurrent service/account substitution with another key is not deleted. Requests travel only through stdin. Private PKCS#8 bytes and signing preimages never enter argv, environment, filesystem files, portable records, logs, or public errors. Stdout is limited to the public key, key ID, signature, or deletion result; stderr is discarded.
 

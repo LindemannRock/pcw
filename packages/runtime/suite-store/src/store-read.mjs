@@ -1,7 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {LAYOUT_ENTRIES, MAX_LEDGER_FILES, MAX_OBJECT_BYTES} from './constants.mjs';
 import {validateStoreManifest} from './contracts.mjs';
 import {digestBytes} from './digests.mjs';

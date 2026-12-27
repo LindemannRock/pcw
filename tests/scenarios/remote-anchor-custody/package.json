@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/remote-anchor-custody-validation",
+  "name": "@lindemannrock/pcw-remote-anchor-custody-validation",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,13 +12,13 @@
     "./scenario": "./src/scenario.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
-    "@proof-carrying-workflows/github-repository-custody-adapter": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0",
-    "@proof-carrying-workflows/macos-keychain-signer-adapter": "0.1.0",
-    "@proof-carrying-workflows/suite-anchor-custody": "0.1.0",
-    "@proof-carrying-workflows/suite-checkpoint-anchor": "0.1.0",
-    "@proof-carrying-workflows/suite-store": "0.1.0"
+    "@lindemannrock/pcw-authenticated-provenance": "0.1.0",
+    "@lindemannrock/pcw-github-repository-custody-adapter": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0",
+    "@lindemannrock/pcw-macos-keychain-signer-adapter": "0.1.0",
+    "@lindemannrock/pcw-suite-anchor-custody": "0.1.0",
+    "@lindemannrock/pcw-suite-checkpoint-anchor": "0.1.0",
+    "@lindemannrock/pcw-suite-store": "0.1.0"
   },
   "engines": {
     "node": ">=22"

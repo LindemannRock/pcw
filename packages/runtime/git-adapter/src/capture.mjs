@@ -6,7 +6,7 @@ import {
   canonicalize,
   compareStrings,
   getPathError,
-} from '@proof-carrying-workflows/kernel';
+} from '@lindemannrock/pcw-kernel';
 
 import {GitAdapterError, asGitAdapterError} from './errors.mjs';
 import {runGit} from './git-runner.mjs';

@@ -1,5 +1,5 @@
 {
-  "name": "@proof-carrying-workflows/macos-keychain-signer-adapter",
+  "name": "@lindemannrock/pcw-macos-keychain-signer-adapter",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,8 +16,8 @@
     "./signing": "./src/signing.mjs"
   },
   "dependencies": {
-    "@proof-carrying-workflows/authenticated-provenance": "0.1.0",
-    "@proof-carrying-workflows/kernel": "0.1.0"
+    "@lindemannrock/pcw-authenticated-provenance": "0.1.0",
+    "@lindemannrock/pcw-kernel": "0.1.0"
   },
   "engines": {
     "node": ">=22"

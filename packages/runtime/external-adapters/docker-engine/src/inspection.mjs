@@ -2,7 +2,7 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 
-import {canonicalize} from '@proof-carrying-workflows/kernel';
+import {canonicalize} from '@lindemannrock/pcw-kernel';
 
 import {dockerProcessEnvironment, validateDockerAdapterConfiguration, validateDockerRuntimeFacts} from './contracts.mjs';
 import {digestValue} from './digests.mjs';
