@@ -66,7 +66,7 @@ test('generated Codex metadata contains only the deterministic interface', async
 
 test('consumer documentation maps one canonical skill without editing repository policy', async () => {
   const readme = await source(README_PATH);
-  assert.match(readme, /\.codex\/skills\/proof-carrying-workflows\//u);
+  assert.match(readme, /\.agents\/skills\/proof-carrying-workflows\//u);
   assert.match(readme, /\.claude\/skills\/proof-carrying-workflows\//u);
   assert.match(readme, /No `AGENTS\.md` or `CLAUDE\.md` change is required/u);
   assert.match(readme, /adopter-owned repository policy/u);

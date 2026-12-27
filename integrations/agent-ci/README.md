@@ -12,8 +12,10 @@ Copy or link the [complete skill folder](skill/proof-carrying-workflows/) to the
 
 | Consumer | Repository-local destination |
 | --- | --- |
-| Codex | `.codex/skills/proof-carrying-workflows/` |
+| Codex | `.agents/skills/proof-carrying-workflows/` |
 | Claude Code | `.claude/skills/proof-carrying-workflows/` |
+
+Start a new session from the project root and check that the agent lists `proof-carrying-workflows` among its available skills.
 
 For a personal setup, use your agent’s user-level skills directory. No `AGENTS.md` or `CLAUDE.md` change is required. Both files remain adopter-owned repository policy.
 
