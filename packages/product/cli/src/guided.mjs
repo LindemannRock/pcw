@@ -10,7 +10,7 @@ import {runPcwCli} from '@proof-carrying-workflows/orchestrator/cli-api';
 import {runDiscovery} from './discover.mjs';
 import {changes, explain, shopIntro} from './demo.mjs';
 import {runInstallationCli} from './installation-cli.mjs';
-import {installationLine, projectReport, projectStatus, progressLine, prioritized, suiteLines} from './project.mjs';
+import {candidateLine, installationLine, projectReport, projectStatus, progressLine, prioritized, suiteLines} from './project.mjs';
 import {displayPath, runStatusCli} from './status-cli.mjs';
 
 const labels = {
@@ -61,7 +61,7 @@ function heading(target, report) {
     savedRuns && savedRuns + (savedRuns === 1 ? ' saved handoff (unchecked)' : ' saved handoffs (unchecked)'),
     first && displayPath(first.question.slice(0, 90)) + ' · ' + (first.review ? reviewLabel(first.review) : 'Draft') +
       (first.comparison === 'matched' ? '' : ' · Historical only · ' + first.impact),
-    ...workLines(report.work), ...suiteLines(report.suite, report.guidance), 'Next: ' + report.nextAction].filter(Boolean).join('\n');
+    candidateLine(checkout), ...workLines(report.work), ...suiteLines(report.suite, report.guidance), 'Next: ' + report.nextAction].filter(Boolean).join('\n');
 }
 
 // Only recognize the exact, data-only handoff printed by status. Never evaluate shell input.

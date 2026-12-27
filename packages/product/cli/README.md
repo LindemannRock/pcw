@@ -22,11 +22,12 @@ Use this for a task that may span sessions. With permission to keep private note
 
 1. Run `pcw status --json`. For a separate checkout include `--target DIR` on every command. Check `result.work.tasks` for the relevant ID. An empty list or absent field tells you nothing about work saved elsewhere.
 2. Run `pcw work show ticket-42 --json` to read that task privately. Verify the original decision against its source. Check each history entry’s comparison. A matching checkout means only that PCW captured the same files. External dependencies, ignored inputs and environment may still differ. Changed or unknown inputs need rechecking before reuse.
-3. To start a task, choose a short lowercase ID and pipe a JSON object to `pcw work save ticket-42 --json`. Use `result.checkout.snapshot` from the candidate actually checked. Compare status before and after testing. If it changed, investigate before attaching a result.
+3. To start a task, choose a short lowercase ID and pipe a JSON object to `pcw work save ticket-42 --json`. Copy both `result.checkout.snapshot` and `result.checkout.candidate` from the checkout actually checked. Compare status before and after testing. If it changed, investigate before attaching a result.
 
 ```json
 {
   "snapshot": "<snapshot from status>",
+  "candidate": {"branch": "main", "commit": "<full commit from status>"},
   "intent": {
     "request": "Preserve underscores in slugs.",
     "source": "Owner ticket 42",
@@ -41,6 +42,16 @@ Use this for a task that may span sessions. With permission to keep private note
 For later saves, replace the entire `intent` field with `"checkpoint": "<checkpoint from show>"`. Retain the original request. Start another task for a changed mandate. Each save includes its own progress, checks and next step. Use `passed`, `failed`, `pending` or `inconclusive`, or an empty list for no checks. Inputs and saved records are each limited to 32 KiB. On conflict or an interrupted save, inspect the latest record before retrying. If history is on hold, stop writers, preserve the files and compare with a trusted backup.
 
 Notes live under `PCW_LOCAL_DIR` (default `~/.pcw-local`) in a private directory ending in `.work`, keyed to the physical checkout. Keep secrets out of notes and IDs. Status includes IDs and reported outcomes. The full history is plain text and stays local. Copying or cloning the checkout does not transfer it. Checksums and chained revisions catch accidental edits. They cannot authenticate a writer or prove that the newest record was retained. Notes grant no permissions, change no reviews and never establish a passing claim.
+
+### Branches and team handoffs
+
+Status identifies the checked-out branch and full commit in `checkout.candidate`. A detached HEAD has a null branch. The first save requires this object. Include it again when the branch or commit changes, and when continuing notes saved by an older client. A stale object is rejected. If you see `work.confirm-target`, verify that the owner’s request applies to the new target before supplying the updated object. If the mandate changed, start a separate task.
+
+Use `work show` to compare the current checkout with each saved revision. The `files` field compares captured inputs. The `target` field compares branch and commit. Equal files can belong to different branches. Committing a dirty tree changes the snapshot format, so PCW may report the file comparison as unknown even when the bytes were preserved. Older notes retain their history and have an unknown target. Switching back to the original checkout does not create a new approval.
+
+For teams, share safe project rules through Git and keep local notes private. Assign one writer to each shared decision history. Never combine ledger files through Git. If two histories diverge, preserve both and reconcile the decisions against the authoritative checkpoint. A clone or linked worktree has its own local identity. Obtain an authorized handoff separately.
+
+Before merging, identify the reviewed source, current destination, merge base and combined result. Recheck affected inputs after a moving tip, conflict resolution, rebase, squash or cherry-pick. Suite live checks include the actual branch and commit for each readable mapped target. Their match still describes the recorded snapshot. Confirm the intended destination and any revision-specific approvals separately. PCW does not fetch remote tips or determine which branch will ship. Treat branch names and commit IDs in status output as potentially private.
 
 ### Back up and restore implementation notes
 

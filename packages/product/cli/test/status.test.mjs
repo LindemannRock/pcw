@@ -450,7 +450,16 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.equal(initial.liveTargets, 'unchecked');
   const live = ['--live', 'consumer=' + project, '--live', 'base=' + base];
   const hold = reason => error => error.code === 1 && JSON.parse(error.stdout).result.checks.some(row => row.status === reason);
-  assert.equal((await report(...live, '--strict')).liveTargets, 'matched');
+  const attached = await report(...live, '--strict');
+  assert.equal(attached.liveTargets, 'matched');
+  const branch = await git(base, 'branch', '--show-current');
+  assert.deepEqual(attached.checks.find(row => row.targetId === 'base').candidate, {branch, commit: first});
+  await git(base, 'switch', '-q', '--detach');
+  const detached = await report(...live, '--strict');
+  assert.equal(detached.liveTargets, 'matched');
+  assert.deepEqual(detached.checks.find(row => row.targetId === 'base').candidate, {branch: null, commit: first});
+  assert.match((await status(...live)).stdout, /base: matched .*detached HEAD/u);
+  await git(base, 'switch', '-q', branch);
   await assert.rejects(report(...live.slice(0, 2)), hold('missing-root'));
   await assert.rejects(report(...live, '--live', 'unknown=' + root), hold('unobserved'));
   await assert.rejects(report(...live.slice(0, 2), '--live', 'base=' + join(root, 'absent')), hold('unreadable'));

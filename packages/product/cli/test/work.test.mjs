@@ -5,6 +5,8 @@ import {chmod, link, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename,
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
+import {stableStringify} from '@proof-carrying-workflows/kernel';
+import {digestBytes} from '../src/distribution.mjs';
 import {buildStandaloneArchive} from '../scripts/build.mjs';
 
 test('an installed agent can resume private work without transferring permission or passing checks to another tree', async t => {
@@ -36,14 +38,18 @@ test('an installed agent can resume private work without transferring permission
   const clean = status().checkout.snapshot;
   const path = join(target, 'feature.txt');
   await writeFile(path, 'one');
-  const snapshot = status().checkout.snapshot;
+  const {snapshot, candidate} = status().checkout;
   assert.notEqual(clean, snapshot);
   const intent = {request: 'private request', source: 'ticket 42', limits: 'No commit or independent sign-off.'};
-  const first = {snapshot, intent, progress: 'Implemented locally', next: 'Check integration',
+  const first = {snapshot, candidate, intent, progress: 'Implemented locally', next: 'Check integration',
     checks: [{name: 'unit', result: 'passed', detail: 'private report'}, {name: 'integration', result: 'pending', detail: 'offline'}]};
   assert.equal(save({...first, snapshot: clean}, 1).error.code, 'work.checkout-changed');
   assert.equal(save({...first, approved: true}, 2).error.code, 'work.input');
   assert.equal(call(['work', 'save', 'task'], '{"intent":null,' + JSON.stringify(first).slice(1), 2).error.code, 'work.input');
+  run(target, 'git', ['switch', '-qc', 'unintended']);
+  assert.equal(save({...first, candidate: undefined}, 1).error.code, 'work.confirm-target');
+  assert.equal(save(first, 1).error.code, 'work.checkout-changed');
+  run(target, 'git', ['switch', '-q', candidate.branch]);
   const {checkpoint} = save(first).result;
   const older = join(root, 'older');
   const oldPin = call(['work', 'backup', older]).result.checkpoint;
@@ -65,6 +71,46 @@ test('an installed agent can resume private work without transferring permission
   assert.deepEqual(show().history.map(row => row.comparison), ['changed', 'matched']);
   assert.deepEqual(show().intent, intent);
   assert.deepEqual(status().work.tasks[0].reported, ['failed']);
+  await t.test('same files on a different branch, commit or detached HEAD require a target decision', async () => {
+    const git = (...args) => run(target, 'git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', ...args]);
+    const saved = show();
+    const original = saved.currentCandidate;
+    const resume = {...next, checkpoint: saved.checkpoint};
+    assert.equal(saved.target, 'matched');
+    git('switch', '-qc', 'team/other');
+    const other = show();
+    assert.equal(other.files, 'matched');
+    assert.equal(other.target, 'branch-changed');
+    assert.equal(other.comparison, 'changed');
+    assert.equal(other.currentCandidate.branch, 'team/other');
+    assert.equal(other.currentCandidate.commit, original.commit);
+    assert.equal(save(resume, 1).error.code, 'work.confirm-target');
+    assert.equal(save({...resume, candidate: original}, 1).error.code, 'work.checkout-changed');
+    git('switch', '-q', '--detach');
+    assert.equal(show().currentCandidate.branch, null);
+    assert.equal(save(resume, 1).error.code, 'work.confirm-target');
+    git('switch', '-q', original.branch);
+    assert.equal(show().comparison, 'matched');
+    git('commit', '--allow-empty', '-qm', 'same tree at a later commit');
+    const changed = status();
+    assert.equal(changed.work.tasks[0].files, 'matched');
+    assert.equal(changed.work.tasks[0].target, 'commit-changed');
+    assert.equal(save(resume, 1).error.code, 'work.confirm-target');
+    git('add', 'feature.txt');
+    git('commit', '-qm', 'commit identical working files');
+    const committed = status().checkout;
+    assert.equal(show().files, 'unknown');
+    assert.equal(show().target, 'commit-changed');
+    git('switch', '-qc', 'team/emoji-👩‍💻');
+    const unicode = status().checkout;
+    assert.equal(unicode.candidate.branch, 'team/emoji-👩‍💻');
+    assert.equal(save({...resume, snapshot: unicode.snapshot, candidate: unicode.candidate}).result.revision, 2);
+    assert.equal(show().comparison, 'matched');
+    assert.equal(show().history[1].target, 'branch-changed');
+    assert.deepEqual(show().history[1].candidate, original);
+    assert.equal(save({...resume, snapshot: unicode.snapshot, candidate: unicode.candidate}, 1).error.code, 'work.conflict');
+    assert.equal(unicode.snapshot, committed.snapshot);
+  });
   const clone = join(root, 'clone');
   run(root, 'git', ['clone', '-q', '--no-local', target, clone]);
   assert.equal(call(['status'], undefined, 0, clone).result.work, undefined);
@@ -74,7 +120,7 @@ test('an installed agent can resume private work without transferring permission
     const backup = join(root, 'backup');
     const rescue = join(root, 'rescue');
     const temp = join(directory, '.pcw-414aa18d-4749-4415-a392-b97feb2592a3.tmp');
-    const latest = join(directory, 'task.00000001.json');
+    const latest = join(directory, 'task.00000002.json');
     const prior = show();
     const checkpoint = status().work.checkpoint;
     const restore = ['work', 'restore', backup, '--expected', checkpoint];
@@ -100,7 +146,7 @@ test('an installed agent can resume private work without transferring permission
     assert.equal(status(1).work.reason, 'linked-save');
     assert.equal(create(rescue).result.recoveredLinks, 1);
     assert.equal((await lstat(latest)).nlink, 2);
-    assert.equal((await lstat(join(rescue, 'task.00000001.json'))).nlink, 1);
+    assert.equal((await lstat(join(rescue, 'task.00000002.json'))).nlink, 1);
     assert.equal(call(restore, undefined, 1).error.code, 'work.destination-exists');
     assert.ok(call(restore, undefined, 1, clone).error);
     assert.equal(call(['status'], undefined, 0, clone).result.work, undefined);
@@ -112,7 +158,7 @@ test('an installed agent can resume private work without transferring permission
     await chmod(backup, 0o755);
     assert.ok(call(restore, undefined, 1).error);
     await chmod(backup, 0o700);
-    await rm(join(rescue, 'task.00000001.json'));
+    await rm(join(rescue, 'task.00000002.json'));
     assert.equal(call(['work', 'restore', rescue, '--expected', checkpoint], undefined, 1).error.code, 'work.checkpoint-mismatch');
     assert.equal(status(1).work.reason, 'missing-history');
     await mkdir(directory, {mode: 0o700});
@@ -127,19 +173,36 @@ test('an installed agent can resume private work without transferring permission
     await rename(moved, target);
     env.PCW_LOCAL_DIR = join(root, 'relocated');
     assert.equal(status().work, undefined);
-    assert.equal(save(next, 1).error.code, 'work.conflict');
+    assert.equal(save({...next, snapshot: status().checkout.snapshot}, 1).error.code, 'work.conflict');
     await assert.rejects(lstat(env.PCW_LOCAL_DIR), {code: 'ENOENT'});
     assert.equal(call(restore).result.checkpoint, checkpoint);
     assert.deepEqual(show(), prior);
     env.PCW_LOCAL_DIR = local;
     assert.deepEqual(show(), prior);
   });
+  await t.test('older records keep their original checkpoint and require explicit target selection', async () => {
+    const current = status().checkout;
+    const {candidate: unused, ...data} = first;
+    const record = {version: 1, key: directory.slice(local.length + 1, -5), id: 'legacy',
+      revision: 0, created: Date.now(), data: {...data, snapshot: clean}};
+    const checksum = digestBytes(stableStringify(record));
+    await writeFile(join(directory, 'legacy.00000000.json'), JSON.stringify({record, checksum}), {mode: 0o600});
+    const inspect = () => call(['work', 'show', 'legacy']).result;
+    assert.equal(inspect().checkpoint, checksum);
+    assert.equal(inspect().target, 'unknown');
+    assert.equal(inspect().comparison, 'changed');
+    const append = {...next, snapshot: current.snapshot, checkpoint: checksum};
+    assert.equal(call(['work', 'save', 'legacy'], JSON.stringify(append), 1).error.code, 'work.confirm-target');
+    call(['work', 'save', 'legacy'], JSON.stringify({...append, candidate: current.candidate}));
+    assert.equal(inspect().comparison, 'matched');
+    assert.equal(inspect().history[0].candidate, null);
+  });
   const temp = join(directory, '.pcw-interrupted.tmp');
   await writeFile(temp, 'partial');
   assert.equal(status(1).work.status, 'hold');
   await rm(temp);
-  assert.equal(show().revision, 1);
-  const latest = join(directory, 'task.00000001.json');
+  assert.equal(show().revision, 2);
+  const latest = join(directory, 'task.00000002.json');
   const bytes = await readFile(latest, 'utf8');
   await writeFile(latest, bytes.replace('failed', 'passed'));
   assert.equal(status(1).work.status, 'hold');

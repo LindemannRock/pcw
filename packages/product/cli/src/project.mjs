@@ -1,10 +1,10 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {compareFiles, identity, notebook, requestText, versions} from './notebook.mjs';
+import {compareFiles, identity, inspectCandidate, notebook, requestText, versions} from './notebook.mjs';
 import {workStatus, workLines} from './work.mjs';
 import {reviewFor, reviewLabel, stepFor} from './review.mjs';
 import {guidanceFor, projectConfig} from './workflow-sources.mjs';
 import {configuredSuite} from './configured-suite.mjs';
-import {displayPath} from './status-cli.mjs';
+import {candidateLabel, displayPath} from './status-cli.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
 import {inspectCheckout} from '@proof-carrying-workflows/suite-store/tracking';
@@ -38,7 +38,7 @@ export async function projectReport(target, {diagnostics = false, includeEvidenc
   const installation = await setupState();
   let checkout;
   try {
-    const snapshot = await inspectCheckout(resolve(target));
+    const snapshot = await (diagnostics ? inspectCheckout : inspectCandidate)(resolve(target));
     checkout = {...snapshot, status: snapshot.changeCount ? 'dirty' : 'clean'};
   } catch {
     checkout = {status: 'unavailable'};
@@ -160,6 +160,10 @@ export async function projectStatus(target, includeEvidence = false) {
   return {...project, ...(guidance && {guidance}), ...(suite && {suite, claims: suite.evaluation?.status ?? 'unchecked'}), nextAction};
 }
 
+export function candidateLine(checkout) {
+  return checkout.candidate ? 'Checked out: ' + candidateLabel(checkout.candidate) : '';
+}
+
 export function suiteLines(suite, guidance) {
   const lines = [];
   if (guidance?.status === 'hold') lines.push('Guidance on hold: ' + guidance.ref);
@@ -168,6 +172,10 @@ export function suiteLines(suite, guidance) {
   if (suite?.evaluation) {
     lines.push('Recorded claims: ' + suite.evaluation.status + '. Live targets: ' + suite.liveTargets +
       '. Dependency review: ' + suite.dependencyReview.status + '.');
+    const detached = suite.checks?.filter(row => row.candidate?.branch === null) ?? [];
+    if (detached.length) lines.push('Detached targets: ' + detached.slice(0, 5).map(row =>
+      row.targetId + ' at ' + row.candidate.commit.slice(0, 12)).join(', ') +
+      (detached.length > 5 ? ' and ' + (detached.length - 5) + ' more' : '') + '. Confirm the intended revision.');
     const groups = new Map();
     for (const row of suite.evaluation.results) {
       if (!groups.has(row.status)) groups.set(row.status, []);
@@ -206,6 +214,7 @@ export async function runProjectCli([command, ...args], io) {
     if (installation.status === 'valid') lines.push('Installation digest: ' + installation.installationDigest);
     if (checkout.snapshot) lines.push('Snapshot: ' + checkout.snapshot);
   } else {
+    if (checkout.candidate) lines.push(candidateLine(checkout));
     lines.push(...workLines(result.work));
     if (result.requests.length) lines.push(progressLine(result));
     const ordered = prioritized(result.requests);

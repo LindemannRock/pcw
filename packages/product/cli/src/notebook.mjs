@@ -7,6 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {promisify} from 'node:util';
+import {inspectCheckout} from '@proof-carrying-workflows/suite-store/tracking';
 import {digestBytes} from './distribution.mjs';
 
 // A same-filesystem rename preserves this physical identity. A copy must not
@@ -54,6 +55,24 @@ async function git(cwd, ...args) {
     cwd, encoding: 'utf8', timeout: 5000, env: {PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null'},
   });
   return stdout;
+}
+
+// A tree digest cannot tell two branches or equal-tree revisions apart.
+// Keep this local to the handoff. It never changes portable snapshot identities.
+async function head(target) {
+  const output = await git(target, 'rev-parse', 'HEAD', '--symbolic-full-name', 'HEAD');
+  const [commit, ref, end, ...extra] = output.split('\n');
+  if (end !== '' || extra.length || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u.test(commit) ||
+      !(ref === 'HEAD' || ref.startsWith('refs/heads/')) || ref.includes('\uFFFD')) throw Error('Unknown Git target.');
+  return {commit, branch: ref === 'HEAD' ? null : ref.slice('refs/heads/'.length)};
+}
+
+export async function inspectCandidate(target) {
+  const candidate = await head(target);
+  const checkout = await inspectCheckout(target);
+  const after = await head(target);
+  if (candidate.commit !== after.commit || candidate.branch !== after.branch) throw Error('Git target changed.');
+  return {...checkout, candidate};
 }
 
 // Do not edit tracked ignore rules or change the snapshot the user saved.

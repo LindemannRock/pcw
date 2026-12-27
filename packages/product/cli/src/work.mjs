@@ -3,10 +3,9 @@ import {randomUUID} from 'node:crypto';
 import {lstat, mkdtemp, readdir, realpath, rename} from 'node:fs/promises';
 import {dirname, join, resolve, sep} from 'node:path';
 import {stableStringify} from '@proof-carrying-workflows/kernel';
-import {inspectCheckout} from '@proof-carrying-workflows/suite-store/tracking';
 import {parseObject} from './discover.mjs';
 import {digestBytes} from './distribution.mjs';
-import {directory, identity, privateFolder, publishWorkRecord, readWorkRecord, workFolder} from './notebook.mjs';
+import {directory, identity, inspectCandidate, privateFolder, publishWorkRecord, readWorkRecord, workFolder} from './notebook.mjs';
 
 export const usage = `Usage: pcw work show ID [--target DIR] --json
        pcw work save ID [--target DIR] --json
@@ -16,7 +15,10 @@ Stop writers. Use a new absolute backup directory outside storage and repositori
 Retain the returned checkpoint separately. Restore only to absent or empty private work storage
 for the same physical checkout. These commands cover implementation notes only.
 Use a short lowercase task ID. Save reads JSON from stdin. First save:
-{"snapshot":"...","intent":{"request":"...","source":"...","limits":"..."},"progress":"...","checks":[{"name":"...","result":"passed","detail":"..."}],"next":"..."}
+{"snapshot":"...","candidate":{"branch":"main","commit":"..."},"intent":{"request":"...","source":"...","limits":"..."},"progress":"...","checks":[{"name":"...","result":"passed","detail":"..."}],"next":"..."}
+Supply candidate from status (branch and commit) to bind the intended target.
+Required at first save, after branch or commit changes, or for older unbound notes. Confirm
+the new target against the owner's instructions before continuing.
 Later saves replace intent with checkpoint from show. Each save describes only
 that snapshot. Check results: passed, failed, pending, inconclusive. Use [] for none.
 Private reported context only. No permissions, commits or approvals are issued.
@@ -31,8 +33,20 @@ const digest = data => digestBytes(stableStringify(data));
 const snapshot = value => typeof value === 'string' && /^(?:git-tree:sha1:[a-f0-9]{40}|git-(?:tree|worktree):sha256:[a-f0-9]{64})$/u.test(value);
 const permission = 'Reported context only. Verify the owner source and current instructions. No action is authorized by this note.';
 
+function sameTarget(a, b) {
+  return Boolean(a && b && a.branch === b.branch && a.commit === b.commit);
+}
+
 function valid(data, first) {
-  return exact(data, ['snapshot', first ? 'intent' : 'checkpoint', 'progress', 'checks', 'next']) &&
+  const fields = ['snapshot', first ? 'intent' : 'checkpoint', 'progress', 'checks', 'next'];
+  if (data?.candidate !== undefined) {
+    fields.push('candidate');
+    if (!exact(data.candidate, ['branch', 'commit'])) return false;
+    const {branch, commit} = data.candidate;
+    if (typeof commit !== 'string' || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/u.test(commit) ||
+        !(branch === null || (typeof branch === 'string' && branch.length > 0 && branch.length <= 4096 && !/\p{Cc}/u.test(branch)))) return false;
+  }
+  return exact(data, fields) &&
     snapshot(data.snapshot) && text(data.progress) && text(data.next) &&
     (first ? exact(data.intent, ['request', 'source', 'limits']) && Object.values(data.intent).every(text)
       : typeof data.checkpoint === 'string' && /^sha256:[0-9a-f]{64}$/u.test(data.checkpoint)) &&
@@ -125,7 +139,7 @@ async function inspectHistory(folder, key, rescue = false) {
     if (!exact(saved, ['record', 'checksum']) || saved.checksum !== digest(saved.record)) throw Error();
     const {record} = saved;
     if (!exact(record, ['version', 'key', 'id', 'revision', 'created', 'data']) ||
-        record.version !== 1 || record.key !== key || record.id !== id || record.revision !== events.length ||
+        record.version !== (record.data?.candidate ? 2 : 1) || record.key !== key || record.id !== id || record.revision !== events.length ||
         !Number.isSafeInteger(record.created) || !valid(record.data, events.length === 0) ||
         (events.length && record.data.checkpoint !== digest(events.at(-1)))) throw Error();
     events.push(record);
@@ -139,10 +153,22 @@ async function inspectHistory(folder, key, rescue = false) {
 
 const filename = (id, revision) => id + '.' + String(revision).padStart(8, '0') + '.json';
 
+function comparison(data, checkout) {
+  // Dirty snapshots include their baseline. Committing identical bytes changes
+  // the identifier without establishing that the working files changed.
+  const comparable = (data.candidate && data.candidate.commit === checkout.candidate?.commit) ||
+    (data.snapshot.startsWith('git-tree:') && checkout.snapshot?.startsWith('git-tree:'));
+  const files = !checkout.snapshot ? 'unknown' : data.snapshot === checkout.snapshot ? 'matched'
+    : comparable ? 'changed' : 'unknown';
+  const target = !data.candidate || !checkout.candidate ? 'unknown'
+    : data.candidate.branch !== checkout.candidate.branch ? 'branch-changed'
+    : data.candidate.commit !== checkout.candidate.commit ? 'commit-changed' : 'matched';
+  return {files, target, comparison: files === 'changed' ? 'changed' : target === 'matched' ? files : target === 'unknown' ? 'unknown' : 'changed'};
+}
+
 function summary(events, checkout) {
   const {id, revision, created, data} = events.at(-1);
-  const comparison = !checkout.snapshot ? 'unknown' : data.snapshot === checkout.snapshot ? 'matched' : 'changed';
-  return {id, revision, created, comparison, reported: data.checks.map(check => check.result)};
+  return {id, revision, created, ...comparison(data, checkout), reported: data.checks.map(check => check.result)};
 }
 
 export async function workStatus(target, checkout) {
@@ -166,7 +192,7 @@ export function workLines(work) {
   if (!work) return [];
   if (work.status === 'hold') return [work.nextAction];
   return ['Implementation notes (reported only): ' + work.tasks.length,
-    ...work.tasks.slice(0, 5).map(task => task.id + ' · checkout ' + task.comparison +
+    ...work.tasks.slice(0, 5).map(task => task.id + ' · files ' + task.files + ' · target ' + task.target +
       ' · ' + (task.reported.length ? [...new Set(task.reported)].join(', ') : 'no checks reported'))];
 }
 
@@ -211,24 +237,31 @@ export async function workCli(args, io, setupState) {
   try {
     if ((await setupState()).status !== 'valid') return respond('setup', 1);
     if (transfer) return await transferWork(target, id, expected, respond);
-    const checkout = await inspectCheckout(target).catch(() => ({}));
-    if (save && data.snapshot !== checkout.snapshot) return respond('checkout-changed', 1);
+    const checkout = await inspectCandidate(target).catch(() => ({}));
+    if (save && data.intent && !data.candidate) return respond('confirm-target', 1);
+    if (save && (data.snapshot !== checkout.snapshot || (data.candidate && !sameTarget(data.candidate, checkout.candidate)))) return respond('checkout-changed', 1);
     const {tasks, folder, key} = await history(target, save && Boolean(data.intent));
     const events = tasks.get(id) ?? [];
     if (!save) {
       if (!events.length) return respond('not-found', 1);
       return respond({...summary(events, checkout), permission, checkpoint: digest(events.at(-1)),
-        intent: events[0].data.intent, history: events.map(({created, data}) => ({
+        currentCandidate: checkout.candidate ?? null, intent: events[0].data.intent, history: events.map(({created, data}) => ({
           created, snapshot: data.snapshot, progress: data.progress, checks: data.checks, next: data.next,
-          comparison: !checkout.snapshot ? 'unknown' : checkout.snapshot === data.snapshot ? 'matched' : 'changed',
+          candidate: data.candidate ?? null, ...comparison(data, checkout),
         }))});
     }
     if (events.length ? data.checkpoint !== digest(events.at(-1)) : !data.intent) return respond('conflict', 1);
+    if (events.length && !sameTarget(events.at(-1).data.candidate, checkout.candidate) && !data.candidate) {
+      return respond('confirm-target', 1);
+    }
     const revision = events.length;
-    const record = {version: 1, key, id, revision, created: Date.now(), data};
+    const record = {version: 2, key, id, revision, created: Date.now(), data: {...data, candidate: checkout.candidate}};
+    if (!valid(record.data, !revision)) return respond('checkout-changed', 1);
     const bytes = JSON.stringify({record, checksum: digest(record)});
     if (Buffer.byteLength(bytes) > 32768) return respond('input', 2);
-    if (await identity(target) !== key || (await inspectCheckout(target)).snapshot !== data.snapshot) return respond('checkout-changed', 1);
+    const latest = await inspectCandidate(target);
+    if (await identity(target) !== key || latest.snapshot !== data.snapshot ||
+        !sameTarget(latest.candidate, checkout.candidate)) return respond('checkout-changed', 1);
     // One exclusive destination per revision. Two writers cannot both advance it.
     await privateFolder(marker(folder), true);
     await publishWorkRecord(join(folder, filename(id, revision)), bytes);

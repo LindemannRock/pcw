@@ -67,7 +67,7 @@ function parse(argv) {
 }
 
 async function checkLive(roots, details, state) {
-  const {inspectCheckout} = await import('@proof-carrying-workflows/suite-store/tracking');
+  const {inspectCandidate} = await import('./notebook.mjs');
   const ids = new Set();
   for (const row of details) {
     ids.add(row.targetId);
@@ -83,9 +83,9 @@ async function checkLive(roots, details, state) {
       continue;
     }
     try {
-      const {snapshot, changeCount} = await inspectCheckout(path);
+      const {snapshot, changeCount, candidate} = await inspectCandidate(path);
       const status = changeCount ? 'dirty' : snapshot !== expected ? 'changed' : 'matched';
-      checks.push({targetId, expected, snapshot, changeCount, status});
+      checks.push({targetId, expected, snapshot, changeCount, status, candidate});
     } catch {
       checks.push({targetId, status: 'unreadable'});
     }
@@ -155,6 +155,11 @@ export function displayPath(path) {
     '\\u{' + char.codePointAt(0).toString(16) + '}');
 }
 
+export function candidateLabel(current) {
+  return (current.branch === null ? 'detached HEAD' : displayPath(current.branch)) +
+    ' at ' + current.commit.slice(0, 12);
+}
+
 function human(result) {
   const lines = [];
   if (result.kind === 'run') {
@@ -176,7 +181,8 @@ function human(result) {
     lines.push('Recorded claims: ' + evaluation.status + '. Live targets: ' + result.liveTargets + '.',
       'Checkpoint: ' + evaluation.checkpointDigest, 'Expectations: ' + evaluation.expectationSetId);
     if (result.checks) {
-      for (const row of result.checks) lines.push('  ' + row.targetId + ': ' + row.status);
+      for (const row of result.checks) lines.push('  ' + row.targetId + ': ' + row.status +
+        (row.candidate ? ' · ' + candidateLabel(row.candidate) : ''));
     } else lines.push('Recorded history only. Add --live ID=DIR for each checkout to compare it now.');
     if (result.requirementsDigest) lines.push('Requirements: ' + result.requirementsDigest);
     if (result.dependencyReview) {
