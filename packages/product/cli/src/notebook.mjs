@@ -120,7 +120,7 @@ async function save(path, data) {
   } finally { await unlink(temp); }
 }
 
-async function read(path) {
+async function read(path, canonical = false) {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     let info = await file.stat();
@@ -131,7 +131,10 @@ async function read(path) {
     }
     if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid() || (info.mode & 0o077) ||
         info.size > 32768) throw Error('Unsafe note.');
-    return JSON.parse(await file.readFile('utf8'));
+    const bytes = await file.readFile();
+    const value = JSON.parse(new TextDecoder('utf8', {fatal: true}).decode(bytes));
+    if (canonical && !bytes.equals(Buffer.from(JSON.stringify(value)))) throw Error('Invalid private record.');
+    return value;
   } finally { await file.close(); }
 }
 
@@ -398,3 +401,10 @@ export async function withRequestLock(note, operation) {
     await unlink(path);
   }
 }
+
+// Implementation notes stay outside both the checkout and the review ledger.
+export async function workFolder(target, create) {
+  return folder(await directory(create, target) + '.work', create);
+}
+export const readWorkRecord = path => read(path, true);
+export const publishWorkRecord = save;

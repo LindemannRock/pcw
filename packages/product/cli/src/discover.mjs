@@ -41,31 +41,35 @@ export async function readObject(path, optional = false) {
     check(length <= maxBytes && length === after.size && stats.mtimeMs === after.mtimeMs, 'discover.unsafe-file');
     try {
       const text = new TextDecoder('utf-8', {fatal: true}).decode(buffer.subarray(0, length));
-      const value = JSON.parse(text);
-      if (!object(value)) throw new Error();
-      // JSON.parse already validated syntax. Each colon outside a string is
-      // one property. Duplicate names collapse on parse, reducing this count.
-      let keys = 0;
-      let quoted = false;
-      for (let i = 0; i < text.length; i++) {
-        if (quoted && text[i] === '\\') i++;
-        else if (text[i] === '"') quoted = !quoted;
-        else if (!quoted && text[i] === ':') keys++;
-      }
-      const stack = [value];
-      while (stack.length) {
-        const item = stack.pop();
-        if (!Array.isArray(item)) keys -= Object.keys(item).length;
-        for (const child of Object.values(item)) {
-          if (child !== null && typeof child === 'object') stack.push(child);
-        }
-      }
-      if (keys !== 0) throw new Error();
-      return value;
+      return parseObject(text);
     } catch {
       throw new SuiteStoreError('discover.invalid-json');
     }
   } finally { await handle.close(); }
+}
+
+export function parseObject(text) {
+  const value = JSON.parse(text);
+  if (!object(value)) throw new Error();
+  // JSON.parse already validated syntax. Each colon outside a string is
+  // one property. Duplicate names collapse on parse, reducing this count.
+  let keys = 0;
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    if (quoted && text[i] === '\\') i++;
+    else if (text[i] === '"') quoted = !quoted;
+    else if (!quoted && text[i] === ':') keys++;
+  }
+  const stack = [value];
+  while (stack.length) {
+    const item = stack.pop();
+    if (!Array.isArray(item)) keys -= Object.keys(item).length;
+    for (const child of Object.values(item)) {
+      if (child !== null && typeof child === 'object') stack.push(child);
+    }
+  }
+  if (keys !== 0) throw new Error();
+  return value;
 }
 
 export function addMapping(candidates, value) {

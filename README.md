@@ -78,6 +78,8 @@ This [demonstration](tests/scenarios/suite-store-governance/) uses the repositor
 
 ## Working with agents and CI
 
+For implementation work, an agent can [save a private handoff](packages/product/cli/README.md#resume-implementation-work) with the owner’s request, limits, progress and reported checks. A later session can compare the saved snapshot with the live checkout before deciding what to repeat.
+
 To prepare a review, use [the draft commands](packages/product/cli/README.md#register-a-reviewed-claim) to fill in IDs and digests from your approved scope and stored history. Approval remains a separate decision.
 
 For a separate external run, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$RUNS" --run "$RUN_ID" --json`. For a [guarded handoff](packages/product/cli/README.md#check-a-saved-handoff), pass the saved event digest and expected writer separately. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.

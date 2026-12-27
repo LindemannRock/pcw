@@ -25,6 +25,7 @@
   "packages/product/cli/src/status-cli.mjs",
   "packages/product/cli/src/suite-cli.mjs",
   "packages/product/cli/src/terminal.mjs",
+  "packages/product/cli/src/work.mjs",
   "packages/product/cli/src/workflow-sources.mjs",
   "packages/runtime/git-adapter/src/capture.mjs",
   "packages/runtime/git-adapter/src/cli.mjs",

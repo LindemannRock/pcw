@@ -16,6 +16,32 @@ npm install --save-dev --save-exact ./lindemannrock-pcw-<version>.tgz
 
 Keep the archive in place for validation and reinstalls. If your exact version is available on npm, you can instead use `npm install --save-dev --save-exact @lindemannrock/pcw@<version>`. Registry installs need the cached archive for offline validation. If you clear the cache, run `npm ci` with registry access and the unchanged lockfile.
 
+## Resume implementation work
+
+Use this for a task that may span sessions. With permission to keep private notes, an agent can save the original request, its source, the limits on the work and a progress report. This is optional. PCW cannot recover an unsaved conversation.
+
+1. Run `pcw status --json`. For a separate checkout include `--target DIR` on every command. Check `result.work.tasks` for the relevant ID. An empty list or absent field tells you nothing about work saved elsewhere.
+2. Run `pcw work show ticket-42 --json` to read that task privately. Verify the original decision against its source. Check each history entry’s comparison. A matching checkout means only that PCW captured the same files. External dependencies, ignored inputs and environment may still differ. Changed or unknown inputs need rechecking before reuse.
+3. To start a task, choose a short lowercase ID and pipe a JSON object to `pcw work save ticket-42 --json`. Use `result.checkout.snapshot` from the candidate actually checked. Compare status before and after testing. If it changed, investigate before attaching a result.
+
+```json
+{
+  "snapshot": "<snapshot from status>",
+  "intent": {
+    "request": "Preserve underscores in slugs.",
+    "source": "Owner ticket 42",
+    "limits": "Edit the slug function and tests only. No commit, push or sign-off."
+  },
+  "progress": "Added a regression test. Existing code already preserves underscores.",
+  "checks": [{"name": "node --test", "result": "passed", "detail": "Two tests passed on Node 26."}],
+  "next": "Check adjacent underscores."
+}
+```
+
+For later saves, replace the entire `intent` field with `"checkpoint": "<checkpoint from show>"`. Retain the original request. Start another task for a changed mandate. Each save includes its own progress, checks and next step. Use `passed`, `failed`, `pending` or `inconclusive`, or an empty list for no checks. Inputs and saved records are each limited to 32 KiB. On conflict or an interrupted save, inspect the latest record before retrying. If history is on hold, stop writers, preserve the files and compare with a trusted backup.
+
+Notes live under `PCW_LOCAL_DIR` (default `~/.pcw-local`) in a private directory ending in `.work`, keyed to the physical checkout. Keep secrets out of notes and IDs. Status includes IDs and reported outcomes. The full history is plain text and stays local. Copying or cloning the checkout does not transfer it. Checksums and chained revisions catch accidental edits. They cannot authenticate a writer or prove that the newest record was retained. Notes grant no permissions, change no reviews and never establish a passing claim.
+
 ## Continue a local request
 
 From the directory with the verified local installation, start with a read-only summary. Use the same commands from a coding agent or a shell. For a linked checkout add `--target DIR` to each command. Keep the installation directory and private storage location consistent.

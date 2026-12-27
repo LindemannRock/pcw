@@ -1,5 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {compareFiles, identity, notebook, requestText, versions} from './notebook.mjs';
+import {workStatus, workLines} from './work.mjs';
 import {reviewFor, reviewLabel, stepFor} from './review.mjs';
 import {guidanceFor, projectConfig} from './workflow-sources.mjs';
 import {configuredSuite} from './configured-suite.mjs';
@@ -137,6 +138,8 @@ function describeRequest(request, checkout) {
 
 export async function projectStatus(target, includeEvidence = false) {
   const project = await projectReport(target, {includeEvidence});
+  const work = await workStatus(target, project.checkout);
+  if (work) project.work = work;
   let config;
   try {
     config = await projectConfig(target);
@@ -150,6 +153,9 @@ export async function projectStatus(target, includeEvidence = false) {
     !project.warning && !project.requests.length && !project.savedRuns;
   const nextAction = suite?.status === 'hold' ? suite.nextAction
     : idle && guidance?.status === 'hold' ? guidance.nextAction
+    : work?.status === 'hold' ? work.nextAction
+    : work && !project.warning && project.installation.status === 'valid' && project.checkout.snapshot &&
+        !project.requests.length && !project.savedRuns ? 'Read the relevant private note with pcw work show ID --json. Verify scope before acting.'
     : idle && suite ? suite.nextAction : project.nextAction;
   return {...project, ...(guidance && {guidance}), ...(suite && {suite, claims: suite.evaluation?.status ?? 'unchecked'}), nextAction};
 }
@@ -200,6 +206,7 @@ export async function runProjectCli([command, ...args], io) {
     if (installation.status === 'valid') lines.push('Installation digest: ' + installation.installationDigest);
     if (checkout.snapshot) lines.push('Snapshot: ' + checkout.snapshot);
   } else {
+    lines.push(...workLines(result.work));
     if (result.requests.length) lines.push(progressLine(result));
     const ordered = prioritized(result.requests);
     for (const {latest, history} of ordered.slice(0, 5)) {
@@ -218,5 +225,5 @@ export async function runProjectCli([command, ...args], io) {
   lines.push('Next: ' + nextAction);
   io.stdout.write(json ? stableStringify({ok: true, result}) : lines.join('\n') + '\n');
   return installation.status === 'blocked' ? 2 :
-    suite?.status === 'hold' || result.guidance?.status === 'hold' || result.warning || installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
+    result.work?.status === 'hold' || suite?.status === 'hold' || result.guidance?.status === 'hold' || result.warning || installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
 }

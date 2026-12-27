@@ -32,6 +32,7 @@ Start here:
   pcw                             Guided menu in an interactive terminal.
   pcw init                        Set up a local review profile with confirmation.
   pcw status [--target DIR]       Summarize local work and any configured suite.
+  pcw work --help                Recover or save private implementation progress.
   pcw request --help             Prepare, inspect or continue a local review.
   pcw continue                    Check a saved run handoff.
   pcw doctor [--target DIR]       Diagnose local installation and checkout.
@@ -91,6 +92,13 @@ if (!argv.length || (argv.length === 1 && ['init', 'continue', 'resume', 'demo']
   else {
     process.stderr.write(shortcuts.get(argv[0]) + '\n');
     process.exitCode = 2;
+  }
+} else if (topic === 'work' || argv[0] === 'work') {
+  const {workCli, usage} = await import('./work.mjs');
+  if (topic) process.stdout.write(usage);
+  else {
+    const {setupState} = await import('./project.mjs');
+    process.exitCode = await workCli(argv.slice(1), process, setupState);
   }
 } else if (topic === 'request' || argv[0] === 'request') {
   const {requestCli, usage} = await import('./request-cli.mjs');
