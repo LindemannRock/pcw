@@ -1,6 +1,6 @@
 # PCW technical reference
 
-See the [quick start](../README.md) for a runnable example. Paths in commands below are relative to the repository root. The run lifecycle commands use placeholders for project-specific inputs.
+See the [project guide](../packages/product/cli/README.md) for installation or the [command reference](../packages/product/cli/command-reference.md) for advanced usage. Paths in commands below are relative to the repository root. The run lifecycle commands use placeholders for project-specific inputs.
 
 ## Repository layout
 
@@ -14,7 +14,8 @@ See the [quick start](../README.md) for a runnable example. Paths in commands be
 
 ## Choosing a workflow
 
-Use the project’s existing rules first. A project can [link optional Markdown guides](../packages/product/cli/README.md#optional-project-guidance) for particular tasks. Ask the owner when the lifecycle stage, evidence location or decision authority is unclear. The generic review works without any linked documents.
+Use the project’s existing rules first. A project can [link optional Markdown guides](../packages/product/cli/command-reference.md#optional-project-guidance) for particular tasks. Ask the owner when the lifecycle stage, evidence location or decision authority is unclear. The generic review works without any linked documents.
+
 ## Workspace packages
 
 The executable packages and scenarios share a private npm workspace.
@@ -39,13 +40,40 @@ import {captureGitTransition} from '@proof-carrying-workflows/git-adapter';
 
 The workspace packages are private npm packages. Only the separately assembled `@lindemannrock/pcw` archive is intended for standalone installation. This wiring proves local package boundaries; it does not declare registry availability, standalone product readiness, or publication approval.
 
-## Optional Agent and CI Adapters
+## Try it with real Git history
+
+This example creates two temporary Git repositories: a shared package and a consumer. The consumer's claim depends on source files in both repositories. The example changes the shared package twice and leaves the consumer untouched.
+
+From a checkout of this repository, with Git 2.29 or newer, a current security patch of a supported Node.js LTS line (minimum 22), npm and a POSIX filesystem:
+
+```sh
+npm ci --ignore-scripts
+node --input-type=module -e '
+import { runDisposableBaseFanoutScenario } from "./tests/scenarios/suite-store-governance/src/fanout.mjs";
+const { unrelated, matching, consumer } = await runDisposableBaseFanoutScenario();
+console.log("Base README:", unrelated.evaluation.results[0].status);
+console.log("Base source:", matching.evaluation.results[0].status);
+console.log("Consumer unchanged:", consumer.unchanged);
+'
+```
+
+```text
+Base README: current
+Base source: invalidated
+Consumer unchanged: true
+```
+
+The first edit changes `README.md`, outside the declared scope. The second changes `src/shared.mjs`, which the claim depends on. PCW can explain why the result changed without rerunning the original review.
+
+This [demonstration](../tests/scenarios/suite-store-governance/) uses the repository's suite-store library. It cleans up its temporary repositories and store. It doesn't inspect your project or issue a certificate.
+
+## Optional agent and CI integrations
 
 The portable PCW skill can be copied into an agent's supported skill location, including `.codex/skills/proof-carrying-workflows/` for Codex or `.claude/skills/proof-carrying-workflows/` for Claude Code. These named integrations are thin discovery and transport conveniences only. Repository policy and any preventive tool mediation remain adopter-owned; PCW does not require or rewrite `AGENTS.md` or `CLAUDE.md`. The optional CI template verifies one explicitly named stored run with an already installed `pcw` command and retains canonical JSON output when emitted. Skill discovery, tool-hook outcomes, and artifact retention are not authority, PCW evidence by themselves, actor authentication, signed or externally anchored history, or domain approval.
 
 ## Run lifecycle reference
 
-The private orchestrator introduces one coherent command surface:
+These command signatures use `pcw` for the installed executable. With a local installation use `npx pcw` from its directory. Replace placeholders before running a command.
 
 ```sh
 pcw profile validate --profile ./packages/runtime/orchestrator/examples/generic-profile.json

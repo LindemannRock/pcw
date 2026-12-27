@@ -56,6 +56,8 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
       /Broken package link in README.md: missing.md/);
     rejectDocs('packages/product/cli/README.md', text => text + '\n[Missing](installation-contract.md#missing)\n',
       /Broken package link in README.md: installation-contract.md#missing/);
+    rejectDocs('packages/product/cli/command-reference.md', text => text + '\n[Missing](README.md#unknown-task)\n',
+      /Broken package link in command-reference.md: README.md#unknown-task/);
     rejectDocs('packages/product/cli/scripts/distribution-files.json',
       text => JSON.stringify([...JSON.parse(text), 'packages/core/kernel/README.md'].sort()),
       /Contributor README in distribution/);

@@ -6,4 +6,4 @@ The application containment template is an unchanged external-runtime v2 plan wh
 
 Both images are immutable content IDs. Database environment and readiness arguments are portable commitments, not raw values. The signed observation binds the genuine v1 host-launch evidence artifact, inspected application/database/network facts, readiness proof, and exact zero-residue cleanup for both containers, the network, and temporary configuration.
 
-Version 1 proves caught execution and cleanup mechanics. Abrupt host-process death recovery is explicitly not claimed and remains a production gate. It does not weaken external-runtime v2, use DDEV, publish a port, permit internet access, prove image origin, or establish audit/docs/localization/release currentness.
+Version 1 proves caught execution and cleanup mechanics. Abrupt host-process death recovery is explicitly not claimed and remains a production gate. It does not weaken external-runtime v2, publish a port, permit internet access, prove image origin, or establish audit/docs/localization/release currentness.

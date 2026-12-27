@@ -12,7 +12,7 @@ import {buildStandaloneArchive} from '../../packages/product/cli/scripts/build.m
 // can resolve locally even when the consumer receives a broken link.
 async function checkDocumentation(directory) {
   const files = new Set(await readdir(directory, {recursive: true}));
-  const required = ['README.md', 'installation-contract.md'];
+  const required = ['README.md', 'command-reference.md', 'installation-contract.md'];
   assert.ok(!files.has('specifications'), 'Workflow sources must stay external');
   assert.deepEqual(JSON.parse(await readFile(join(directory, 'distribution/catalog.json'), 'utf8')).workflows, []);
   for (const file of required) assert.ok(files.has(file), 'Missing consumer guide: ' + file);

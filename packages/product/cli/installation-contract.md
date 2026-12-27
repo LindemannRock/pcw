@@ -2,7 +2,7 @@
 
 ## Boundary
 
-Installation version 2 binds one adopter project to one exact project-local `@lindemannrock/pcw` package, npm lock entry, installed distribution, portable workflow catalog, and built-in profile. It replaces no version-1 record: existing workspace-checkout descriptors remain legacy adopter state until a separately authorized migration.
+Installation version 2 binds one adopter project to one exact project-local `@lindemannrock/pcw` package, npm lock entry, installed distribution, compatibility catalog, and built-in profile. It replaces no version-1 record: existing workspace-checkout descriptors remain legacy adopter state until a separately authorized migration.
 
 The supported package request is either:
 
@@ -19,7 +19,7 @@ The packed CLI contains `distribution/manifest.json` with exact format `proof-ca
 
 - package name and version;
 - the deterministic digest of every installed package file except the manifest and npm-generated nested `.bin` links;
-- the portable catalog path and raw-byte digest; and
+- the compatibility catalog path and raw-byte digest; and
 - every built-in profile ID, package-relative path, and canonical profile digest.
 
 Initialization, validation, and update read the original compressed npm archive offline. A project-relative archive must remain available at its locked path. For a registry version, retain the tarball in the project's configured npm content cache (npm `_cacache/content-v2/sha512`). Each command checks a canonical base64 SHA-512 integrity of exactly 64 decoded bytes against the archive itself. It then uses the system `tar` command to read the single `package/distribution/manifest.json` member from those same verified bytes and compares it byte for byte with the installed manifest. Restore the exact archive or cache entry if unavailable. A different manifest, an invalid integrity, or an unreadable archive rejects the operation.
@@ -51,7 +51,7 @@ No absolute path, package source URL, local cache path, timestamp, username, or 
 Only the original GitHub v0.20.0 file installation of `@proof-carrying-workflows/cli` is supported as a predecessor. Repacked archives are different identities. The old name is never accepted for a new installation.
 
 1. With the old CLI, run `npx pcw installation validate --project .`. Save its digest and back up package.json, package-lock.json, .pcw/installation.json, .pcw/profile.json and the original archive together. Pause concurrent changes.
-2. Run `npm uninstall @proof-carrying-workflows/cli`. Install the new exact distribution as described in the README. Never install both commands side by side. The new CLI rejects the old name in dependency, dev, optional or peer declarations, root lock entries, and top-level node_modules, including unsaved installs. Check that the project-local pcw link resolves to the new CLI before updating.
+2. Run `npm uninstall @proof-carrying-workflows/cli`. Follow the [installation guide](README.md#install-in-a-project) for the new exact distribution. Never install both commands side by side. The new CLI rejects the old name in dependency, dev, optional or peer declarations, root lock entries, and top-level node_modules, including unsaved installs. Check that the project-local pcw link resolves to the new CLI before updating.
 3. Run the guarded update below using the saved digest, not init. Validate again. The profile must still match.
 4. To roll back across the rename, restore the complete backed-up set together, run `npm ci`, then validate using the restored CLI and compare the original digest. Do not ask the old CLI to process the new package name.
 
@@ -60,7 +60,7 @@ Only the original GitHub v0.20.0 file installation of `@proof-carrying-workflows
 After the package manager installs a different exact PCW archive/version, the old durable installation record intentionally fails validation. Reconciliation requires:
 
 ```text
-pcw installation update --project <root> --expected <previous-installation-digest>
+npx pcw installation update --project <root> --expected <previous-installation-digest>
 ```
 
 Updates serialize through exclusive creation of the project-local `.pcw/.installation-update.lock` directory before reading the previous identity. A contender receives `installation.update-busy` while another updater holds the lock, or `installation.expected-mismatch` after the previous identity advances. Re-read the accepted record before retrying.

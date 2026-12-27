@@ -1,101 +1,52 @@
 # Proof-Carrying Workflows
 
-**Your agent said it was done. Is it still true?**
+**Which parts of yesterday’s review still apply to today’s code?**
 
-Proof-Carrying Workflows (PCW) helps you check whether an earlier review still applies to the code you have today. It records what was authorized, what changed and what evidence supported the result.
+Proof-Carrying Workflows (PCW) helps people and coding agents pick up work across sessions. It records the request, the inputs that were checked and the evidence behind a decision. When code changes, PCW can flag the reviews that depend on it.
 
-## Why we built PCW
+## Start with a question
 
-At LindemannRock, we maintain more than twenty Craft CMS plugins. Before a release, we need to know whether the audit is closed, the documentation matches the product and the translations are complete.
+Once [PCW is installed](packages/product/cli/README.md#install-in-a-project), ask your agent to check the project.
 
-Those checks take time, so we keep the results. Many of our plugins share a base package. If we change that package on Monday, every plugin’s checklist might still say “done” on Friday. Which results can we still trust?
+> Where did we leave off? Tell me what still holds, what needs another look and what you need from me. Don’t change anything.
 
-Think of a house after an inspection. Repainting a bedroom shouldn't invalidate the kitchen's electrical inspection. Rewiring the kitchen should. The certificate on the wall looks the same either way.
+Or give it a specific task.
 
-We built PCW to make that distinction visible. **An invalidated review doesn't mean the code is broken. It means the old evidence no longer answers the question.**
+> We changed the shared tax calculation. Which checks should we repeat before release?
 
-## Development status
+An agent with access to the project can inspect the saved records and compare them with the current checkout. It should tell you when history is missing, a check was blocked or a decision still belongs to you.
 
-PCW is in active development. During 0.x, commands and record formats may change. Pin the version you use and check the [upgrade instructions](packages/product/cli/installation-contract.md#upgrade-and-rollback) before switching versions.
+## How a change affects a review
 
-You can try PCW in a Git project without adopting a particular review process.
+Imagine a shop where checkout and receipts use the same tax calculation. Product search is independent.
 
-## Where to start
+| Change | What needs another look |
+| --- | --- |
+| Edit a README outside the reviewed files | The earlier reviews still apply. |
+| Change the shared tax calculation | Recheck checkout and receipts. The search review still applies. |
+| Switch to another branch with identical files | Confirm the task belongs on that branch before continuing. |
 
-With the [local CLI installed](packages/product/cli/README.md#install-in-a-project), ask your agent which reviews still apply to the intended checkout. For an existing suite, use [recorded claims](packages/product/cli/README.md#check-recorded-claims) and [live comparisons](packages/product/cli/README.md#check-the-working-trees-too) with the approved inputs. Plain `pcw status` reports local setup and saved work. A [configured suite](packages/product/cli/README.md#connect-an-existing-suite) also checks recorded claims and live checkouts. A fresh clone needs its own private connection.
+PCW uses the dependencies and scope your project records. An outdated review means the evidence needs another look. The code may still work.
 
-For a concise update, ask your agent “Where did we leave off, what still holds and what needs my decision? Don't change anything.” Use the project's own rules and records. A short handoff can follow this format.
+Try the example yourself with `npx pcw demo` from the installation directory. The demo uses fictional data and leaves your project untouched.
 
-> Give the owner a short handoff. Aim for 120 words, keeping required evidence even if you need more room.
-> - Lead with the outcome and any decision needed now. Name the candidate and what still holds.
-> - Separate technical checks, private record comparisons and project decisions. Include exits, blocked checks, simulated evidence and coverage limits.
-> - Explain what remains open and why. End with one permitted next step and who owns it. Leave detailed logs and commands for follow-up.
+## Choose how to work
 
-For [a saved local request](packages/product/cli/README.md#continue-a-local-request), you can switch between the menu and an agent on the same checkout. Start with `./node_modules/.bin/pcw status --json` in the installation directory. Inspect only the relevant request. A reviewer can confirm a failure, so read the reported behavior separately from the verdict.
+- **With an agent** — [Set up the optional skill](integrations/agent-ci/) for Codex or Claude Code. A new session can recover saved progress when it has access to the same private records.
+- **In a terminal** — [Install PCW and open the guided menu](packages/product/cli/README.md). Use `npx pcw status` for a summary or `npx pcw help` for command help.
+- **With a team** — [Connect an existing suite](packages/product/cli/command-reference.md#connect-an-existing-suite). Share the rules you choose and keep private evidence with its authorized readers.
 
-For an optional [guided review](packages/product/cli/README.md#guided-start), run `npx pcw` and choose **Try the demo** or **Set up PCW here**. Save a request for one behavior and reopen it with `npx pcw resume`. Owner approval, investigation and independent review are separate steps. Local decisions do not automatically register suite claims. Run `npx pcw doctor` for setup diagnostics.
+Your project decides who may edit, approve or publish. PCW records the evidence and decisions supplied to it. A passing test alone cannot close an audit.
 
-## See it happen
+## Project status
 
-Choose **Try the demo** in `npx pcw`. Would changing a shop’s tax rate affect checkout, receipts or product search? Try it, then compare a documentation edit. `npx pcw demo` opens the exercise directly, or shows both outcomes when output is redirected. The simulation uses PCW’s evaluator with fictional data, not real shop tests. `npx pcw demo --json` keeps the original single-consumer example for scripts.
-
-### Try it with real Git history
-
-This example creates two temporary Git repositories: a shared package and a consumer. The consumer's claim depends on source files in both repositories. The example changes the shared package twice and leaves the consumer untouched.
-
-From a checkout of this repository, with Git 2.29 or newer, a current security patch of a supported Node.js LTS line (minimum 22), npm and a POSIX filesystem:
-
-```sh
-npm ci --ignore-scripts
-node --input-type=module -e '
-import { runDisposableBaseFanoutScenario } from "./tests/scenarios/suite-store-governance/src/fanout.mjs";
-const { unrelated, matching, consumer } = await runDisposableBaseFanoutScenario();
-console.log("Base README:", unrelated.evaluation.results[0].status);
-console.log("Base source:", matching.evaluation.results[0].status);
-console.log("Consumer unchanged:", consumer.unchanged);
-'
-```
-
-```text
-Base README: current
-Base source: invalidated
-Consumer unchanged: true
-```
-
-The first edit changes `README.md`, outside the declared scope. The second changes `src/shared.mjs`, which the claim depends on. PCW can explain why the result changed without rerunning the original review.
-
-This [demonstration](tests/scenarios/suite-store-governance/) uses the repository's suite-store library. It cleans up its temporary repositories and store. It doesn't inspect your project or issue a certificate.
-
-## What you can use today
-
-- **CLI:** [Install `pcw` in a project](packages/product/cli/README.md), verify the installation, capture a Git snapshot and record a run from authorization through submission and separate review. See the [run lifecycle](packages/runtime/orchestrator/README.md).
-- **Live comparison:** [Compare your checkout](packages/product/cli/README.md#has-my-checkout-changed) with a saved snapshot using `pcw target compare`. No store is required. This checks one Git working tree, not the quality or scope of a review.
-- **Suite tracking:** [Record committed changes](packages/product/cli/README.md#track-committed-changes) across repositories with preview-first `pcw suite init` and `pcw suite observe`. These commands do not issue claims.
-- **Dependency review:** [Find direct npm and Composer dependencies](packages/product/cli/README.md#discover-declared-dependencies) with `pcw discover --target .` and compare local packages against a draft scope.
-- **Reviewed claims:** [Import an accepted run and register its separately reviewed scope](packages/product/cli/README.md#register-a-reviewed-claim) with `pcw suite import` and `pcw suite claim`.
-- **Status:** [Resume a review or inspect recorded claims](packages/product/cli/README.md#continue-in-another-session) with `pcw status`. A run tells you what happened. A [suite store](packages/runtime/suite-store/) and [an approved list of required claims](packages/product/cli/README.md#check-recorded-claims) evaluated at a saved checkpoint tell you which results still hold through the last recorded changes. Add [local package mappings](packages/product/cli/README.md#check-dependencies-during-handoff) to flag scope gaps. Add [live checkout comparisons](packages/product/cli/README.md#check-the-working-trees-too) with `--live ID=DIR` to see whether those observations still match your files.
-- **Project guidance** · Your project chooses its workflows, record locations and reviewers. [Link an optional guide](packages/product/cli/README.md#optional-project-guidance) for agents to find through status. The default profile supports a single scoped review.
-
-## Working with agents and CI
-
-For implementation work, an agent can [save a private handoff](packages/product/cli/README.md#resume-implementation-work) with the owner’s request, limits, progress and reported checks. A later session can compare the saved snapshot with the live checkout before deciding what to repeat.
-
-To prepare a review, use [the draft commands](packages/product/cli/README.md#register-a-reviewed-claim) to fill in IDs and digests from your approved scope and stored history. Approval remains a separate decision.
-
-For a separate external run, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$RUNS" --run "$RUN_ID" --json`. For a [guarded handoff](packages/product/cli/README.md#check-a-saved-handoff), pass the saved event digest and expected writer separately. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
-
-A skill tells an agent how to work. CI runs checks. PCW connects a result to the scope, code and evidence it was based on. The [optional agent skill and CI template](integrations/agent-ci/) live in the source repository. Package READMEs document individual components for contributors. Load only the guide needed for the task.
-
-PCW checks the dependencies you declare. Manifest checks can flag some missing direct dependency mappings. They cannot establish that coverage is complete. PCW also can't tell whether a passing test covered the right customer behavior. That still takes engineering judgment.
-
-PCW can reject a submitted result. It doesn't prevent an agent from editing files, authenticate a person from a name, or grant permission to publish.
+PCW is in active development. During 0.x, commands and record formats may change. Pin the version you use and read the [upgrade instructions](packages/product/cli/installation-contract.md#upgrade-and-rollback) before switching versions.
 
 ## Documentation and contributing
 
-- [Installation, upgrades and rollback](packages/product/cli/installation-contract.md)
-- [Repository tests](tests/) · [Optional agent and CI integrations](integrations/agent-ci/)
-- [Technical reference](docs/technical-reference.md) · [Architecture](docs/architecture.md) · [Design decisions](docs/interoperability.md)
-- [Contributing and running the tests](CONTRIBUTING.md)
+- [Command reference](packages/product/cli/command-reference.md) · [Technical reference](docs/technical-reference.md)
+- [Requirements](docs/requirements.md) · [Architecture](docs/architecture.md) · [Interoperability](docs/interoperability.md)
+- [Contributing](CONTRIBUTING.md) · [Repository tests](tests/) · [Example with real Git history](docs/technical-reference.md#try-it-with-real-git-history)
 
 ## Support
 

@@ -6,6 +6,7 @@
   "packages/core/kernel/src/stable-json.mjs",
   "packages/core/kernel/src/validation.mjs",
   "packages/product/cli/README.md",
+  "packages/product/cli/command-reference.md",
   "packages/product/cli/installation-contract.md",
   "packages/product/cli/src/cli.mjs",
   "packages/product/cli/src/configured-suite.mjs",

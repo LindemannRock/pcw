@@ -1,6 +1,6 @@
 # External Runtime v2
 
-This private Node.js 22+ prototype defines the profile-independent generic external-runtime boundary. It contains no Docker, DDEV, Act, Composer, PHP, remote-engine, or network implementation itself; concrete engines live in the separate `packages/runtime/external-adapters/` family.
+This private Node.js 22+ prototype defines the profile-independent generic external-runtime boundary. It contains no engine, project-specific toolchain or network implementation itself; concrete engines live in the separate `packages/runtime/external-adapters/` family.
 
 Package-local tests own the strict contracts, supervisor lifecycle, durable intent journal, stop/kill/wait/remove cleanup, zero-residue inventory, interruption and failure classification, prefix recovery, and offline verification invariants. Optional validation scenarios retain only cross-package evidence bridges, concrete adapter integration, and the explicitly gated real-engine pilot.
 
@@ -8,7 +8,7 @@ The package has three capability layers:
 
 - the default export and `./contracts` validate and digest strict version-2 plans, authorities, observations, and envelopes without filesystem, repository, process, or network access;
 - `./verification` performs pure offline combined verification and is the only API allowed to extract kernel evidence records from an external-runtime envelope; and
-- `./supervisor` owns a durable local journal and cleanup/recovery state machine around an injected adapter. It imports filesystem APIs but no child-process, network, Docker, DDEV, or Act capability.
+- `./supervisor` owns a durable local journal and cleanup/recovery state machine around an injected adapter. It imports filesystem APIs but no child-process, network or engine capability.
 
 ## Records and anchors
 
@@ -36,6 +36,6 @@ An adapter result is one of two exact, mutually exclusive shapes. The original r
 
 The pure combined verifier checks external anchors, optional raw plan, unchanged v1 artifact, observation integrity and authority conformance, sentinel and v1/v2 result correspondence, candidate endpoints, cleanup ownership proof, signed subject, and externally anchored runtime policy before returning detached kernel evidence records.
 
-The positive claim is narrow: an active policy-authorized `external-runtime-runner` key signed the exact internally consistent subject presented to verification. A concrete adapter may strengthen launcher acquisition and engine inspection, but the generic contract does not itself establish hostile-host command identity. No-follow journal opens prevent ordinary symlink substitution, but an actively hostile host able to replace canonical parent directories or mutate opened storage remains outside this prototype's boundary. The signature does not prove command assertions are true, the runner or host is honest, hostile-host isolation, upstream image/tool provenance, immutable history, actor identity, owner approval, Base authority, DDEV/Act parity, audit closure, documentation/localization currentness, or release readiness.
+The positive claim is narrow: an active policy-authorized `external-runtime-runner` key signed the exact internally consistent subject presented to verification. A concrete adapter may strengthen launcher acquisition and engine inspection, but the generic contract does not itself establish hostile-host command identity. No-follow journal opens prevent ordinary symlink substitution, but an actively hostile host able to replace canonical parent directories or mutate opened storage remains outside this prototype's boundary. The signature does not prove command assertions are true, the runner or host is honest, hostile-host isolation, upstream image/tool provenance, immutable history, actor identity, owner approval, project authority, parity with other runners, audit closure, documentation/localization currentness, or release readiness.
 
 The package is private and unpublished. The direct-Docker adapter is an outward consumer and does not change these portable contracts.

@@ -65,4 +65,4 @@ That milestone requires an out-of-band trusted-root bootstrap, role/key ownershi
 4. Run privacy and offline-verification tests before requesting approval for a public-log pilot.
 5. Introduce TUF only when PCW needs a maintained distribution channel for current policies, expected heads, or released artifacts.
 
-These interoperability steps do not block the already gated local Docker, DDEV, and Act runtime pilots. They do block any claim that PCW has an independently operated transparency witness or rollback-resistant policy distribution today.
+Local runtime checks can proceed independently. PCW still lacks an independently operated transparency witness and rollback-resistant policy distribution.

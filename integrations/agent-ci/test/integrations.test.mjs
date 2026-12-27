@@ -55,8 +55,8 @@ test('generated Codex metadata contains only the deterministic interface', async
   assert.equal(metadata, [
     'interface:',
     '  display_name: "Proof-Carrying Workflows"',
-    '  short_description: "Coordinate and inspect explicit PCW runs"',
-    '  default_prompt: "Use $proof-carrying-workflows to inspect and explain this explicit PCW run without changing its lifecycle."',
+    '  short_description: "Resume PCW work and check prior reviews"',
+    '  default_prompt: "Use $proof-carrying-workflows to tell me what still holds and what needs my decision. Do not change anything."',
     '',
   ].join('\n'));
   const shortDescription = metadata.match(/short_description: "([^"]+)"/u)?.[1];

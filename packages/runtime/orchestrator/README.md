@@ -18,4 +18,4 @@ node src/cli.mjs target snapshot --target ../../..
 
 Snapshot acquisition is read-only and grants no authority.
 
-Before starting a run, obtain external approval for an authority envelope matching the snapshot and profile. With the installed CLI, use `pcw run start` to create the run in an external store. The implementer uses `pcw run begin` and `pcw run submit`; a different actor uses `pcw run validate`. Use `pcw run show` to inspect the run and `pcw run verify` to check the stored history. See the [command contract](contract.md) for required arguments.
+Before starting a run, obtain external approval for an authority envelope matching the snapshot and profile. For a local installation, use `npx pcw run start` to create the run in an external store. The implementer uses `npx pcw run begin` and `npx pcw run submit`; a different actor uses `npx pcw run validate`. Use `npx pcw run show` to inspect the run and `npx pcw run verify` to check the stored history. See the [command contract](contract.md) for required arguments.
