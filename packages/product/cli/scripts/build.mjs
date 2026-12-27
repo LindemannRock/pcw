@@ -48,10 +48,18 @@ async function copyListed(source, destination) {
   }
 }
 
-async function copyPortableSpecifications(staging) {
-  await copyListed(join(repositoryRoot, 'specifications'), join(staging, 'specifications'));
-  const path = 'specifications/catalog.json';
-  return {bytes: await readFile(join(staging, path)), path};
+// Keep the version-2 installation binding without embedding project guides.
+async function writeCatalog(staging) {
+  const path = 'distribution/catalog.json';
+  const bytes = Buffer.from(stableStringify({
+    format: 'proof-carrying-workflows.workflow-catalog', version: '1',
+    digest: {algorithm: 'sha256', serialization: 'pcw-workflow-bundle-path-length-bytes-v1',
+      scope: 'entrypoint-directory-recursive', exclusions: ['package.json', 'test/**']},
+    workflows: [],
+  }));
+  await mkdir(join(staging, 'distribution'), {recursive: true, mode: 0o700});
+  await writeFile(join(staging, path), bytes, {mode: 0o600});
+  return {bytes, path};
 }
 
 async function copyProfiles(staging) {
@@ -99,7 +107,7 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
       .replace('[MIT License](../../../LICENSE)', '[MIT License](LICENSE)')
       .replaceAll('<version>', packageVersion));
     delete distributionManifest.scripts;
-    distributionManifest.files = [...new Set([...(distributionManifest.files ?? []), 'distribution', 'profiles', 'specifications'])].sort();
+    distributionManifest.files = [...new Set([...(distributionManifest.files ?? []), 'distribution', 'profiles'])].sort();
     distributionManifest.bundledDependencies = [
       '@proof-carrying-workflows/kernel',
       '@proof-carrying-workflows/orchestrator',
@@ -110,9 +118,8 @@ export async function buildStandaloneArchive({outputDirectory, npmExecutable = '
       const destination = join(staging, 'node_modules', ...dependency.name.split('/'));
       await copyPackage(join(repositoryRoot, dependency.directory), destination);
     }
-    const catalog = await copyPortableSpecifications(staging);
+    const catalog = await writeCatalog(staging);
     const profiles = await copyProfiles(staging);
-    await mkdir(join(staging, 'distribution'), {recursive: true, mode: 0o700});
     const manifest = {
       catalog: {digest: digestBytes(catalog.bytes), path: catalog.path},
       content: {

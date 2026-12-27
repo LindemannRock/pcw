@@ -1,6 +1,7 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {compareFiles, identity, notebook, requestText, versions} from './notebook.mjs';
 import {reviewFor, reviewLabel, stepFor} from './review.mjs';
+import {guidanceFor, projectConfig} from './workflow-sources.mjs';
 import {configuredSuite} from './configured-suite.mjs';
 import {displayPath} from './status-cli.mjs';
 import {resolve} from 'node:path';
@@ -136,16 +137,28 @@ function describeRequest(request, checkout) {
 
 export async function projectStatus(target, includeEvidence = false) {
   const project = await projectReport(target, {includeEvidence});
-  const suite = await configuredSuite(target, project);
-  if (!suite) return project;
-  const showSuiteAction = suite.status === 'hold' ||
-    (!project.requests.length && !project.savedRuns && !project.warning && project.checkout.status === 'clean');
-  return {...project, suite, claims: suite.evaluation?.status ?? 'unchecked',
-    nextAction: showSuiteAction ? suite.nextAction : project.nextAction};
+  let config;
+  try {
+    config = await projectConfig(target);
+  } catch {
+    const nextAction = 'Check the project’s .pcw/config.json before relying on its guidance or history.';
+    return {...project, suite: {status: 'hold', reason: 'config-invalid', nextAction}, nextAction};
+  }
+  const suite = await configuredSuite(target, project, config);
+  const guidance = await guidanceFor(target, config);
+  const idle = project.installation.status === 'valid' && project.checkout.status === 'clean' &&
+    !project.warning && !project.requests.length && !project.savedRuns;
+  const nextAction = suite?.status === 'hold' ? suite.nextAction
+    : idle && guidance?.status === 'hold' ? guidance.nextAction
+    : idle && suite ? suite.nextAction : project.nextAction;
+  return {...project, ...(guidance && {guidance}), ...(suite && {suite, claims: suite.evaluation?.status ?? 'unchecked'}), nextAction};
 }
 
-export function suiteLines(suite) {
+export function suiteLines(suite, guidance) {
   const lines = [];
+  if (guidance?.status === 'hold') lines.push('Guidance on hold: ' + guidance.ref);
+  for (const item of guidance?.documents ?? []) lines.push(item.task + ' guide: ' + item.ref + ' (' + item.location + ') ' + item.path);
+  if (guidance?.records) lines.push('Project records: ' + guidance.records.root);
   if (suite?.evaluation) {
     lines.push('Recorded claims: ' + suite.evaluation.status + '. Live targets: ' + suite.liveTargets +
       '. Dependency review: ' + suite.dependencyReview.status + '.');
@@ -200,10 +213,10 @@ export async function runProjectCli([command, ...args], io) {
     if (result.savedRuns) lines.push('Saved review shortcuts: ' + result.savedRuns + ' (not checked).');
     if (!result.requests.length && !result.warning && !suite) lines.push('Has this been reviewed? PCW cannot tell. A review may already exist.');
   }
-  lines.push(...suiteLines(suite));
+  lines.push(...suiteLines(suite, result.guidance));
   if (result.warning && result.warning !== nextAction) lines.push(result.warning);
   lines.push('Next: ' + nextAction);
   io.stdout.write(json ? stableStringify({ok: true, result}) : lines.join('\n') + '\n');
   return installation.status === 'blocked' ? 2 :
-    suite?.status === 'hold' || result.warning || installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
+    suite?.status === 'hold' || result.guidance?.status === 'hold' || result.warning || installation.status !== 'valid' || checkout.status === 'unavailable' ? 1 : 0;
 }

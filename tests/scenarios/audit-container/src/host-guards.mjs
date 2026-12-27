@@ -73,7 +73,7 @@ export async function protectedWorkflowState(workflowsRoot) {
   const roots = [
     'README.md',
     'docs',
-    'specifications/audit',
+    'tests/scenarios/audit-container/src',
     'packages/core/kernel',
     'packages/runtime/git-adapter',
     'packages/runtime/composition',

@@ -60,7 +60,7 @@ function heading(target, report) {
     savedRuns && savedRuns + (savedRuns === 1 ? ' saved handoff (unchecked)' : ' saved handoffs (unchecked)'),
     first && displayPath(first.question.slice(0, 90)) + ' · ' + (first.review ? reviewLabel(first.review) : 'Draft') +
       (first.comparison === 'matched' ? '' : ' · Historical only · ' + first.impact),
-    ...suiteLines(report.suite), 'Next: ' + report.nextAction].filter(Boolean).join('\n');
+    ...suiteLines(report.suite, report.guidance), 'Next: ' + report.nextAction].filter(Boolean).join('\n');
 }
 
 // Only recognize the exact, data-only handoff printed by status. Never evaluate shell input.

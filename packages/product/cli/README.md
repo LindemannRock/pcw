@@ -2,7 +2,7 @@
 
 Created by **Bilal Harry Lindemann** at [LindemannRock](https://lindemannrock.com). Copyright (c) 2026 LindemannRock. Licensed under the [MIT License](../../../LICENSE).
 
-Use `pcw` to capture a Git snapshot, record an authorized run and check the result of a separate review. The CLI bundles a generic repository profile and four workflow guides. It doesn't run those guides automatically or grant approval to change a project.
+Use `pcw` to capture a Git snapshot, record an authorized run and check the result of a separate review. The CLI includes a generic repository profile. Projects choose their own workflows.
 
 ## Install in a project
 
@@ -121,7 +121,7 @@ In CI, a dumb terminal or redirected input/output, bare `pcw` prints help. The i
 
 For a project with an approved suite already in use, an authorized maintainer or agent can set up one read-only connection per checkout. The project chooses whether to share the suite name in Git. Keep the binding private. A connection never transfers requests, approves work or synchronizes history.
 
-1. At the selected Git root, create `.pcw/config.json` containing exactly `{"version":1,"suite":"shop"}`. Choose a stable name such as `shop`. Stop if a different configuration already exists. This name identifies the connection and grants no authority.
+1. At the selected Git root, create `.pcw/config.json` with `{"version":1,"suite":"shop"}`. If a valid config exists, keep its guidance fields and add the suite name. Stop if it already names a different suite. This name identifies the connection and grants no authority.
 2. From the initialized client run `pcw status --json`, adding `--target DIR` for a separate workspace. On first use expect exit 1 and `result.suite.reason` of `binding-missing`. Use the filename in `result.suite.bindingFile` under `PCW_LOCAL_DIR` or its default `~/.pcw-local/`. The name is tied to this physical checkout. A clone or another worktree needs its own binding.
 3. With permission, create that private directory (mode 0700) outside the projects and the named file (0600). Fill in the existing store, requirements file, independent pins and target paths using this shape. Replace both digest placeholders with the full approved values. Use absolute physical paths and up to 32 distinct target roots.
 
@@ -159,7 +159,7 @@ npx pcw installation init --project . --profile generic-repository
 npx pcw installation validate --project .
 ```
 
-Initialization records the installation in `.pcw/installation.json`. Validation checks the project-local package against the lockfile, archive, installed files, workflow catalog and profile. A valid installation does not certify your project or activate a workflow.
+Initialization records the installation in `.pcw/installation.json`. Validation checks the project-local package against the lockfile, archive, installed files, compatibility catalog and generic profile. A valid installation does not certify your project or activate a workflow.
 
 ## Has my checkout changed?
 
@@ -412,3 +412,34 @@ The update changes only the installation record. A changed profile requires sepa
 - **Issues**: [GitHub Issues](https://github.com/LindemannRock/proof-carrying-workflows/issues)
 - **Email**: [support@lindemannrock.com](mailto:support@lindemannrock.com)
 - **Security**: Follow the [security policy](https://github.com/LindemannRock/proof-carrying-workflows/blob/main/SECURITY.md) or email [security@lindemannrock.com](mailto:security@lindemannrock.com) privately.
+
+## Optional project guidance
+
+PCW works without any guides. To share a choice of guides across a team, put the selections in the target checkout’s `.pcw/config.json`. Keep any existing `suite` field. For example, a team might use an external audit guide, a local writing guide and private working records.
+
+```json
+{
+  "version": 1,
+  "workflows": {"audit": "team:audit", "writing": "local:docs"},
+  "sources": {"local": "guides"},
+  "records": {"root": ".internal"}
+}
+```
+
+Each contributor can map the shared alias in their own `~/.pcw/sources.json` using a physical absolute directory.
+
+```json
+{"version":1,"sources":{"team":"/absolute/path/to/workflows"}}
+```
+
+Each source directory contains a `pcw-source.json` index. For example, the team source could contain the following index and two Markdown documents.
+
+```json
+{"version":1,"workflows":{"audit":"audit/start.md"},"profiles":{"standard":"policy.md"}}
+```
+
+The local `guides/pcw-source.json` would contain `{"version":1,"workflows":{"docs":"writing.md"}}`. Add `"profile":"team:standard"` to the project configuration to link a policy document alongside the guides. The installed runtime profile stays the same.
+
+Use simple names with letters, digits, underscores or hyphens. Project directories and document paths are relative to their respective roots. Use physical paths without symlinks or parent traversal. Project aliases take precedence. PCW only consults the user file for selected aliases absent from the project.
+
+Run `pcw status --json` to see `result.guidance`. A missing selection target puts guidance on hold and returns a nonzero status. Project paths in status start at the checkout root. User paths start at the alias directory to keep home paths private. Availability checks file locations only. Verify the document and its revision before relying on it. PCW never executes a guide, approves its contents, moves evidence, changes ignore rules or edits agent instructions. The records root is a preference for agents. Review permissions and sharing separately.

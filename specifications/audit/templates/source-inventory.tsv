@@ -1,3 +1,0 @@
-repository	area	path	kind	generated	included	exclusion_reason	dependencies	seams	risk_notes
-PACKAGE_ROOT	A1	src/example.ext	runtime	no	yes		SHARED_PACKAGE	request-to-service	public input
-PACKAGE_ROOT	EXCLUDED	vendor/	dependency	no	no	third-party dependency	none	none	none

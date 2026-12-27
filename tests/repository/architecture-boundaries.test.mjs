@@ -50,18 +50,13 @@ test('external-engine adapters depend inward and core/runtime packages never dep
   }
 });
 
-test('release-version contracts, provider adapters, and Craft mapping preserve dependency direction', async () => {
+test('release-version contracts and provider adapters preserve dependency direction', async () => {
   const generic = await readJson('packages/core/release-version-resolution/package.json');
   const adapter = await readJson('packages/runtime/release-version-adapters/release-please/package.json');
-  const craft = await readJson('packages/profiles/craft-plugin/release-version/package.json');
   assert.deepEqual(Object.keys(generic.dependencies), ['@proof-carrying-workflows/kernel']);
   assert.deepEqual(Object.keys(adapter.exports).sort(), ['.', './contracts', './inspection', './resolution']);
   assert.deepEqual(Object.keys(adapter.dependencies).sort(), [
     '@proof-carrying-workflows/git-adapter',
-    '@proof-carrying-workflows/kernel',
-    '@proof-carrying-workflows/release-version-resolution',
-  ]);
-  assert.deepEqual(Object.keys(craft.dependencies).sort(), [
     '@proof-carrying-workflows/kernel',
     '@proof-carrying-workflows/release-version-resolution',
   ]);
@@ -73,11 +68,6 @@ test('release-version contracts, provider adapters, and Craft mapping preserve d
   for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/constants.mjs', 'src/errors.mjs']) {
     const source = await readFile(new URL(`packages/runtime/release-version-adapters/release-please/${path}`, root), 'utf8');
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads inspection capability`);
-  }
-  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/evaluation.mjs']) {
-    const source = await readFile(new URL(`packages/profiles/craft-plugin/release-version/${path}`, root), 'utf8');
-    assert.equal(source.includes('@proof-carrying-workflows/release-please-version-adapter'), false, `${path} depends on a concrete strategy adapter`);
-    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads side effects`);
   }
 });
 
@@ -111,7 +101,11 @@ test('the standalone CLI composes installation, orchestration and suite tracking
   assert.equal(Object.hasOwn(manifest, 'bundledDependencies'), false);
   const builder = await readFile(new URL('packages/product/cli/scripts/build.mjs', root), 'utf8');
   assert.match(builder, /'@proof-carrying-workflows\/kernel',[\s\S]*'@proof-carrying-workflows\/orchestrator'/u);
-  assert.match(builder, /copyPortableSpecifications/u);
+  assert.doesNotMatch(builder, /copyPortableSpecifications/u);
+  const inventory = await readJson('packages/product/cli/scripts/distribution-files.json');
+  assert.ok(inventory.every(file => file.startsWith('packages/')));
+  assert.ok((await workspaceManifests()).every(({directory}) =>
+    !directory.startsWith('packages/profiles/') && !directory.startsWith('specifications/')));
   assert.match(builder, /computeDistributionContentDigest/u);
   const source = await readFile(new URL('packages/product/cli/src/cli.mjs', root), 'utf8');
   assert.match(source, /@proof-carrying-workflows\/orchestrator\/cli-api/u);
@@ -220,7 +214,7 @@ test('the generic suite checkpoint anchor owns its contract and isolates signing
     'function createSuiteCheckpointAnchor',
     'function verifySuiteCheckpointAnchor',
   ].map(declaration => `export ${declaration}`);
-  for (const directory of ['packages/profiles', 'tests']) {
+  for (const directory of ['tests']) {
     for (const path of await sourceFiles(directory)) {
       const source = await readFile(new URL(path, root), 'utf8');
       for (const owner of owners) assert.equal(source.includes(owner), false, `${path} redefines ${owner}`);
@@ -296,37 +290,5 @@ test('signer adapters are explicit one-way capabilities with a pure default cont
     assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads signer capability`);
     assert.equal(source.includes('./key-lifecycle.mjs'), false, `${path} loads key lifecycle`);
     assert.equal(source.includes('./signing.mjs'), false, `${path} loads signing`);
-  }
-});
-
-test('the Craft suite-store adapter is an outward profile with an explicit inspection capability', async () => {
-  const manifest = await readJson('packages/profiles/craft-plugin/suite-store/package.json');
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts', './inspection']);
-  assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
-    '@proof-carrying-workflows/craft-plugin-profile',
-    '@proof-carrying-workflows/suite-store',
-  ]);
-  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/constants.mjs', 'src/digests.mjs', 'src/errors.mjs']) {
-    const source = await readFile(new URL(`packages/profiles/craft-plugin/suite-store/${path}`, root), 'utf8');
-    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
-    assert.equal(source.includes('/inspection'), false, `${path} loads live inspection`);
-    assert.equal(source.includes('tests/'), false, `${path} imports scenario tests`);
-  }
-});
-
-test('the Craft quality-gate adapter owns only technical claim mapping', async () => {
-  const manifest = await readJson('packages/profiles/craft-plugin/quality-gate/package.json');
-  assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './contracts']);
-  assert.deepEqual(Object.keys(manifest.dependencies).sort(), [
-    '@proof-carrying-workflows/craft-plugin-suite-store',
-    '@proof-carrying-workflows/kernel',
-    '@proof-carrying-workflows/runner-private-network-profile',
-    '@proof-carrying-workflows/suite-store',
-  ]);
-  for (const path of ['src/index.mjs', 'src/contracts.mjs', 'src/errors.mjs']) {
-    const source = await readFile(new URL(`packages/profiles/craft-plugin/quality-gate/${path}`, root), 'utf8');
-    assert.equal(/from ['"]node:(?:fs|child_process|net|http|https)/u.test(source), false, `${path} loads a side-effect capability`);
-    assert.equal(source.includes('tests/'), false, `${path} imports scenario tests`);
-    assert.equal(source.includes('/external-adapters/'), false, `${path} imports a concrete engine`);
   }
 });

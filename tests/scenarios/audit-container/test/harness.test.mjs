@@ -137,7 +137,7 @@ test('host guard checks the standalone checkout and detects documentation change
   const git = (...args) => runFile('git', args, {cwd: root, env: buildHostGitEnvironment()});
   await git('init', '-q');
   await writeFile(join(root, 'README.md'), 'PCW');
-  for (const directory of ['docs', 'specifications/audit', 'packages/core/kernel',
+  for (const directory of ['docs', 'tests/scenarios/audit-container/src', 'packages/core/kernel',
     'packages/runtime/git-adapter', 'packages/runtime/composition', 'packages/runtime/evidence']) {
     await mkdir(join(root, directory), {recursive: true});
     await writeFile(join(root, directory, 'fixture.md'), directory);

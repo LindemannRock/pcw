@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {lstat, realpath} from 'node:fs/promises';
-import {basename, join, resolve} from 'node:path';
+import {basename, resolve} from 'node:path';
 import {SuiteStoreError} from '@proof-carrying-workflows/suite-store';
 import {addMapping, readObject} from './discover.mjs';
 import {directory} from './notebook.mjs';
@@ -18,20 +18,9 @@ async function physical(path) {
 
 // A shared checkout can name a suite but cannot supply trusted pins or select
 // a file outside the checkout. Only the user's private binding supplies paths.
-export async function configuredSuite(target, project) {
+export async function configuredSuite(target, project, config) {
   const hold = (reason, nextAction, extra = {}) => ({status: 'hold', reason, nextAction, ...extra});
-  let config;
-  try {
-    const root = join(resolve(target), '.pcw');
-    const entry = await lstat(root).catch(missing);
-    if (!entry) return;
-    if (!entry.isDirectory() || await realpath(root) !== root) throw Error();
-    config = await readObject(join(root, 'config.json'), true);
-    if (!config) return;
-    if (!exact(config, ['version', 'suite']) || config.version !== 1 || !id(config.suite)) throw Error();
-  } catch {
-    return hold('config-invalid', 'Check the project’s .pcw/config.json before relying on suite history.');
-  }
+  if (!config?.suite) return;
   if (project.installation.status !== 'valid' || !project.checkout.snapshot) {
     return hold('setup-required', project.nextAction);
   }

@@ -174,7 +174,7 @@ Version 1 does not grant approval; execute fixes, tests, or arbitrary commands; 
 
 ## Relationship to workflow specifications
 
-Workflow specifications are consumers and authorities, not kernel dependencies. The [audit specification](../../../specifications/audit/) is the first tool-independent lifecycle consumer: it defines owner approval, separate fix sessions, main-audit revalidation, and commit checkpoints. A fix session can return transition and evidence declarations, and an independent audit session can reproduce the kernel result as one input to revalidation.
+Workflows use the kernel to evaluate scoped claims. Each project defines its own review rules and records.
 
 A kernel `accept` means only that supplied version-1 records satisfy this machine-readable contract. It is not finding closure, fix acceptance, owner approval, a commit checkpoint, or a release decision.
 

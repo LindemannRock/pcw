@@ -18,7 +18,7 @@ We built PCW to make that distinction visible. **An invalidated review doesn't m
 
 PCW is in active development. During 0.x, commands and record formats may change. Pin the version you use and check the [upgrade instructions](packages/product/cli/installation-contract.md#upgrade-and-rollback) before switching versions.
 
-You can try the CLI in a Git project without Craft CMS. The [Craft plugin pilots](docs/runtime-pilot-gates.md) tested specific checks and shared dependency changes, not an entire release process. Other projects need their own checks, evidence requirements and approval rules. We haven't verified end-to-end adoption across other ecosystems yet.
+You can try PCW in a Git project without adopting a particular review process.
 
 ## Where to start
 
@@ -74,14 +74,7 @@ This [demonstration](tests/scenarios/suite-store-governance/) uses the repositor
 - **Dependency review:** [Find direct npm and Composer dependencies](packages/product/cli/README.md#discover-declared-dependencies) with `pcw discover --target .` and compare local packages against a draft scope.
 - **Reviewed claims:** [Import an accepted run and register its separately reviewed scope](packages/product/cli/README.md#register-a-reviewed-claim) with `pcw suite import` and `pcw suite claim`.
 - **Status:** [Resume a review or inspect recorded claims](packages/product/cli/README.md#continue-in-another-session) with `pcw status`. A run tells you what happened. A [suite store](packages/runtime/suite-store/) and [an approved list of required claims](packages/product/cli/README.md#check-recorded-claims) evaluated at a saved checkpoint tell you which results still hold through the last recorded changes. Add [local package mappings](packages/product/cli/README.md#check-dependencies-during-handoff) to flag scope gaps. Add [live checkout comparisons](packages/product/cli/README.md#check-the-working-trees-too) with `--live ID=DIR` to see whether those observations still match your files.
-- **Workflow guides:** Use the specifications below to plan reviews, decide what evidence to collect and hand work between people or agents. The CLI ships all four guides. Its default profile runs a single scoped `review`. Your project chooses which guides to follow and who can close the work.
-
-| Workflow | Question it helps you answer |
-| --- | --- |
-| [Audit](specifications/audit/) | Did an independent reviewer verify the approved fix against the reported behavior? |
-| [Documentation](specifications/documentation/) | Do the instructions still match what users can do? |
-| [Localization](specifications/localization/) | Which translations need another look after a source change? |
-| [Release](specifications/release/) | Which publication targets are ready, and which are still pending? |
+- **Project guidance** · Your project chooses its workflows, record locations and reviewers. [Link an optional guide](packages/product/cli/README.md#optional-project-guidance) for agents to find through status. The default profile supports a single scoped review.
 
 ## Working with agents and CI
 
@@ -89,7 +82,7 @@ To prepare a review, use [the draft commands](packages/product/cli/README.md#reg
 
 For a separate external run, give the next session the run ID, access to the same store, and the approved scope. Ask it to run `pcw status --store "$RUNS" --run "$RUN_ID" --json`. For a [guarded handoff](packages/product/cli/README.md#check-a-saved-handoff), pass the saved event digest and expected writer separately. A chat-only assistant can interpret a reviewed copy of the report, but cannot refresh it or act on the repository without access.
 
-A skill tells an agent how to work. CI runs checks. PCW connects a result to the scope, code and evidence it was based on. The [optional agent skill and CI template](integrations/agent-ci/) live in the source repository. The installed CLI includes the workflow guides. Package READMEs document individual components for contributors. Load only the guide needed for the task.
+A skill tells an agent how to work. CI runs checks. PCW connects a result to the scope, code and evidence it was based on. The [optional agent skill and CI template](integrations/agent-ci/) live in the source repository. Package READMEs document individual components for contributors. Load only the guide needed for the task.
 
 PCW checks the dependencies you declare. Manifest checks can flag some missing direct dependency mappings. They cannot establish that coverage is complete. PCW also can't tell whether a passing test covered the right customer behavior. That still takes engineering judgment.
 
@@ -100,7 +93,6 @@ PCW can reject a submitted result. It doesn't prevent an agent from editing file
 - [Installation, upgrades and rollback](packages/product/cli/installation-contract.md)
 - [Repository tests](tests/) · [Optional agent and CI integrations](integrations/agent-ci/)
 - [Technical reference](docs/technical-reference.md) · [Architecture](docs/architecture.md) · [Design decisions](docs/interoperability.md)
-- [Craft CMS plugin integration](packages/profiles/craft-plugin/) · [Runtime pilot results](docs/runtime-pilot-gates.md)
 - [Contributing and running the tests](CONTRIBUTING.md)
 
 ## Support

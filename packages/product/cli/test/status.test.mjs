@@ -294,7 +294,7 @@ test('installed status evaluates only retained observations and rejects stale ch
     await exec(cli, ['installation', 'init', '--project', '.', '--profile', 'generic-repository'], {cwd: client, env});
     await git(workspace, 'init', '-q');
     await mkdir(join(workspace, '.pcw'));
-    const config = JSON.stringify({version: 1, suite: 'example'});
+    const config = JSON.stringify({version: 1, suite: 'example', records: {root: '.internal'}});
     await commit(workspace, '.pcw/config.json', config);
     async function inspect(dir, code, command = 'status') {
       const result = await exec(cli, [command, '--target', dir, '--json'], {cwd: client, env}).catch(e => e);
@@ -304,6 +304,7 @@ test('installed status evaluates only retained observations and rejects stale ch
       return JSON.parse(result.stdout).result;
     }
     const absent = await inspect(workspace, 1);
+    assert.equal(absent.guidance.records.root, '.internal');
     assert.equal(absent.suite.reason, 'binding-missing');
     assert.equal(absent.claims, 'unchecked');
     assert.deepEqual(await readdir(home), []);
@@ -353,6 +354,14 @@ test('installed status evaluates only retained observations and rejects stale ch
     await chmod(path, 0o600);
     await writeFile(join(workspace, '.pcw/config.json'), '{"version":1,"suite":"fake","suite":"example"}');
     assert.equal((await inspect(workspace, 1)).suite.reason, 'config-invalid');
+    const missingGuide = JSON.stringify({version: 1, sources: {team: 'guides'}, workflows: {audit: 'team:audit'}});
+    await writeFile(join(workspace, '.pcw/config.json'), missingGuide);
+    const changed = await inspect(workspace, 1);
+    assert.equal(changed.guidance.status, 'hold');
+    assert.match(changed.nextAction, /uncommitted/);
+    await commit(workspace, '.pcw/config.json', missingGuide);
+    const idle = await inspect(workspace, 1);
+    assert.equal(idle.nextAction, idle.guidance.nextAction);
   });
   const duplicate = JSON.stringify(obligations).replace('{', '{"expectations":[],');
   await writeFile(requirements, duplicate);

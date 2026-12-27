@@ -4,4 +4,4 @@ This dependency-light core package defines provider-neutral version 1 records fo
 
 Discovery always returns `hold` and `authority: observation-only`. Even one likely strategy still requires an adopter-owned selection record. Resolution records distinguish `projected` from `authoritative`, bind the selected adapter and candidate, and use typed dependency digests so currentness can name exactly which inputs changed. Currentness compares the exact dependency-kind set: missing, changed, and newly supplied kinds make a retained result stale, while input order is irrelevant and duplicate kinds are rejected. Arbitrary strategy and adapter IDs keep manual and custom mechanisms possible.
 
-Provider adapters live under `packages/runtime/release-version-adapters/`. Product mappings such as Craft annotation policy live under their profile family. The generic contract contains neither provider names nor product-language rules.
+Provider adapters live under `packages/runtime/release-version-adapters/`. Project owners maintain their own annotation policies separately. The generic contract contains neither provider names nor product-language rules.

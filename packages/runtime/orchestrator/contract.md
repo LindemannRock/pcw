@@ -42,7 +42,7 @@ Technical state `validated` means only that the declared validator supplied `val
 
 A profile is canonical JSON with exactly `format`, `version`, `id`, `displayName`, and a non-empty `workflows` array. Each workflow has exactly `id` and `displayName`. Profiles declare available integration names only. They contain no module paths, executable code, shell strings, commands, secrets, local paths, lifecycle transitions, approval rules, or authority semantics. Profile digests are SHA-256 over canonical UTF-8 JSON. The sanitized example is in `examples/generic-profile.json`.
 
-Craft-specific record mappings, DDEV evidence plans, audit phases, documentation/localization/release policies, and Base-plugin dependencies belong to the later Craft profile milestone, not this package.
+Projects own their record mappings, evidence plans and approval processes outside the orchestrator.
 
 ## External authority envelope
 

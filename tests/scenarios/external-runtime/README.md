@@ -1,6 +1,6 @@
 # External-Runtime Validation Scenarios
 
-This private scenario owns cross-package validation only: the genuine version-1 Git-evidence summary bridge, injected Docker-adapter integration, and opt-in Docker pilots including the [Composer profiles](#composer-profiles). The generic version-2 contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier invariants are owned and run by `@proof-carrying-workflows/external-runtime` itself.
+This private scenario owns cross-package validation only: the genuine version-1 Git-evidence summary bridge, injected Docker-adapter integration, and an opt-in Docker pilot. The generic version-2 contracts, supervisor, signed provenance, cleanup recovery, and pure combined verifier invariants are owned and run by `@proof-carrying-workflows/external-runtime` itself.
 
 The fake engine emits only synthetic fixture data. Its unchanged version-1 evidence artifact is a synthetic host-launch record used to prove format preservation and v1/v2 result correspondence; it is not evidence that a real external engine or command ran.
 
@@ -15,13 +15,3 @@ When every gate passes, the pilot creates only a task-owned synthetic committed 
 The test launcher cache is deleted only after every present journal is terminal, the per-run config inventory is empty, and fresh exact label/name queries prove zero owned containers for every started challenge. If that proof fails, the task root is retained and the local CLI returns only an opaque retained-residue handle. The handle is not a recovery descriptor: this pilot does not persist sufficient signing/configuration input or offer a recovery command, so manual operator inspection and cleanup are required. No cache garbage collection is attempted and no local path enters a portable evidence artifact.
 
 The pilot does not establish hostile-daemon or daemon-binary provenance. Its sentinel is created by the host runner only after the v1 Docker CLI exit matches the stopped-container exit. Abrupt-process durable recovery remains exhaustively covered by the injected lifecycle matrix; the real pilot does not yet claim a real-host `SIGKILL` recovery proof.
-
-## Composer profiles
-
-`pilot:composer-ci` runs the real package gate under unchanged external-runtime v2: one application container, network none, and no database. `pilot:composer-ci-full` uses the separate `runner-private-network` profile because the Craft/PHPUnit fixture requires MySQL at the fixed internal alias `db`.
-
-`pilot:composer-ci-full-topology` retains that real verified result, registers a narrow technical claim in a fresh temporary suite store, proves it current at the exact plugin/Base/logging snapshots, commits a matching change only in a disposable Base clone, deletes the clone, and proves the claim cross-target invalidated offline. It never writes a claim to the live store and never upgrades a technical gate into audit closure or release readiness.
-
-The `ci:full` pilot requires the same explicit application launcher/image/guest-manifest and repository anchors plus an already-local immutable database image, its exact platform, and the exact `mysqladmin` content digest. It creates one challenge-owned internal Docker network with `--internal`, no published ports, one read-only non-root/drop-all MySQL container with only bounded tmpfs writes, and one read-only non-root/drop-all application container. It waits for MySQL using exact pinned tool bytes, runs `composer ci:full` through genuine `runGitEvidence`, verifies the signed profile envelope offline, rechecks all source repositories, proves zero owned containers/networks/config entries, and removes its task root. It does not invoke DDEV or acquire an image.
-
-The first real redirect-manager run passed against candidate snapshot `git-tree:sha1:b46cffef8cbc9ecbd9327c752cf15a106b25f273`, with plan `sha256:97895d72b30e545a4fed0fc7c533e40459ac60fec003c387e2ad42deec13504d`, authority `sha256:5e7f3db42664ff2bc78fb13d183e4d42ba58dafe6094a57097822b1b62d14280`, v1 evidence `sha256:b5472ff64fbf46a62f3c63c8f4688a57b42947e81435b0e30b36f6967fc88037`, and observation `sha256:fb3eb02626a42ad216e12f5e96372e861ee82417c69cff8e9c735679d8935842`. This is technical gate evidence only. The profile says `crashRecovery: not-claimed`; durable abrupt-process recovery remains a production gate.

@@ -719,6 +719,7 @@ test('guards installation identity through the packed consumer command', async (
         distributionManifestDigest: 'sha256:e3389e9a0e6ccf3450e695aff9ce77d3bbd74517576c5ea5d1f87ef103fc1972',
         contentDigest: 'sha256:f03d15a70c0399947f0d8aad26defb0b2507cfdf8ba66f5104db4c252d32191b',
       };
+      legacy.catalog.path = 'specifications/catalog.json';
       legacy.catalog.digest = 'sha256:d837ff630399573219569ea833f77d0390c721d627e4a99e524fb86a4539435a';
       legacy.profile.digest = 'sha256:fc73007bd03ff9088af4df481b57327e0881d0f38ab2a2dfb50d3b5fc13af533';
       const {stableStringify} = await import('@proof-carrying-workflows/kernel');

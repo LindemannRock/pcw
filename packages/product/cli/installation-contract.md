@@ -74,3 +74,5 @@ Rollback uses the package manager to restore the prior exact dependency and then
 ## Authority and limits
 
 Installation proves local identity consistency only. It does not prove registry provenance, source-commit provenance, publisher identity, license entitlement, latest-version status, vulnerability absence, adopter approval, workflow completion, claim currentness, or activation readiness. It grants no authority and performs no workflow migration or activation.
+
+New builds bind an empty catalog at `distribution/catalog.json` to preserve the installation record format. Previous archives retain their original catalog binding. External guidance is outside the installed file set.

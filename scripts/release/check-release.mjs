@@ -13,9 +13,8 @@ import {buildStandaloneArchive} from '../../packages/product/cli/scripts/build.m
 async function checkDocumentation(directory) {
   const files = new Set(await readdir(directory, {recursive: true}));
   const required = ['README.md', 'installation-contract.md'];
-  for (const workflow of ['audit', 'documentation', 'localization', 'release']) {
-    required.push(`specifications/${workflow}/README.md`, `specifications/${workflow}/prompts/README.md`);
-  }
+  assert.ok(!files.has('specifications'), 'Workflow sources must stay external');
+  assert.deepEqual(JSON.parse(await readFile(join(directory, 'distribution/catalog.json'), 'utf8')).workflows, []);
   for (const file of required) assert.ok(files.has(file), 'Missing consumer guide: ' + file);
   for (const file of files) {
     if (!file.endsWith('.md')) continue;

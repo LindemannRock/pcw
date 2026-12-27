@@ -21,7 +21,7 @@ test('manual npm preflight binds a clean tag to the downloaded and rebuilt archi
     // Limit the fixture to workspace manifests and actual build inputs.
     const workspace = JSON.parse(readFileSync('package.json'));
     for (const file of [...workspace.workspaces.map(dir => dir + '/package.json'),
-      'LICENSE', 'scripts/release/linux-release.mjs', 'scripts/release/check-release.mjs', 'scripts/release/check-npm-release.mjs', 'specifications',
+      'LICENSE', 'scripts/release/linux-release.mjs', 'scripts/release/check-release.mjs', 'scripts/release/check-npm-release.mjs',
       'packages/core/kernel', 'packages/runtime/git-adapter', 'packages/runtime/orchestrator', 'packages/runtime/suite-store', 'packages/product/cli']) {
       cpSync(file, join(cwd,file), {recursive:true, filter: path => !/^(?:node_modules|test|\..*)$/.test(path.split('/').at(-1))});
     }

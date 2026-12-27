@@ -496,127 +496,6 @@ export const PACKAGES = Object.freeze([
     }],
   },
   {
-    directory: 'packages/profiles/craft-plugin/profile',
-    name: '@proof-carrying-workflows/craft-plugin-profile',
-    exports: [
-      'CraftProfileError',
-      'buildDomainAuthorityPayload',
-      'computeAdoptionConfigDigest',
-      'computeCraftPluginProfileDigest',
-      'computeDomainAuthorityDigest',
-      'getCraftPluginProfile',
-      'validateAdoptionConfig',
-      'validateAdoptionReport',
-      'validateCraftPluginProfile',
-      'validateDomainAuthorityPayload',
-      'validateReportAgainstAdoptionConfig',
-      'validateTypedSelector',
-      'verifyRecipeCommitmentsAgainstReport',
-    ],
-    subpaths: [{
-      name: '@proof-carrying-workflows/craft-plugin-profile/inspection',
-      exports: ['inspectCraftPluginTarget', 'verifyResultCandidateCommitments'],
-    }],
-  },
-  {
-    directory: 'packages/profiles/craft-plugin/release-version',
-    name: '@proof-carrying-workflows/craft-plugin-release-version',
-    exports: [
-      'CraftSinceError',
-      'computeCraftReleaseVersionPolicyDigest',
-      'evaluateCraftSinceConsistency',
-      'evaluateCraftSinceCurrentness',
-      'observeCraftReleaseStrategySignals',
-      'validateCraftReleaseVersionPolicy',
-      'validateCraftSinceEvaluation',
-    ],
-  },
-  {
-    directory: 'packages/profiles/craft-plugin/evidence',
-    name: '@proof-carrying-workflows/craft-plugin-evidence',
-    exports: [
-      'CraftEvidenceError',
-      'bindCraftEvidenceAuthority',
-      'computeCraftExecutionAuthorityDigest',
-      'digestCraftEvidenceRecord',
-      'materializeCraftEvidenceProposal',
-      'validateCraftEvidenceProposal',
-      'validateCraftEvidenceResolution',
-      'validateCraftExecutionAuthority',
-      'validateCraftExecutionBinding',
-    ],
-    subpaths: [{
-      name: '@proof-carrying-workflows/craft-plugin-evidence/inspection',
-      exports: ['inspectCraftEvidenceResolution'],
-    }],
-  },
-  {
-    directory: 'packages/profiles/craft-plugin/suite-store',
-    name: '@proof-carrying-workflows/craft-plugin-suite-store',
-    exports: [
-      'CraftSuiteStoreError',
-      'buildCraftDomainClaim',
-      'buildCraftSuiteProposal',
-      'buildCraftWorkflowExpectationSet',
-      'computeCraftDomainClaimDigest',
-      'computeCraftDomainResultReferenceDigest',
-      'computeCraftSuitePolicyDigest',
-      'computeCraftSuiteProposalDigest',
-      'deriveCraftPluginTargetIdentity',
-      'getCraftSuitePolicy',
-      'validateCraftCurrentAssertion',
-      'validateCraftSuitePolicy',
-      'validateCraftSuiteProposal',
-    ],
-    subpaths: [{
-      name: '@proof-carrying-workflows/craft-plugin-suite-store/contracts',
-      exports: ['buildCraftDomainClaim', 'buildCraftSuiteProposal', 'validateCraftSuiteProposal'],
-    }, {
-      name: '@proof-carrying-workflows/craft-plugin-suite-store/inspection',
-      exports: ['compareCraftLifecycleRecords'],
-    }],
-  },
-  {
-    directory: 'packages/profiles/craft-plugin/quality-gate',
-    name: '@proof-carrying-workflows/craft-plugin-quality-gate',
-    exports: [
-      'CraftQualityGateError',
-      'buildCraftQualityGateClaimBundle',
-      'validateCraftQualityGateClaimBundle',
-    ],
-    subpaths: [{
-      name: '@proof-carrying-workflows/craft-plugin-quality-gate/contracts',
-      exports: ['buildCraftQualityGateClaimBundle', 'validateCraftQualityGateClaimBundle'],
-    }],
-  },
-  {
-    directory: 'tests/scenarios/craft-plugin/orchestration',
-    name: '@proof-carrying-workflows/craft-plugin-orchestration',
-    exports: [
-      'CraftOrchestrationError',
-      'createAssessmentHandoff',
-      'createAssessmentValidationReport',
-      'runCraftPluginAssessmentPilot',
-      'validateAssessmentHandoff',
-      'validateAssessmentValidationReport',
-    ],
-    subpaths: [{
-      name: '@proof-carrying-workflows/craft-plugin-orchestration/verification',
-      exports: ['verifyStoredAssessmentRunOffline'],
-    }],
-    bins: ['pcw-craft-assessment-smoke'],
-  },
-  {
-    directory: 'tests/scenarios/craft-plugin/evidence',
-    name: '@proof-carrying-workflows/craft-plugin-evidence-validation',
-    exports: [
-      'CraftEvidenceValidationError',
-      'runSyntheticCraftEvidencePilot',
-      'syntheticAdoptionConfig',
-      'validateSyntheticCraftEvidenceHandoff',
-    ],
-  },
-  {
     directory: 'tests/scenarios/external-runtime',
     name: '@proof-carrying-workflows/external-runtime-validation',
     exports: [
@@ -638,26 +517,6 @@ export const PACKAGES = Object.freeze([
       'skill/proof-carrying-workflows/SKILL.md',
       'skill/proof-carrying-workflows/agents/openai.yaml',
     ],
-  },
-  {
-    directory: 'specifications/audit',
-    name: '@proof-carrying-workflows/audit',
-    specification: true,
-  },
-  {
-    directory: 'specifications/documentation',
-    name: '@proof-carrying-workflows/documentation',
-    specification: true,
-  },
-  {
-    directory: 'specifications/localization',
-    name: '@proof-carrying-workflows/localization',
-    specification: true,
-  },
-  {
-    directory: 'specifications/release',
-    name: '@proof-carrying-workflows/release',
-    specification: true,
   },
   {
     directory: 'tests/scenarios/audit-container',
@@ -882,11 +741,6 @@ async function main() {
       }
       for (const subpath of packageDefinition.subpaths ?? []) {
         await validateLibraryImport(consumer, subpath.name, subpath.exports);
-      }
-      if (packageDefinition.specification === true) {
-        await access(join(packageRoot, 'README.md'));
-        await access(join(packageRoot, 'workflow.md'));
-        assert.equal(manifest.exports, undefined);
       }
       if (packageDefinition.assets !== undefined) {
         assert.deepEqual(manifest.files, packageDefinition.assets);
