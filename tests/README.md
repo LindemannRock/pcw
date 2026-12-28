@@ -17,7 +17,7 @@ These private workspaces test how PCW components work together. They stay out of
 Current scenarios:
 
 - [`scenarios/audit-container/`](scenarios/audit-container/) exercises a generic disposable containerized audit-evidence vertical.
-- [External runtime](scenarios/external-runtime/) exercises the fake engine, supervisor and optional Docker pilot.
+- [External runtime](scenarios/external-runtime/) checks the Git evidence bridge, Docker adapter integration and optional Docker pilot. The external-runtime package tests the supervisor.
 - [`scenarios/suite-store-governance/`](scenarios/suite-store-governance/) exercises historical PCW self-governance mechanics and cross-target Base fanout without issuing domain claims. Its actual-repository smoke is explicit, read-only, clean-HEAD-only, and uses an external temporary store.
 - [`scenarios/suite-anchor-custody/`](scenarios/suite-anchor-custody/) exercises external signing, provider-neutral publication chaining, exact local-Git compare-and-append/recovery, repository deletion, and offline verification. Its local bare repository supplies neither remote durability nor rollback resistance and the scenario is explicitly not pilot qualification.
 - [`scenarios/remote-anchor-custody/`](scenarios/remote-anchor-custody/) composes injected macOS-Keychain and GitHub boundaries, publishes the complete public policy, deletes simulated key/provider state, and verifies the portable chain offline. It performs no real Keychain or GitHub operation and is explicitly not pilot qualification.

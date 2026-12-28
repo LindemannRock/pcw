@@ -1,5 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {addMapping, reviewDependencies} from './discover.mjs';
+import {certificateLines, displayPath, candidateLabel, identity} from './format.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {inspectRunHandoff, OrchestratorError} from '@lindemannrock/pcw-orchestrator/inspection';
@@ -37,7 +38,7 @@ function parse(argv) {
       continue;
     }
     if (Object.hasOwn(flags, flag)) throw new SuiteStoreError('status.duplicate-flag');
-    if (flag === '--json' || flag === '--strict') flags[flag] = true;
+    if (flag === '--json' || flag === '--strict' || flag === '--details') flags[flag] = true;
     else if (['--store', '--run', '--expectations', '--requirements', '--approved', '--expected', '--expected-head', '--expected-writer'].includes(flag)) {
       const value = argv[++i];
       if (!value || value.startsWith('--')) throw new SuiteStoreError('status.flag-value');
@@ -50,6 +51,7 @@ function parse(argv) {
       if (roots.has(id) && roots.get(id) !== resolve(mapping.slice(id.length + 1))) throw new SuiteStoreError('status.mapping-conflict');
     }
   }
+  if (flags['--details'] && (flags['--run'] || flags['--json'])) throw new SuiteStoreError('status.usage');
   const head = flags['--expected-head'];
   const writer = flags['--expected-writer'];
   if ((head && (!flags['--run'] || !/^sha256:[0-9a-f]{64}$/u.test(head))) ||
@@ -143,24 +145,38 @@ export async function report({storePath, runId, expectations, requirements, appr
     : first ? identity(first) + ': ' + claimActions[first.status]
     : checks ? 'Recorded claims are current and mapped snapshots match. Confirm scope and evidence before relying on them.'
     : 'Confirm live targets still match the recorded observations before relying on these claims.';
-  return {...header, ...live, kind: 'suite', ...(requirements ? {requirementsDigest: approved} : {}), evaluation, details, ...(dependencyReview ? {dependencyReview} : {}), nextAction};
+  const certificates = certificateImpact(evaluation, details, checks, dependencyReview);
+  return {...header, ...live, kind: 'suite', certificates, ...(requirements ? {requirementsDigest: approved} : {}), evaluation, details, ...(dependencyReview ? {dependencyReview} : {}), nextAction};
 }
 
-function identity(row) {
-  return [row.targetId, row.workflowId, row.claimId].join('/');
+// One existing claim per certificate. Keep recorded decisions separate from live uncertainty.
+export function certificateImpact(evaluation, details, checks, review) {
+  const live = new Map(checks?.map(row => [row.targetId, row.status]));
+  const warnings = new Set(review?.reviews.filter(row => row.warnings.length).map(claimIdentityKey));
+  const counts = {recheck: 0, hold: 0, unchecked: 0, matched: 0};
+  const areas = evaluation.results.map((row, index) => {
+    const {targetId, workflowId, claimId, status: recorded} = row;
+    const targets = new Set([targetId, ...details[index].dependencies.map(dep => dep.targetId)]);
+    const blockers = [...(row.blockers ?? [])];
+    if (checks) {
+      for (const id of targets) {
+        const reason = live.get(id) ?? 'missing-root';
+        if (reason !== 'matched') blockers.push({targetId: id, reason});
+      }
+    }
+    if (warnings.has(claimIdentityKey(row))) blockers.push({targetId, reason: 'dependency-warning'});
+    const status = recorded === 'invalidated' ? 'recheck'
+      : recorded !== 'current' || blockers.length ? 'hold'
+      : checks ? 'matched' : 'unchecked';
+    counts[status]++;
+    const change = row.invalidations[0];
+    return {targetId, workflowId, claimId, status, recorded, blockers,
+      ...(change && {firstChange: {targetId: change.targetId, path: change.path}})};
+  });
+  return {counts, areas};
 }
 
-export function displayPath(path) {
-  return JSON.stringify(path).replace(/[\p{Cf}\p{Zl}\p{Zp}\u0080-\u009f]/gu, char =>
-    '\\u{' + char.codePointAt(0).toString(16) + '}');
-}
-
-export function candidateLabel(current) {
-  return (current.branch === null ? 'detached HEAD' : displayPath(current.branch)) +
-    ' at ' + current.commit.slice(0, 12);
-}
-
-function human(result) {
+function human(result, details) {
   const lines = [];
   if (result.kind === 'run') {
     lines.push('History: verified. Currentness: unchecked. No live targets inspected.');
@@ -178,29 +194,41 @@ function human(result) {
     }
   } else {
     const evaluation = result.evaluation;
-    lines.push('Recorded claims: ' + evaluation.status + '. Live targets: ' + result.liveTargets + '.',
-      'Checkpoint: ' + evaluation.checkpointDigest, 'Expectations: ' + evaluation.expectationSetId);
+    lines.push(...certificateLines(result.certificates),
+      'Recorded claims: ' + evaluation.status + '. Live targets: ' + result.liveTargets + '.');
+    if (details) lines.push('Checkpoint: ' + evaluation.checkpointDigest, 'Expectations: ' + evaluation.expectationSetId);
     if (result.checks) {
-      for (const row of result.checks) lines.push('  ' + row.targetId + ': ' + row.status +
+      const checks = details || result.checks.length <= 5 ? result.checks :
+        result.checks.filter(row => row.status !== 'matched' || row.candidate?.branch === null).slice(0, 5);
+      for (const row of checks) lines.push('  ' + row.targetId + ': ' + row.status +
         (row.candidate ? ' · ' + candidateLabel(row.candidate) : ''));
+      if (checks.length < result.checks.length) {
+        lines.push((result.checks.length - checks.length) + ' more targets in --details.');
+      }
     } else lines.push('Recorded history only. Add --live ID=DIR for each checkout to compare it now.');
-    if (result.requirementsDigest) lines.push('Requirements: ' + result.requirementsDigest);
+    if (details && result.requirementsDigest) lines.push('Requirements: ' + result.requirementsDigest);
     if (result.dependencyReview) {
       const {status, advisory, mappedTargets, reviews} = result.dependencyReview;
-      lines.push('Dependency review: ' + status.toUpperCase() + '. ' + advisory, 'Mapped: ' + mappedTargets.join(', '));
+      lines.push('Dependency review: ' + status.toUpperCase() + '. ' + advisory);
+      if (details) lines.push('Mapped: ' + mappedTargets.join(', '));
+      const findings = [];
       for (const row of reviews) {
         for (const warning of row.warnings) {
-          lines.push(identity(row) + ': ' + warning.finding + ' ' + warning.file + ' / ' + warning.field +
+          findings.push(identity(row) + ': ' + warning.finding + ' ' + warning.file + ' / ' + warning.field +
             ' / ' + warning.name + ' -> ' + warning.matches.join(', '));
         }
-        if (row.unmapped) lines.push(identity(row) + ': unmapped declarations: ' + row.unmapped);
+        if (row.unmapped) findings.push(identity(row) + ': unmapped declarations: ' + row.unmapped);
         for (const input of row.inputs) {
-          if (!input.selected) lines.push(identity(row) + ': outside subject selectors: ' + input.file);
+          if (!input.selected) findings.push(identity(row) + ': outside subject selectors: ' + input.file);
         }
       }
+      const limit = details ? findings.length : Math.min(5, findings.length);
+      for (let i = 0; i < limit; i++) lines.push(findings[i]);
+      if (limit < findings.length) lines.push((findings.length - limit) + ' more dependency findings in --details.');
     }
-    for (const [index, row] of evaluation.results.entries()) {
-      lines.push(identity(row) + ': ' + row.status);
+    if (!details) lines.push('For evidence, paths and checkpoints use --details or --json.');
+    for (const [index, row] of (details ? evaluation.results : []).entries()) {
+      lines.push(identity(row) + ': ' + result.certificates.areas[index].status + ' (recorded: ' + row.status + ')');
       const {basis, dependencies} = result.details[index];
       if (basis) {
         lines.push('  Authority: ' + basis.authorityDigest);
@@ -222,7 +250,7 @@ export async function runStatusCli(argv, io) {
   const json = argv.includes('--json');
   try {
     const result = await report(parse(argv));
-    io.stdout.write(json ? stableStringify({ok: true, result}) : human(result));
+    io.stdout.write(json ? stableStringify({ok: true, result}) : human(result, argv.includes('--details')));
     if (result.liveTargets === 'hold' || result.handoff?.status === 'hold') return 1;
     return argv.includes('--strict') && (result.evaluation?.status !== 'current' || result.dependencyReview?.status === 'hold') ? 1 : 0;
   } catch (error) {
@@ -231,7 +259,8 @@ export async function runStatusCli(argv, io) {
     if (json) io.stdout.write(stableStringify({ok: false, error: {code: safe.code}}));
     else {
       io.stderr.write('pcw: ' + safe.code + '\n');
-      if (safe.code === 'status.usage') io.stderr.write('Usage: pcw status --store DIR (--run ID [--expected-head DIGEST [--expected-writer ID]] | --expectations FILE | --requirements FILE --approved DIGEST --expected CHECKPOINT) [--json] [--strict]\n');
+      if (safe.code.startsWith('status.')) io.stderr.write(argv.includes('--store') || argv.includes('--strict') ?
+        'For stored reviews, see pcw help status advanced.\n' : 'For project options, see pcw help status.\n');
     }
     return safe.exitCode;
   }

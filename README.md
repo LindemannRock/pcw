@@ -2,7 +2,7 @@
 
 **Which parts of yesterday’s review still apply to today’s code?**
 
-Proof-Carrying Workflows (PCW) helps people and coding agents pick up work across sessions. It records the request, the inputs that were checked and the evidence behind a decision. When code changes, PCW can flag the reviews that depend on it.
+Proof-Carrying Workflows (PCW) compares recorded reviews with the code and dependencies they cover. When a shared input changes, PCW can flag the affected reviews and show which others still match.
 
 ## Start with a question
 
@@ -18,11 +18,11 @@ An agent with access to the project can inspect the saved records and compare th
 
 ## How a change affects a review
 
-Imagine a shop where checkout and receipts use the same tax calculation. Product search is independent.
+Imagine a shop where checkout and receipts use the same tax calculation. Product search is independent. The table shows what happens once the suite records the committed change. Until then, a live check puts reviews that use the changed checkout on hold.
 
 | Change | What needs another look |
 | --- | --- |
-| Edit a README outside the reviewed files | The earlier reviews still apply. |
+| Edit a README outside the reviewed files | The earlier reviews still apply within their recorded scope. |
 | Change the shared tax calculation | Recheck checkout and receipts. The search review still applies. |
 | Switch to another branch with identical files | Confirm the task belongs on that branch before continuing. |
 
@@ -30,10 +30,16 @@ PCW uses the dependencies and scope your project records. An outdated review mea
 
 Try the example yourself with `npx pcw demo` from the installation directory. The demo uses fictional data and leaves your project untouched.
 
+## Which areas need another check?
+
+A project can use one required claim per audit area. Think of each claim as an inspection certificate for a defined scope. If three of 85 areas depend on a shared export helper, an edit recorded in the suite for that helper can flag those three while the other 82 still match. If a live checkout differs from its last recorded snapshot, PCW holds the areas using that checkout until the change can be assessed.
+
+For a connected suite, ask your agent which areas need another check and why. The [certificate summary](packages/product/cli/command-reference.md#check-recorded-claims) uses existing review records. The project still decides whether its audit can close and whether to release.
+
 ## Choose how to work
 
 - **With an agent** — [Set up the optional skill](integrations/agent-ci/) for Codex or Claude Code. A new session can recover saved progress when it has access to the same private records.
-- **In a terminal** — [Install PCW and open the guided menu](packages/product/cli/README.md). Use `npx pcw status` for a summary or `npx pcw help` for command help.
+- **In a terminal** — [Install PCW and open the guided menu](packages/product/cli/README.md). Use `npx pcw status` for a summary or `npx pcw help all` for the command list.
 - **With a team** — [Connect an existing suite](packages/product/cli/command-reference.md#connect-an-existing-suite). Share the rules you choose and keep private evidence with its authorized readers.
 
 Your project decides who may edit, approve or publish. PCW records the evidence and decisions supplied to it. A passing test alone cannot close an audit.

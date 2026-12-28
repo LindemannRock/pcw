@@ -10,7 +10,7 @@ const manifests = new Map([
   ['composer.json', ['require', 'require-dev']],
 ]);
 const maxBytes = 2 * 1024 * 1024;
-const usage = 'Usage: pcw discover --target DIR [--candidate ID=DIR ...] [--scope FILE] [--json]\n';
+export const usage = 'Usage: pcw discover --target DIR [--candidate ID=DIR ...] [--scope FILE] [--json]\nInspect declared npm and Composer dependencies without changing review scope.\n';
 const advisory = 'Advisory only. Direct manifest declarations, not resolved versions, code imports or proof of coverage.';
 const validId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u.test(value);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);

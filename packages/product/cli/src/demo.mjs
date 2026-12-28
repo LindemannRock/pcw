@@ -48,14 +48,14 @@ function example() {
 
 export const shopIntro = [
   'A customer buys a $20 item. At 5% tax, checkout and the receipt both show $21.',
-  'Three reviews passed: checkout total, receipt total and product search.',
+  'Imagine three reviews already passed for checkout, receipts and product search.',
   'Checkout and receipts use the same tax code. Search only uses the catalog.',
-  'Try a change below. Nothing in your project is read or changed by the simulation.',
+  'This demo reads no project files and runs no shop tests.',
 ];
 
 export const changes = [
-  {label: 'Fix a typo in the tax guide', path: 'README.md'},
-  {label: 'Change the tax rate from 5% to 6%', path: 'src/rate.js'},
+  {label: 'A typo is fixed in the tax guide', path: 'README.md'},
+  {label: 'The tax rate changes from 5% to 6%', path: 'src/rate.js'},
 ];
 
 export function shopReview(path) {
@@ -70,12 +70,12 @@ export function shopReview(path) {
 export function explain(path) {
   const rows = shopReview(path);
   const affected = rows.filter(row => row.status === 'invalidated');
-  const lines = rows.map(row => (row.status === 'current' ? '✓  Still valid   ' : '↻  Check again   ') + row.label);
+  const lines = rows.map(row => (row.status === 'current' ? '✓  Matched   ' : '↻  Recheck   ') + row.label);
   const reason = affected.length
     ? ['The tax code changed. The old $21 checks no longer prove the totals.',
-      'Next: verify checkout and the receipt both show $21.20. Search needs no repeat review.']
-    : ['Only the guide changed. None of these reviews depend on the guide.',
-      'Next: keep all three results. No repeat review needed.'];
+      'Rerun checkout and receipt checks. At 6%, the expected total is $21.20.']
+    : ['None of the three reviews lists the guide as an input.',
+      'All three results still apply within their declared scope.'];
   return ['Shared tax package  /  ' + path, '', ...lines, '', ...reason].join('\n');
 }
 
@@ -91,7 +91,7 @@ export function runDemo(argv, io) {
     'PCW demo — synthetic data only.',
     ...shopIntro.slice(0, 3),
     ...changes.map(({label, path}) => '\n' + label + '\n' + explain(path)),
-    '\nPCW checks which results still apply. It did not run the shop tests.',
+    '\nNo shop tests ran. Use pcw status in an installed project to check your reviews.',
     '',
   ].join('\n'));
   return 0;

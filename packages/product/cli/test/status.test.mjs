@@ -63,7 +63,21 @@ test('installed status evaluates only retained observations and rejects stale ch
     await mkdir(empty);
     const invoke = (...args) => exec(pcw, args, {cwd: empty});
     for (const flag of ['--help', '-h', 'help']) assert.match((await invoke(flag)).stdout, /pcw demo/);
-    assert.match((await invoke('status', '--help')).stdout, /No live checkout/);
+    const basic = (await invoke('status', '--help')).stdout;
+    assert.match(basic, /pcw help status advanced/);
+    assert.doesNotMatch(basic, /--store|--strict|--live|--expected/);
+    for (const label of ['Matched', 'Recheck', 'On hold', 'Unchecked']) assert.ok(basic.includes(label));
+    const advanced = (await invoke('help', 'status', 'advanced')).stdout;
+    assert.match(advanced, /No live checkout/);
+    assert.match(advanced, /can pass --strict without live/);
+    assert.equal((await invoke('status', 'advanced', '--help')).stdout, advanced);
+    await assert.rejects(invoke('status', '--strict'), e => e.code === 2 && e.stderr.includes('pcw help status advanced'));
+    await assert.rejects(invoke('status', '--typo'), e => e.code === 2 && e.stderr.includes('pcw help status'));
+    await assert.rejects(invoke('help', 'status', 'typo'), e => e.code === 2 && e.stderr.includes('pcw help all'));
+    for (const topic of ['work', 'request', 'suite', 'draft']) {
+      assert.ok((await invoke('help', topic)).stdout.includes('pcw help ' + topic + ' advanced'));
+      assert.match((await invoke('help', topic, 'advanced')).stdout, /Usage:/);
+    }
     for (const [group, action] of [['profile', 'validate'], ['installation', 'init'], ['target', 'compare'],
       ['run', 'validate'], ['suite', 'claim'], ['draft', 'authority']]) {
       for (const args of [[group, action, '--help'], ['help', group, action], [group, '-h']]) {
@@ -72,12 +86,13 @@ test('installed status evaluates only retained observations and rejects stale ch
     }
     const human = (await invoke('demo')).stdout;
     assert.match(human, /synthetic data/);
-    const [guide, rate] = human.split('Change the tax rate');
+    const [guide, rate] = human.split('The tax rate changes');
     assert.match(guide, /README.md/);
-    assert.equal(guide.match(/Still valid/g).length, 3);
-    assert.match(rate, /Check again +Checkout total/);
-    assert.match(rate, /Check again +Receipt total/);
-    assert.match(rate, /Still valid +Product search/);
+    assert.equal(guide.match(/Matched/g).length, 3);
+    assert.match(rate, /Recheck +Checkout total/);
+    assert.match(rate, /Recheck +Receipt total/);
+    assert.match(rate, /Matched +Product search/);
+    assert.match(rate, /No shop tests ran/);
     assert.match(rate, /\$21\.20/);
     const {stdout, stderr} = await invoke('demo', '--json');
     assert.equal(stderr, '');
@@ -325,6 +340,9 @@ test('installed status evaluates only retained observations and rejects stale ch
     await save({requirements: scoped, approved: hash(await readFile(scoped))});
     const green = await inspect(workspace, 0);
     assert.equal(green.suite.status, 'current');
+    const expanded = await exec(cli, ['status', '--target', workspace, '--details'], {cwd: client, env});
+    assert.match(expanded.stdout, /Matched:\n  consumer\/review\/behavior/);
+    await assert.rejects(exec(cli, ['status', '--details', '--json'], {cwd: client, env}), {code: 2});
     await save({targets: {consumer: workspace, base}});
     assert.equal((await inspect(workspace, 1)).suite.reason, 'discover.no-manifest');
     await save({manifestReview: false, targets: {consumer: workspace, base}});
@@ -339,6 +357,8 @@ test('installed status evaluates only retained observations and rejects stale ch
     assert.equal(held.claims, 'current');
     assert.equal(held.suite.liveTargets, 'hold');
     assert.equal(held.suite.status, 'hold');
+    assert.deepEqual(held.suite.certificates.areas[0].blockers, [{targetId: 'base', reason: 'dirty'}]);
+    assert.equal(held.suite.certificates.areas[0].status, 'hold');
     await rm(dirty);
     await save({});
     const clone = join(root, 'clone');
@@ -380,7 +400,7 @@ test('installed status evaluates only retained observations and rejects stale ch
   const requiredResult = await evaluate(accepted.checkpointDigest);
   assert.equal(requiredResult.requirementsDigest, approved);
   assert.deepEqual(requiredResult.evaluation.results.map(row => row.status), ['current', 'missing', 'missing']);
-  assert.match((await exec(pcw, initialQuery)).stdout, new RegExp('Requirements: ' + approved));
+  assert.match((await exec(pcw, [...initialQuery, '--details'])).stdout, new RegExp('Requirements: ' + approved));
   await assert.rejects(json(...initialQuery, '--strict'), {code: 1});
   for (const args of [initialQuery.slice(0, -2), [...initialQuery, '--run', runId],
     [...initialQuery, '--expectations', file], ['status', '--store', storePath, '--run', runId, '--approved', approved]]) {
@@ -417,6 +437,8 @@ test('installed status evaluates only retained observations and rejects stale ch
     assert.deepEqual(held.evaluation, plain.evaluation);
     assert.equal(held.evaluation.status, 'current');
     assert.equal(held.dependencyReview.status, 'hold');
+    assert.deepEqual(held.certificates.areas.map(area => area.status), ['unchecked', 'hold']);
+    assert.equal(held.certificates.areas[1].blockers[0].reason, 'dependency-warning');
     const [covered, gap] = held.dependencyReview.reviews;
     assert.deepEqual(covered.warnings, []);
     assert.deepEqual(gap.warnings, [{file: 'composer.json', field: 'require', name: 'fixture/shared',
@@ -444,14 +466,20 @@ test('installed status evaluates only retained observations and rejects stale ch
   const initial = await report('--strict');
   assert.equal(initial.evaluation.status, 'current');
   assert.equal(initial.details[0].dependencies[1].selectors[1].value, 'z\u202e\u2028\u009b.js');
-  const display = (await status()).stdout;
+  const summary = (await status()).stdout;
+  assert.match(summary, /^Certificates: .*1 unchecked/);
+  assert.doesNotMatch(summary, /Authority:|Evidence:|Checkpoint:|sha256:/);
+  await assert.rejects(report('--details'), rejected('status.usage'));
+  const display = (await status('--details')).stdout;
   assert.ok(display.includes('z\\u{202e}\\u{2028}\\u{9b}.js'));
   assert.doesNotMatch(display, /[\u202e\u2028\u009b]/u);
   assert.equal(initial.liveTargets, 'unchecked');
+  assert.equal(initial.certificates.areas[0].status, 'unchecked');
   const live = ['--live', 'consumer=' + project, '--live', 'base=' + base];
   const hold = reason => error => error.code === 1 && JSON.parse(error.stdout).result.checks.some(row => row.status === reason);
   const attached = await report(...live, '--strict');
   assert.equal(attached.liveTargets, 'matched');
+  assert.equal(attached.certificates.counts.matched, 1);
   const branch = await git(base, 'branch', '--show-current');
   assert.deepEqual(attached.checks.find(row => row.targetId === 'base').candidate, {branch, commit: first});
   await git(base, 'switch', '-q', '--detach');
@@ -478,6 +506,7 @@ test('installed status evaluates only retained observations and rejects stale ch
   await retain();
   assert.equal((await report('--strict')).evaluation.status, 'current');
   assert.equal((await report(...live, '--strict')).liveTargets, 'matched');
+  assert.equal((await report(...live, '--strict')).certificates.counts.matched, 1);
   const third = await commit(base, 'shared.js', 'export const value = 0;');
   const observed = await observe('base', base, third, second);
   await assert.rejects(evaluate(accepted.checkpointDigest), rejected('evaluation.checkpoint-mismatch'));
@@ -489,6 +518,8 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.deepEqual(affected.evaluation.results[0], result.evaluation.results[0]);
   const [changed, missing] = result.evaluation.results;
   assert.equal(changed.status, 'invalidated');
+  assert.deepEqual(result.certificates.areas.map(area => area.status), ['recheck', 'hold']);
+  assert.match((await status()).stdout, /Recheck: consumer\/review\/behavior/);
   assert.equal(result.details[0].dependencies[0].observedSnapshot, observed);
   assert.equal(result.details[0].dependencies[0].selectors[0].value, 'shared.js');
   assert.equal(result.details[0].basis.evidence[0].id, 'report');
@@ -497,7 +528,7 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.equal(changed.invalidations[0].path, 'shared.js');
   assert.equal(missing.status, 'missing');
   assert.match(result.nextAction, /consumer\/review\/behavior/);
-  assert.match((await status()).stdout, /cross-target base modify "shared.js"/);
+  assert.match((await status('--details')).stdout, /cross-target base modify "shared.js"/);
   await assert.rejects(status('--strict', '--json'), e => {
     assert.equal(e.code, 1);
     assert.deepEqual(JSON.parse(e.stdout).result, result);

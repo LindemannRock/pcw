@@ -2,21 +2,32 @@
 
 [Install PCW](README.md#install-in-a-project) first. Run examples from the installation directory. If npm offers to download a package, cancel and verify the installation. For the syntax of a specific command, use `npx pcw help` followed by its name.
 
-- [Resume implementation work](#resume-implementation-work)
-- [Continue a local request](#continue-a-local-request)
-- [Guided start](#guided-start)
+Start with `npx pcw status`. See `npx pcw help status` for the result labels and `npx pcw help all` for the complete command list. Use `npx pcw help status advanced` for direct store and handoff checks. The same advanced help is available for `work`, `request`, `suite` and `draft`.
+
+**Check an existing review**
+
+- [Read the certificate summary](#read-the-certificate-summary)
 - [Connect an existing suite](#connect-an-existing-suite)
+- [Check the working trees too](#check-the-working-trees-too)
+- [Check dependencies during handoff](#check-dependencies-during-handoff)
+
+**Set up or resume work**
+
+- [Guided start](#guided-start)
 - [Try it before initialization](#try-it-before-initialization)
 - [Verify the installation](#verify-the-installation)
 - [Has my checkout changed?](#has-my-checkout-changed)
+- [Resume implementation work](#resume-implementation-work)
+- [Continue a local request](#continue-a-local-request)
 - [Continue in another session](#continue-in-another-session)
 - [Check a saved handoff](#check-a-saved-handoff)
+
+**Maintain a suite or installation**
+
 - [Track committed changes](#track-committed-changes)
 - [Discover declared dependencies](#discover-declared-dependencies)
 - [Register a reviewed claim](#register-a-reviewed-claim)
 - [Check recorded claims](#check-recorded-claims)
-- [Check the working trees too](#check-the-working-trees-too)
-- [Check dependencies during handoff](#check-dependencies-during-handoff)
 - [Change versions](#change-versions)
 - [Optional project guidance](#optional-project-guidance)
 
@@ -96,7 +107,7 @@ Get `ID` from the relevant entry in `result.requests`. The priority item is a su
 
 ### Record a step
 
-Use `npx pcw request --help` for syntax. Send one JSON object on standard input, up to 32 KiB. The following examples assume a private input file outside the project. No command creates permission, executes a test, sends a message or grants release approval.
+Use `npx pcw help request advanced` for syntax. Send one JSON object on standard input, up to 32 KiB. The following examples assume a private input file outside the project. No command creates permission, executes a test, sends a message or grants release approval.
 
 ```sh
 npx pcw request create --json < "$DRAFT"
@@ -122,7 +133,7 @@ Exit 0 means the operation succeeded. Exit 2 indicates invalid input or usage. E
 
 Run `npx pcw` where you installed PCW. Use the arrow keys and Enter. **Set up PCW here** shows the two files it will create. Enter confirms setup. It doesn't start a review.
 
-1. **Check for prior work.** If you have a saved command, choose **Check a saved handoff command**. Otherwise, check earlier work before starting another review. A clean project or an empty list of local notes tells you nothing about previous approval.
+1. **Check for prior work.** If you have a saved command, choose **More options** → **Check a saved handoff command**. Otherwise, check earlier work before starting another review. A clean project or an empty list of local notes tells you nothing about previous approval.
 2. **Prepare a review request.** Describe what to check. If you've already included the expected result, press Enter to skip the second question. For example: “Product URL” and “Winter Sale becomes winter-sale”. Choose files or folders to compare, such as `src, tests`. Use exact project-relative paths, not globs. Skip this if you don’t know the files yet; PCW won’t guess which changes matter. Confirm to save a private note with the current Git snapshot, including uncommitted changes. Print just that request with `npx pcw request show ID` (add `--target DIR` for another project). Choose **Preview draft for approval** to see the message to copy. The command and ID are under **Open saved work** → **View details**. Use **Show technical record** for the full identifiers. IDs also appear in `npx pcw status --json`. Check the text before sharing it through your usual channel. PCW does not send it, run tests or approve work.
 3. **Open saved work** or run `npx pcw resume`. Type to search the title, expected result or ID. Press Tab to switch between Active, Needs attention, Completed and All. Reviews move to Needs attention for confirmed failures, unproven results, disputes, changed or unavailable files, or a history hold. Draft requests stay in Active. This changes only the list, not the recorded decision. Use ←/→ to sort newest first by update or creation time. Ctrl+P includes other projects with saved work connected to this installation, not every repository on your computer. Ctrl+O hides or shows the preview when there’s room. Press Enter to open, Esc to go back, or Ctrl+C to exit. Search and selection stay local to the session. Update times reflect the local review records, not Git activity. Choose the request to see whether the files changed. If they did, confirm the new scope with the owner. A matching snapshot alone says nothing about correctness or changes to other projects.
 4. **Review and approve as owner** is available when the project is clean and still matches. Enter your name or short ID once. PCW may suggest your global Git name. After you explicitly approve, PCW remembers the name across projects in `~/.pcw-local/owner.json` (or under `PCW_LOCAL_DIR`). This is a label, not a login. Check the project, request and approving owner every time. **Change identity** updates the default only after approval, never past records. Every review needs separate approval. No editing or publishing is authorized. If files changed, choose **Show what changed**. Open **View file differences** for the Git patch, or prepare a new version directly from the comparison. Back returns to the changed paths. Earlier versions are read-only. **View previous versions** keeps earlier requests and decisions available without copying approvals. New requests are separate even when the wording matches.
@@ -164,15 +175,15 @@ If project status reports a local storage warning, treat the list as incomplete.
 
 - **Back** returns to the previous input or menu. It never repeats a write.
 - **Cancel** abandons the current form. **Exit PCW** ends the session. Neither undoes completed work.
-- At a text prompt, enter `/back`, `/cancel` or `/exit`. Ctrl+C at a prompt returns to the main menu; at the main menu it exits.
+- When a form offers navigation commands, type `/back` to revisit an input, `/cancel` to abandon the form or `/exit` to close PCW. Ctrl+C exits the session, including at a prompt.
 - **View details** summarizes a saved request. **Show technical record** reveals the snapshots and identifiers. **Main menu** returns to the selected project.
 
-The interactive shortcuts `init`, `continue`, `resume` and `demo` open the same session. Explicit commands such as `npx pcw status`, `npx pcw doctor` and `npx pcw installation validate --project .` still return directly to the shell.
+The interactive shortcuts `init`, `continue` and `resume` open the guided session. **Finish demo** exits a directly launched `npx pcw demo`. When launched from the menu, **Finish demo · main menu** returns there. Explicit commands such as `npx pcw status`, `npx pcw doctor` and `npx pcw installation validate --project .` still return directly to the shell.
 
 | Goal | Command |
 | --- | --- |
 | Set up the generic review profile | `npx pcw init` |
-| Check local setup, Git changes and saved work | `npx pcw status` |
+| Check certificates, Git changes and saved work | `npx pcw status` |
 | Inspect a sibling checkout from a separate client | `npx pcw status --target ../app` |
 | Diagnose the package, profile and checkout | `npx pcw doctor --target ../app` |
 | Search saved requests and reviews | `npx pcw resume` |
@@ -284,6 +295,8 @@ Use the assigned implementer's ID, not the incoming reviewer. If work has not be
 
 Use a local Git checkout with a commit and a **new** external store on a POSIX filesystem. Start at the Git root. Use physical paths without symlinks. The store's parent must exist. Pick a unique suite ID and a stable name per repository.
 
+Keep the suite store in a private directory where other programs won’t add files. Even a Finder `.DS_Store` at the store root can trigger `store.layout-invalid`. If that happens, stop writers, preserve the directory and compare its contents with a trusted backup before attempting recovery. An untracked file in the project itself can also put a live check on hold. Check `git status --short` in the affected checkout.
+
 ```sh
 SUITE_STORE="$(dirname "$(pwd -P)")/example-suite"
 npx pcw suite init --store "$SUITE_STORE" --id example --target .
@@ -385,6 +398,23 @@ Confirm the evidence references, actors and dependencies. Repeat with `--apply` 
 
 ## Check recorded claims
 
+### Read the certificate summary
+
+For area-based audits, use the area ID as the claim ID within its target and workflow. Each required claim appears once. The summary is derived on read. It creates no new records. Keep the scope and dependency selectors accurate, including shared inputs used by each consumer.
+
+| Status | What to do |
+| --- | --- |
+| `recheck` | An observed change intersected a declared input. Review the affected behavior. See the changed paths in the matching evaluation row. Resolve any additional blockers before relying on a new result. |
+| `hold` | Resolve missing or uncertain history, a stale supporting review, an unmatched checkout or a dependency warning. A dirty or unobserved change can hold every area using that repository until scope can be evaluated. |
+| `unchecked` | A recorded claim is current but no live comparison was requested. Supply live mappings before relying on it for this checkout. |
+| `matched` | The recorded claim is current and its mapped targets match, with no reported scope warning for that claim. Confirm the intended branch, actual runtime resolution and external inputs separately. |
+
+Direct suite status summarizes certificates by default. Repeat the same suite command with `--details` for full text including digests and selectors, or `--json` for structured detail. For a connected project, `npx pcw status --details` lists every area by status. Run history checks do not take `--details`.
+
+For a connected project, read `result.suite.status` first. The historical `result.claims` can remain current while a live checkout is on hold.
+
+In JSON use `result.suite.certificates` for a connected project or `result.certificates` for direct suite status. Read `counts` for the summary and `areas` for each target, workflow, claim, status, recorded state and blockers. The optional `firstChange` previews one affected path. Join to `evaluation.results` by those three IDs for every invalidation. Inspect the overall suite status, live checks and dependency review too. An extra mapped target can block the suite independently. Missing or unreadable suite data leaves coverage unknown. No result grants audit closure or release authority.
+
 This mode requires a **separate, existing v2 suite store** and an independently retained list of required claims from its owner. The CLI reads these inputs; it does not populate them from run history. On POSIX systems use a private store (directories 0700, files 0600) and a regular, owner-only 0600 expectation file, without symlinks.
 
 **Reuse the same requirements across checkpoints.** Before collecting claims, have the owner define the complete required list. For the example above, save this private requirements file:
@@ -432,7 +462,7 @@ The expectation file is UTF-8 JSON, at most 8 MiB. Use plain ASCII identifiers a
 
 Before relying on a result, compare the listed dependencies and selectors with the actual inputs, including shared repositories, configuration and generated files. Check for later commits and uncommitted edits. If coverage is incomplete, stop and ask the owner for updated observations and expectations. Never replace the expected digest just to make a mismatch disappear.
 
-Both modes are read-only. By default neither reads live targets. Neither reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains, except for a guarded run handoff conflict or live checkout hold (exit 1). With `--strict`, exit 1 means at least one required claim isn't current, a dependency review is on hold, or only history was checked. Exit 2 indicates invalid input (including a missing or unsafe run store path); exit 3 indicates a requirements digest mismatch; exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
+Both modes are read-only. By default neither reads live targets. Neither reruns checks nor grants authority. JSON reports use `proof-carrying-workflows.status` version 1 inside `{ok: true, result}`. The next action is guidance, not approval. A successful report exits 0 even when work remains, except for a guarded run handoff conflict or live checkout hold (exit 1). With `--strict`, a non-current claim or a dependency hold also returns 1. A current suite can exit 0 without comparing a single working tree. Add `--live` for every target to check the actual checkout. Run history alone always exits 1 under `--strict`. Exit 2 indicates invalid input (including a missing or unsafe run store path); exit 3 indicates a requirements digest mismatch; exit 4 indicates a store, verification or protected-file error. On error, `--json` returns `{ok: false, error: {code}}`.
 
 ## Check the working trees too
 

@@ -9,20 +9,20 @@ The package requires Node.js 22 or newer and Git 2.29 or newer. It uses ESM and 
 The public library exports `captureGitTransition(options)`, `captureGitWorktreeTransition(options)`, `captureGitWorktreeRoot(repositoryPath)`, and `GitAdapterError` from [`src/index.mjs`](src/index.mjs). Committed-revision capture accepts exactly:
 
 ```js
-{
+const committedOptions = {
   repositoryPath: '/process/local/repository',
   baselineRevision: 'main~1',
   resultRevision: 'main'
-}
+};
 ```
 
 Working-tree capture is a distinct API and accepts exactly:
 
 ```js
-{
+const worktreeOptions = {
   repositoryPath: '/process/local/repository',
   baselineRevision: 'main'
-}
+};
 ```
 
 `repositoryPath` is process-local input and is never included in portable output or errors. Each revision must be a non-empty, control-free string no longer than 1,024 code units. The adapter passes the revision after Git's `--end-of-options` marker and appends `^{commit}`, so option-like values cannot become Git options and the selected object must peel to a commit. Other Git revision expressions are accepted only to the extent that this bounded expression and the installed Git version accept them.

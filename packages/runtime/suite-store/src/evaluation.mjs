@@ -39,31 +39,31 @@ function changesBetween(transitions, sourceSnapshot, resultSnapshot) {
 function evaluateClaim(claimHead, state) {
   const claim = claimHead.claim;
   let stale = false;
-  let indeterminate = false;
+  const unresolved = new Set();
   const invalidations = [];
   const subjectHead = state.targetHeads.get(claim.subject.targetId);
   if (subjectHead === undefined) {
-    indeterminate = true;
+    unresolved.add(claim.subject.targetId);
   } else if (subjectHead.snapshot !== claim.subject.snapshot) {
     const path = changesBetween(state.targetTransitions.get(claim.subject.targetId), claim.subject.snapshot, subjectHead.snapshot);
-    if (path === null) indeterminate = true;
+    if (path === null) unresolved.add(claim.subject.targetId);
   }
   if (claim.basis.supportingRun !== null) {
     const currentRun = state.runHeads.get(runIdentityKey(claim.basis.supportingRun));
-    if (currentRun === undefined) indeterminate = true;
+    if (currentRun === undefined) unresolved.add(claim.basis.supportingRun.targetId);
     else if (currentRun.headDigest !== claim.basis.supportingRun.headDigest) stale = true;
   }
 
   for (const dependency of claim.dependencies) {
     const target = state.targetHeads.get(dependency.targetId);
     if (target === undefined) {
-      indeterminate = true;
+      unresolved.add(dependency.targetId);
       continue;
     }
     if (target.snapshot === dependency.sourceSnapshot) continue;
     const changes = changesBetween(state.targetTransitions.get(dependency.targetId), dependency.sourceSnapshot, target.snapshot);
     if (changes === null) {
-      indeterminate = true;
+      unresolved.add(dependency.targetId);
       continue;
     }
     for (const change of changes) {
@@ -82,8 +82,11 @@ function evaluateClaim(claimHead, state) {
     compareStrings(left.targetId, right.targetId) ||
     compareStrings(left.path, right.path) ||
     compareStrings(left.action, right.action));
-  const status = invalidations.length > 0 ? 'invalidated' : indeterminate ? 'indeterminate' : stale ? 'stale' : 'current';
-  return {status, invalidations};
+  const status = invalidations.length > 0 ? 'invalidated' : unresolved.size ? 'indeterminate' : stale ? 'stale' : 'current';
+  // A known change takes precedence, but resolving it may still leave gaps.
+  const blockers = [...unresolved].sort(compareStrings).map(targetId => ({targetId, reason: 'indeterminate'}));
+  if (stale) blockers.push({targetId: claim.basis.supportingRun.targetId, reason: 'stale'});
+  return {status, invalidations, ...(blockers.length && {blockers})};
 }
 
 export function evaluateExpectationSet(expectationSetValue, verifiedState) {
@@ -103,7 +106,7 @@ export function evaluateExpectationSet(expectationSetValue, verifiedState) {
       return Object.freeze({...expectation, status: 'missing', claimDigest: null, invalidations: []});
     }
     const evaluated = evaluateClaim(head, verifiedState);
-    return Object.freeze({...expectation, status: evaluated.status, claimDigest: head.claimDigest, invalidations: evaluated.invalidations});
+    return Object.freeze({...expectation, ...evaluated, claimDigest: head.claimDigest});
   });
   const counts = Object.fromEntries(['current', 'stale', 'invalidated', 'indeterminate', 'missing'].map((status) => [
     status,

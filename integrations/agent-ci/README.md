@@ -19,7 +19,7 @@ Start a new session from the project root and check that the agent lists `proof-
 
 For a personal setup, use your agent’s user-level skills directory. No `AGENTS.md` or `CLAUDE.md` change is required. Both files remain adopter-owned repository policy.
 
-The skill helps an agent locate the right task, compare the checkout and report what is still open. It never grants permission to edit, sign off or publish.
+The skill checks connected certificates first, then uses the relevant task and evidence. An unconnected project may have review history elsewhere. It never grants permission to edit, sign off or publish.
 
 ## Verify a run in CI
 

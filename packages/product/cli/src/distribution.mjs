@@ -1,6 +1,6 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {createHash} from 'node:crypto';
-import {lstat, readFile, readdir, readlink} from 'node:fs/promises';
+import {lstat, readFile, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 
 export const DISTRIBUTION_FORMAT = 'proof-carrying-workflows.distribution-manifest';
@@ -12,14 +12,6 @@ export function digestBytes(bytes) {
   return `sha256:${createHash('sha256').update(bytes).digest('hex')}`;
 }
 
-// npm generates these links from the bundled dependencies' bin declarations.
-const bundledBins = new Map([
-  ['pcw', '../@lindemannrock/pcw-orchestrator/src/cli.mjs'],
-  ['pcw-evaluate', '../@lindemannrock/pcw-kernel/src/cli.mjs'],
-  ['pcw-git-capture', '../@lindemannrock/pcw-git-adapter/src/cli.mjs'],
-  ['pcw-git-worktree-capture', '../@lindemannrock/pcw-git-adapter/src/worktree-cli.mjs'],
-]);
-
 async function filesBelow(root, relative = '') {
   const directory = relative === '' ? root : join(root, ...relative.split('/'));
   const names = await readdir(directory);
@@ -30,10 +22,7 @@ async function filesBelow(root, relative = '') {
     const absolute = join(root, ...path.split('/'));
     const stats = await lstat(absolute);
     if (path === 'node_modules/.bin' && !stats.isDirectory()) throw new Error('distribution.bin-entry');
-    if (relative === 'node_modules/.bin') {
-      if (!stats.isSymbolicLink() || await readlink(absolute) !== bundledBins.get(name)) throw new Error('distribution.bin-entry');
-      continue;
-    }
+    if (relative === 'node_modules/.bin') throw new Error('distribution.bin-entry');
     if (stats.isSymbolicLink() || (!stats.isDirectory() && !stats.isFile())) throw new Error('distribution.entry-unsafe');
     if (stats.isDirectory()) files.push(...await filesBelow(root, path));
     else files.push(path);

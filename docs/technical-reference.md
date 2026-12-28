@@ -9,7 +9,7 @@ See the [project guide](../packages/product/cli/README.md) for installation or t
 - [`packages/product/`](../packages/product/) contains adopter-facing product composition. The pure [adoption-readiness contract](../packages/product/adoption-readiness/) validates one adopter-owned cross-workflow pre-activation queue without changing kernel, runtime, event, or workflow-lifecycle formats; the [CLI package](../packages/product/cli/) assembles the current bounded command distribution.
 - [`integrations/`](../integrations/) contains optional transport adapters. The [agent and CI package](../integrations/agent-ci/) provides one portable Agent Skill and one offline verification template without granting authority.
 - [Tests](../tests/) cover repository checks, package isolation and cross-package scenarios.
-- [`docs/`](./) contains the standalone [requirements](./requirements.md), [architecture](./architecture.md), and [prior-art interoperability decision](./interoperability.md).
+- [`docs/`](./) contains the standalone [requirements](./requirements.md), [architecture](./architecture.md), [prior-art interoperability decision](./interoperability.md) and [public artifact review](./public-artifact-review.md).
 - [`scripts/`](../scripts/) contains [Git hook tools](../scripts/hooks/), [release tooling](../scripts/release/), the [terminal build](../scripts/terminal/) and the [local CI runner](../scripts/act-quality-gates).
 
 ## Choosing a workflow
@@ -23,7 +23,7 @@ The executable packages and scenarios share a private npm workspace.
 From the repository root, install the local workspace links and run every package test with:
 
 ```sh
-npm install --offline
+npm ci
 npm test
 ```
 
@@ -73,15 +73,15 @@ The portable PCW skill can be copied into an agent's supported skill location, i
 
 ## Run lifecycle reference
 
-These command signatures use `pcw` for the installed executable. With a local installation use `npx pcw` from its directory. Replace placeholders before running a command.
+Run these commands from the PCW installation directory with the local executable. Set the variables to the approved profile, workflow, target, authority file and external store. Use the returned run ID for the remaining steps. Each actor runs only their own authorized step. Use `valid` or `invalid` for the independent validator’s decision.
 
 ```sh
-pcw profile validate --profile ./packages/runtime/orchestrator/examples/generic-profile.json
-pcw run start --profile <profile.json> --workflow <id> --target <git-worktree> --authority <authority.json> --store <outside-target-path>
-pcw run begin --store <path> --run <id> --implementer <declared-id>
-pcw run submit --store <path> --run <id> --implementer <same-id> --result <artifact-file>
-pcw run validate --store <path> --run <id> --validator <different-id> --decision valid --report <artifact-file>
-pcw run verify --store <path> --run <id>
+npx pcw profile validate --profile "$PROFILE"
+npx pcw run start --profile "$PROFILE" --workflow "$WORKFLOW" --target "$TARGET" --authority "$AUTHORITY" --store "$RUNS"
+npx pcw run begin --store "$RUNS" --run "$RUN_ID" --implementer "$IMPLEMENTER"
+npx pcw run submit --store "$RUNS" --run "$RUN_ID" --implementer "$IMPLEMENTER" --result "$RESULT"
+npx pcw run validate --store "$RUNS" --run "$RUN_ID" --validator "$VALIDATOR" --decision "$DECISION" --report "$REPORT"
+npx pcw run verify --store "$RUNS" --run "$RUN_ID"
 ```
 
 The profile and authority are strict portable data. PCW records actor identifiers but does not authenticate them, infer authority, run evidence commands, mutate source, or convert a technical validation into workflow approval. Local event stores remain content-addressed, hash-linked, and unkeyed. The separate suite-checkpoint anchor can authenticate one exact portable suite state against independently retained checkpoint and policy inputs; it does not make the store or later history tamper-proof.
@@ -98,6 +98,6 @@ Proof-Carrying Workflows complements agent methodology and memory systems; it ad
 | Persistent agent memory, such as [Hermes memory](https://hermes-agent.nousresearch.com/docs/user-guide/features/memory/) | What should the agent remember across sessions? |
 | Proof-Carrying Workflows | What was authorized, what changed, what evidence supports the result, and which claims remain current? |
 
-These layers can integrate: skills guide execution and memory supplies useful context, while Proof-Carrying Workflows provides a vendor-independent proof, governance, and control layer built around immutable authority, snapshot-bound evidence, exact claim invalidation, and independent verification. Skills and memory may inform or propose actions, but they never grant authority or establish proof. The authentication limitations described below still apply.
+These layers can integrate: skills guide execution and memory supplies useful context, while Proof-Carrying Workflows provides a vendor-independent proof, governance, and control layer built around immutable authority, snapshot-bound evidence, exact claim invalidation, and independent verification. Skills and memory may inform or propose actions, but they never grant authority or establish proof. PCW records declared actor IDs. It does not authenticate the people behind them.
 
 Workflow specifications remain the governing authorities for their own processes. They consume the kernel; the kernel does not depend on them. Executable components verify explicit records within a bounded versioned model. They do not grant approval, perform work, approve their own output, or replace independent review.

@@ -1,11 +1,11 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
-import {displayPath} from './status-cli.mjs';
+import {displayPath} from './format.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {SuiteStoreError} from '@lindemannrock/pcw-suite-store';
 import {reviewSuite, trackSuite} from '@lindemannrock/pcw-suite-store/tracking';
 
-const usage = `Usage: pcw suite init --store DIR --id SUITE --target ROOT
+export const usage = `Usage: pcw suite init --store DIR --id SUITE --target ROOT
        pcw suite observe --store DIR --id SUITE --target ROOT --name TARGET --expected CHECKPOINT
 
        pcw suite import --store DIR --id SUITE --expected CHECKPOINT --runs DIR --input MAPPING --approved DIGEST

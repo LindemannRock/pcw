@@ -74,6 +74,8 @@ async function copyProfiles(staging) {
 async function copyPackage(source, destination) {
   const manifest = JSON.parse(await readFile(await sourceFile(join(source, 'package.json')), 'utf8'));
   await mkdir(destination, {recursive: true, mode: 0o700});
+  // Only the top-level pcw executable is distributed.
+  if (source !== packageRoot) delete manifest.bin;
   // Only expose guarded operations, not raw writes or unguarded run imports.
   if (manifest.name === '@lindemannrock/pcw-suite-store') {
     for (const key of ['./store', './observation', './import-v1']) delete manifest.exports[key];

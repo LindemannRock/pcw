@@ -78,8 +78,8 @@ try {
   assert.ok(sourceReadme.includes('[MIT License](../../../LICENSE)'));
   assert.ok(readme.includes('[MIT License](LICENSE)'));
   assert.ok(!readme.includes('../../../LICENSE'));
-  assert.equal(readme.match(/^npm install .*$/m)?.[0], 'npm install --save-dev --save-exact ./' + archive.filename);
-  assert.ok(readme.includes('`npm install --save-dev --save-exact @lindemannrock/pcw@' + version + '`'));
+  assert.equal(readme.match(/^npm install .*$/m)?.[0], 'npm install --save-dev --save-exact "./' + archive.filename + '"');
+  assert.ok(readme.includes('`npm install --save-dev --save-exact "@lindemannrock/pcw@' + version + '"`'));
   const cli = join(root, 'node_modules/.bin/pcw');
   const check = (...args) => JSON.parse(run(cli, ['installation', ...args, '--project', '.', '--json'])).result;
   const installed = check('init', '--profile', 'generic-repository');

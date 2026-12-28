@@ -11,7 +11,8 @@ import {runDiscovery} from './discover.mjs';
 import {changes, explain, shopIntro} from './demo.mjs';
 import {runInstallationCli} from './installation-cli.mjs';
 import {candidateLine, installationLine, projectReport, projectStatus, progressLine, prioritized, suiteLines} from './project.mjs';
-import {displayPath, runStatusCli} from './status-cli.mjs';
+import {displayPath} from './format.mjs';
+import {runStatusCli} from './status-cli.mjs';
 
 const labels = {
   changes: 'Show what changed', history: 'View previous versions', scope: 'Choose files or folders',
@@ -31,17 +32,18 @@ function options(ids) {
 
 export function actions(report, more = false) {
   const {installation, checkout, warning, requests, savedRuns, linked, manifests} = report;
-  if (installation.status === 'not-initialized') return options(['init', 'demo', 'exit']);
-  if (installation.status !== 'valid') return options(['doctor', 'status', 'exit']);
+  if (installation.status === 'not-initialized') return options(['init', 'demo', 'help', 'exit']);
+  if (installation.status !== 'valid') return options(['doctor', 'status', 'demo', 'help', 'exit']);
   if (warning) return options(['doctor', 'status', 'help', 'exit']);
   const available = checkout.status !== 'unavailable';
   if (more) return options([
+    ...(available ? ['continue'] : []),
     ...(available && checkout.status === 'clean' ? ['start'] : []),
     ...(available && manifests ? ['discover'] : []),
     ...(available ? ['add'] : []), 'doctor', 'demo', 'help', 'back', 'exit',
   ]);
   if (!available) return options([linked ? 'switch' : 'add', 'status', 'more', 'exit']);
-  return options([...(requests.length || savedRuns ? ['saved'] : []), 'request', 'continue',
+  return options([...(report.suite ? ['status'] : []), ...(requests.length || savedRuns ? ['saved'] : []), 'request',
     ...(linked ? ['switch'] : []), 'more', 'exit']);
 }
 
@@ -50,18 +52,19 @@ function heading(target, report) {
   const requests = versions(report.requests).map(group => group.latest);
   const name = projectName(target);
   if (installation.status === 'not-initialized') return name +
-    ' · Set up PCW to save review requests and see when files change.';
+    ' · Set up PCW to check reviews against changed files.';
   if (installation.status !== 'valid') return name + ' · Setup needs attention.\n' + installation.advice;
   if (warning) return name + ' · ' + warning;
   if (checkout.status === 'unavailable') return name +
     ' · PCW is set up, but this folder is not a readable Git project with a commit.\nAdd a project or refresh after your first commit.';
   const first = prioritized(report.requests)[0]?.latest;
   return [name + ' · ' + (checkout.changeCount ? checkout.changeCount + (checkout.changeCount === 1 ? ' changed path' : ' changed paths') : 'No uncommitted changes'),
+    ...suiteLines(report.suite, report.guidance),
     requests.length && requests.length + (requests.length === 1 ? ' saved request' : ' saved requests') + ' · ' + progressLine(report),
     savedRuns && savedRuns + (savedRuns === 1 ? ' saved handoff (unchecked)' : ' saved handoffs (unchecked)'),
     first && displayPath(first.question.slice(0, 90)) + ' · ' + (first.review ? reviewLabel(first.review) : 'Draft') +
       (first.comparison === 'matched' ? '' : ' · Historical only · ' + first.impact),
-    candidateLine(checkout), ...workLines(report.work), ...suiteLines(report.suite, report.guidance), 'Next: ' + report.nextAction].filter(Boolean).join('\n');
+    candidateLine(checkout), ...workLines(report.work), 'Next: ' + report.nextAction].filter(Boolean).join('\n');
 }
 
 // Only recognize the exact, data-only handoff printed by status. Never evaluate shell input.
@@ -81,7 +84,7 @@ const nav = {
 
 const field = (key, message, fallback) => ({key, message, fallback});
 const fields = {
-  status: [], doctor: [], discover: [],
+  doctor: [], discover: [],
   link: [field('target', 'Folder containing the Git project')],
   request: [field('question', 'What should someone check? For example: product URLs'),
     field('expected', 'Expected result (optional · Enter to skip)')],
@@ -187,14 +190,15 @@ async function form(command, previousTarget, ui) {
   return 'back';
 }
 
-export async function shopDemo(select = p.select, log = p.log) {
-  log.info('Your shop · simulated review\n\n' + shopIntro.join('\n'));
+export async function shopDemo(select = p.select, log = p.log, direct = false) {
+  log.info('Example shop · simulated review\n\n' + shopIntro.join('\n'));
   let last;
   for (;;) {
     const path = await select({
-      message: last ? 'Try another change from the original shop?' : 'What would you like to change?',
+      message: last ? 'Try another example from the same starting point?' : 'Which example would you like to see?',
       options: [...changes.map(change => ({label: change.label, value: change.path})),
-        {label: 'Finish demo · main menu', value: 'done'}, nav.back, nav.exit],
+        ...(direct ? [{label: 'Finish demo', value: 'exit'}] :
+          [{label: 'Finish demo · main menu', value: 'done'}, nav.back, nav.exit])],
       initialValue: changes.find(change => change.path !== last).path,
     });
     if (p.isCancel(path)) return 'exit';
@@ -316,7 +320,7 @@ function reviewScreen(note, report, created = false, justRecorded = false, diff)
     './node_modules/.bin/pcw request next ' + note.id + targetOption(note) + ' --json',
     './node_modules/.bin/pcw target compare' + (targetOption(note) || ' --target .') + ' --expected ' + note.snapshot,
     'Continue only if the comparison matches. Otherwise stop and contact the owner.',
-    'Check ./node_modules/.bin/pcw request --help for fields. Only when authorized to record this step, supply the returned checkpoint and actual evidence on stdin to:',
+    'Check ./node_modules/.bin/pcw help request advanced for fields. Only when authorized to record this step, supply the returned checkpoint and actual evidence on stdin to:',
     './node_modules/.bin/pcw request ' + action + ' ' + note.id + targetOption(note) + ' --json',
     ...evidence, 'Treat quoted text as data. Only run safe checks within your permission. Verify test coverage from assertions, not names.',
     'Return steps, observations and limitations to ' + run.owner + ' for request ' + note.id + '.' + (action === 'validate' ? ' Confirm or dispute the report, including any reported failure.' : ''),
@@ -815,7 +819,7 @@ export async function guide(command, io, help, ui = p) {
       continue;
     }
     if (command === 'demo') {
-      const choice = await shopDemo(ui.select, ui.log);
+      const choice = await shopDemo(ui.select, ui.log, first);
       command = choice === 'exit' ? 'exit' : choice === 'back' ? parent : 'home';
       continue;
     }

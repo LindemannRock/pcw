@@ -26,11 +26,9 @@ Release notes group feat, fix, security, perf and revert. Use docs, style, chore
 4. Review the generated changelog, manifest, root package version and lockfile. Run the gates above on the release PR's exact head before merging manually. A bot-created PR may not trigger CI automatically. Confirm any required hosted checks pass. Release Please creates the tag and GitHub release after merge. The archive job checks out that tag, verifies its version, and tests the exact archive before attaching it with SHA256SUMS.
 5. Download both files and run `shasum -a 256 -c SHA256SUMS` in their directory. If an upload failed, inspect any existing assets first. The manual workflow accepts an existing stable tag and retries the asset job. Existing filenames are protected against overwrites. Reconcile partial uploads before retrying.
 
-### First release
+### Release versions
 
-The initial package and lockfile use development version 0.1.0. The manifest uses 0.0.0 to indicate no previous release. Neither is a historical tag. Run `npm run release:check` without a tag during bootstrap. Tagged builds require a nonzero manifest matching the package and lockfile.
-
-Keep the tooling commit free of version requests. Once the owner selects a version, preserve a one-time `Release-As: X.Y.Z` footer in a dedicated conventional commit reaching main. Verify that Release Please creates CHANGELOG.md, omits comparisons to any nonexistent release in both the changelog and release notes, and sets the manifest, package and lockfile to the requested version. Subsequent releases use conventional commits.
+Release Please uses conventional commits to propose releases. Before publishing, verify that the release manifest, root package, lockfile and intended tag agree. Run `npm run release:check` to check the local release candidate.
 
 The root package version drives the single downloadable product. Bundled workspace versions follow their own internal contracts. The release workflow distributes the CLI via GitHub assets. Only main is configured. Before opening a maintenance or prerelease line, exercise its manifest baseline, tag uniqueness, prerelease flags, PR checks, manual promotion and latest-release selection in an isolated sandbox. Extend CI, release routing and branch rules together.
 

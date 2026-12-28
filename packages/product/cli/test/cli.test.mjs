@@ -30,17 +30,18 @@ function nextPatch(version) {
 test('guided menus show only relevant tasks and put the next useful action first', () => {
   const state = {installation: {status: 'valid'}, checkout: {status: 'clean'}, requests: [], savedRuns: 0};
   const ids = (patch, more) => actions({...state, ...patch}, more).map(option => option.value);
-  assert.deepEqual(ids({installation: {status: 'not-initialized'}}), ['init', 'demo', 'exit']);
-  assert.deepEqual(ids({installation: {status: 'blocked'}}), ['doctor', 'status', 'exit']);
+  assert.deepEqual(ids({installation: {status: 'not-initialized'}}), ['init', 'demo', 'help', 'exit']);
+  assert.deepEqual(ids({installation: {status: 'blocked'}}), ['doctor', 'status', 'demo', 'help', 'exit']);
   assert.deepEqual(ids({warning: 'unreadable'}), ['doctor', 'status', 'help', 'exit']);
   assert.deepEqual(ids({checkout: {status: 'unavailable'}}), ['add', 'status', 'more', 'exit']);
   assert.deepEqual(ids({checkout: {status: 'unavailable'}, linked: 2}), ['switch', 'status', 'more', 'exit']);
-  assert.deepEqual(ids({}), ['request', 'continue', 'more', 'exit']);
-  assert.deepEqual(ids({linked: 1, requests: [{}]}), ['saved', 'request', 'continue', 'switch', 'more', 'exit']);
-  assert.deepEqual(ids({savedRuns: 1}), ['saved', 'request', 'continue', 'more', 'exit']);
-  assert.deepEqual(ids({}, true), ['start', 'add', 'doctor', 'demo', 'help', 'back', 'exit']);
+  assert.deepEqual(ids({}), ['request', 'more', 'exit']);
+  assert.deepEqual(ids({linked: 1, requests: [{}]}), ['saved', 'request', 'switch', 'more', 'exit']);
+  assert.deepEqual(ids({savedRuns: 1}), ['saved', 'request', 'more', 'exit']);
+  assert.deepEqual(ids({suite: {status: 'hold'}}), ['status', 'request', 'more', 'exit']);
+  assert.deepEqual(ids({}, true), ['continue', 'start', 'add', 'doctor', 'demo', 'help', 'back', 'exit']);
   assert.deepEqual(ids({checkout: {status: 'dirty'}, manifests: true, linked: 1}, true),
-    ['discover', 'add', 'doctor', 'demo', 'help', 'back', 'exit']);
+    ['continue', 'discover', 'add', 'doctor', 'demo', 'help', 'back', 'exit']);
   assert.deepEqual(ids({checkout: {status: 'unavailable'}, manifests: true}, true), ['doctor', 'demo', 'help', 'back', 'exit']);
 });
 
@@ -127,6 +128,14 @@ test('installs one pinned archive and exercises installation plus an authorized 
     await copyFile(upgradeArchive.archivePath, consumerUpgradeArchive);
     await execFileAsync('npm', ['init', '--yes'], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
     await execFileAsync('npm', ['install', '--save-dev', '--ignore-scripts', '--offline', `./.pcw/vendor/${archive.filename}`], {cwd: consumer, encoding: 'utf8', env: {...process.env, npm_config_cache: cache, npm_config_update_notifier: 'false'}});
+    const installedRoot = join(consumer, 'node_modules/@lindemannrock/pcw');
+    for (const name of archive.bundled) {
+      const dep = join(installedRoot, 'node_modules', name);
+      assert.equal(JSON.parse(await readFile(join(dep, 'package.json'), 'utf8')).bin, undefined);
+      for (const bin of ['cli.mjs', 'worktree-cli.mjs']) {
+        await assert.rejects(lstat(join(dep, 'src', bin)), {code: 'ENOENT'});
+      }
+    }
     const pcw = join(consumer, 'node_modules', '.bin', 'pcw');
 
     const local = (...args) => execFileAsync(pcw, args, {cwd: consumer, env: {...process.env, CI: 'true'}});
@@ -265,7 +274,7 @@ test('installs one pinned archive and exercises installation plus an authorized 
     assert.match(await session(['switch', consumer, 'exit']), /1 saved request/);
     assert.match(await session(['more', 'discover', 'back', 'exit']), /Direct dependency declarations/);
     const abandoned = await session(['more', 'start', 'unapproved', 'unused', 'back', 'another', 'cancel',
-      'continue', 'example', '/back', '/cancel', 'more', 'start', '/exit']);
+      'more', 'continue', 'example', '/back', '/cancel', 'more', 'start', '/exit']);
     assert.match(abandoned, /Session closed/);
     for (const name of ['unused', 'another']) await assert.rejects(lstat(join(consumer, name)), {code: 'ENOENT'});
     for (const command of ['doctor', 'status']) {
@@ -279,7 +288,13 @@ test('installs one pinned archive and exercises installation plus an authorized 
       await assert.rejects(local(command, '--target', join(root, 'missing')), {code: 1});
       await assert.rejects(local(command, '--json', '--json'), {code: 2});
     }
-    assert.match((await execFileAsync(pcw, [])).stdout, /target compare/);
+    const intro = (await execFileAsync(pcw, [])).stdout;
+    assert.match(intro, /pcw status.*certificates/);
+    assert.doesNotMatch(intro, /pcw (draft|run|installation|continue) /);
+    const reference = (await execFileAsync(pcw, ['help', 'all'])).stdout;
+    for (const command of ['target', 'suite', 'continue', 'request', 'work', 'installation', 'run', 'draft']) {
+      assert.ok(reference.includes('pcw ' + command + ' '));
+    }
     for (const topic of ['demo', 'status', 'resume']) {
       for (const args of [['help', topic], [topic, '-h'], [topic, '--help']]) {
         assert.ok((await execFileAsync(pcw, args)).stdout.includes('Usage: pcw ' + topic));
@@ -426,14 +441,14 @@ test('installs one pinned archive and exercises installation plus an authorized 
       assert.match(result.nextAction, /^HOLD/);
       return true;
     };
-    assert.match(await session(['continue', 'example', join(root, 'missing-store'), '/cancel', 'exit']), /Review folder not found/);
-    assert.match(await session(['continue', 'example', store,
+    assert.match(await session(['more', 'continue', 'example', join(root, 'missing-store'), '/cancel', 'exit']), /Review folder not found/);
+    assert.match(await session(['more', 'continue', 'example', store,
       'sha256:' + '0'.repeat(64), '-', 'exit']), /Check the saved run ID/);
     const initial = await handoff();
     assert.equal(initial.handoff, undefined);
     const saved = 'pcw status --store "$RUNS" --run ' + started.runId + ' --expected-head ' + started.headEventDigest;
-    assert.match(await session(['continue', saved, store, 'exit']), /Handoff: matched/);
-    assert.match(await session(['continue', saved + ' --expected-writer other', store, 'details', 'back', 'exit']), /HOLD/);
+    assert.match(await session(['more', 'continue', saved, store, 'exit']), /Handoff: matched/);
+    assert.match(await session(['more', 'continue', saved + ' --expected-writer other', store, 'details', 'back', 'exit']), /HOLD/);
     await assert.rejects(handoff(...guarded(initial.run, 'writer-1')), held('writer-mismatch'));
     for (const args of [['--expected-writer', 'writer-1'], ['--expected-head', 'invalid'],
       guarded(initial.run, 'bad name'), [...guarded(initial.run), ...guarded(initial.run)]]) {
@@ -806,23 +821,17 @@ test('guards installation identity through the packed consumer command', async (
     });
 
     const bins = join(consumer, 'node_modules/@lindemannrock/pcw/node_modules/.bin');
-    await t.test('rejects an extra ordinary file in nested .bin', async () => {
-      const extra = join(bins, 'extra');
-      await writeFile(extra, 'extra');
-      try { await rejected(invoke('validate'), 'installation.bin-entry'); }
-      finally { await unlink(extra); }
-    });
-    await t.test('rejects an incorrect destination for a nested executable', async () => {
-      const bin = join(bins, 'pcw');
-      await rename(bin, join(root, 'saved-bin'));
-      try {
-        await symlink('../@lindemannrock/pcw-kernel/src/cli.mjs', bin);
-        await rejected(invoke('validate'), 'installation.bin-entry');
-      } finally {
-        await unlink(bin);
-        await rename(join(root, 'saved-bin'), bin);
-      }
-    });
+    await mkdir(bins, {recursive: true});
+    assert.deepEqual(await readdir(bins), []);
+    for (const name of ['extra', 'pcw']) {
+      await t.test('rejects an unexpected nested bin entry ' + name, async () => {
+        const item = join(bins, name);
+        if (name === 'extra') await writeFile(item, 'extra');
+        else await symlink('../@lindemannrock/pcw-orchestrator/src/cli.mjs', item);
+        try { await rejected(invoke('validate'), 'installation.bin-entry'); }
+        finally { await unlink(item); }
+      });
+    }
 
     await t.test('preserves a pre-existing update lock', async () => {
       const lock = join(consumer, '.pcw/.installation-update.lock');

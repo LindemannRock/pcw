@@ -334,9 +334,14 @@ test('one demonstrated invalidation takes precedence over a separate indetermina
     {targetId: 'consumer', sourceSnapshot: 'snapshot:consumer-a', selectors: [{kind: 'glob', value: 'src/**'}]},
     {targetId: 'unknown', sourceSnapshot: 'snapshot:unknown-a', selectors: [{kind: 'glob', value: 'src/**'}]},
   ]});
+  value.basis.supportingRun = {targetId: 'consumer', runId: 'run-1', headDigest: A};
   const state = evaluationState(value);
+  state.runHeads.set(runIdentityKey(value.basis.supportingRun),
+    {targetId: 'consumer', runId: 'run-1', headDigest: B, runDigest: B});
   state.targetTransitions.set('base', [transition('snapshot:base-a', 'snapshot:base-b', [{action: 'modify', path: 'src/shared.mjs'}])]);
-  assert.equal(evaluateExpectationSet(expectationSet(state), state).results[0].status, 'invalidated');
+  const [row] = evaluateExpectationSet(expectationSet(state), state).results;
+  assert.equal(row.status, 'invalidated');
+  assert.deepEqual(row.blockers, [{targetId: 'unknown', reason: 'indeterminate'}, {targetId: 'consumer', reason: 'stale'}]);
 });
 
 test('checkpoint heads sort deterministically and expected digest verification is external-only', () => {
