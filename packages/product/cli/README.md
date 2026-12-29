@@ -4,7 +4,7 @@ Ask your agent **“Which areas need another check, and what changed? Keep this 
 
 PCW checks the scope of earlier reviews against recorded changes and live checkouts. Your agent needs the project and its review records. A new installation starts without a review history.
 
-For a project without Node dependencies, use a separate verified PCW installation with `pcw status --target DIR`. Check that the selected checkout is covered. Manifest discovery is limited to direct npm and Composer declarations. Verify runtime dependencies separately. The optional [workflow guides](https://github.com/LindemannRock/pcw-workflows) help define review criteria.
+For a project without Node dependencies, use a separate verified PCW installation with `pcw status --target DIR`. Check that the selected checkout is covered. Manifest discovery is limited to direct npm and Composer declarations. Verify runtime dependencies separately. The optional [PCW Skills](https://github.com/LindemannRock/pcw-skills) help define review criteria.
 
 ## Install in a project
 
