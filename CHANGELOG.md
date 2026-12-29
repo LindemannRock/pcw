@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.22.0...v0.23.0) (2026-12-29)
+
+
+### Added
+
+* **cli:** show which review certificates still apply after a change ([ca0eb85](https://github.com/LindemannRock/proof-carrying-workflows/commit/ca0eb855ee1c5d77762ecc1f34d73e53b85d0bfb))
+
 ## [0.22.0](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.21.1...v0.22.0) (2026-12-27)
 
 
