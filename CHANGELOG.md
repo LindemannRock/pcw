@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.23.0...v0.24.0) (2026-12-29)
+
+
+### Added
+
+* check live certificate coverage and disclose dependency review gaps ([51794c6](https://github.com/LindemannRock/proof-carrying-workflows/commit/51794c659404b10d3d1a17e362defeaf70f50c2a))
+
 ## [0.23.0](https://github.com/LindemannRock/proof-carrying-workflows/compare/v0.22.0...v0.23.0) (2026-12-29)
 
 
