@@ -20,8 +20,9 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+      actions: write
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5.0.4
         if: github.event_name == 'push'
         id: release
         with:
@@ -29,6 +30,15 @@ jobs:
           target-branch: ${{ github.ref_name }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # Bot-created pull requests need an explicit CI dispatch.
+      - name: Check the release branch
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_PR: ${{ steps.release.outputs.pr }}
+        run: |
+          branch=$(jq -er '.headBranchName | select(length > 0)' <<< "$RELEASE_PR")
+          gh workflow run quality-gates.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
       - name: Select stable tag
         id: select
         if: steps.release.outputs.release_created == 'true' || github.event_name == 'workflow_dispatch'

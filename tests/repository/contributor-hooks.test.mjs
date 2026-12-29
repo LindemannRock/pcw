@@ -23,7 +23,7 @@ test('contributor hooks preserve existing configuration and check staged commits
     git('config', 'user.email', 'fixture@example.invalid');
     cpSync(new URL('../../.githooks', import.meta.url), join(cwd, '.githooks'), {recursive:true});
     mkdirSync(join(cwd, 'scripts/hooks'), {recursive:true});
-    for (const name of ['install-hooks.mjs', 'check-commit.mjs']) {
+    for (const name of ['install-hooks.mjs', 'check-commit.mjs', 'check-staged.mjs']) {
       cpSync(new URL('../../scripts/hooks/' + name, import.meta.url), join(cwd, 'scripts/hooks', name));
     }
     writeFileSync(join(cwd, 'package.json'), '{"version":"0.1.0"}');
@@ -75,6 +75,35 @@ test('contributor hooks preserve existing configuration and check staged commits
     git('add', 'example.test.mjs');
     assert.throws(() => commit('feat(cli): add coverage'), /tests alone/);
     commit('test(cli): cover installation');
+
+    // Check the index even when the working copy has already been repaired.
+    writeFileSync(join(cwd, 'bad.json'), '{');
+    git('add', 'bad.json');
+    writeFileSync(join(cwd, 'bad.json'), '{}');
+    assert.throws(() => commit('chore: validate metadata'), /bad.json/);
+    git('add', 'bad.json');
+    commit('chore: validate metadata');
+    writeFileSync(join(cwd, 'bad.mjs'), 'let =');
+    git('add', 'bad.mjs');
+    assert.throws(() => commit('chore: validate syntax'), /bad.mjs/);
+    git('rm', '-f', 'bad.mjs');
+
+    const folder = 'integrations/agent-ci/skill/pcw';
+    mkdirSync(join(cwd, folder), {recursive:true});
+    const skill = join(cwd, folder, 'SKILL.md');
+    writeFileSync(skill, '---\nname: wrong\ndescription: Test\n---\n');
+    git('add', folder);
+    assert.throws(() => commit('fix(agents): repair metadata'), /matching its folder/);
+    writeFileSync(skill, '---\nname: pcw\ndescription: Test\n---\n');
+    git('add', folder);
+    for (const msg of ['chore: use pcw as the single core skill identifier', 'ci: rename skill', 'docs: rename skill']) {
+      assert.throws(() => commit(msg), /ships to users/);
+    }
+    commit('fix(agents): correct the skill identifier');
+    git('rm', folder + '/SKILL.md');
+    git('add', 'package.json');
+    assert.throws(() => commit('chore: retire the old skill'), /ships to users/);
+    commit('feat(agents): replace the old skill');
   } finally {
     rmSync(cwd, {recursive:true, force:true});
   }

@@ -18,6 +18,14 @@ if (breaking || lines.some(line => /^BREAKING[ -]CHANGE:/.test(line))) {
   if (!/^[1-9]\d*\./.test(version)) fail('Breaking markers are disabled for 0.x.');
 }
 const paths = execFileSync('git', ['diff', '--cached', '--name-only', '--no-renames', '-z'], {encoding:'utf8'}).split('\0').filter(Boolean);
-const testsOnly = paths.length && paths.every(path => /(^|\/)tests?\/|\.test\.mjs$/.test(path));
-if (testsOnly && type !== 'test') fail('Use test for tests alone.');
-if (!testsOnly && paths.length && paths.every(path => /^(\.githooks|\.github|\.vscode|scripts)\//.test(path)) && type !== 'chore') fail('Use chore for contributor tooling.');
+const isTest = path => /(^|\/)tests?\/|\.test\.mjs$/.test(path);
+const tooling = path => /^(\.githooks|\.github|\.vscode|scripts)\//.test(path);
+const shipped = path => !isTest(path) && /^(?:integrations\/agent-ci\/skill\/|packages\/.*\/src\/|packages\/product\/cli\/(?:README\.md|command-reference\.md|installation-contract\.md|scripts\/distribution-files\.json))/.test(path);
+if (paths.length && paths.every(isTest) && type !== 'test') fail('Use test for tests alone.');
+if (paths.length && paths.every(tooling) && !['chore', 'ci', 'revert'].includes(type)) {
+  fail('Use chore or ci for contributor tooling.');
+}
+const product = paths.find(shipped);
+if (product && !['feat', 'fix', 'security', 'perf', 'revert'].includes(type)) {
+  fail(product + ' ships to users. Choose a release type (feat, fix, security, perf or revert).');
+}
