@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/LindemannRock/pcw/compare/v0.24.0...v0.24.1) (2026-12-29)
+
+
+### Fixed
+
+* **agents:** include the renamed pcw skill in releases and check staged changes ([f6d4caa](https://github.com/LindemannRock/pcw/commit/f6d4caa2b9e1717f974f7f640785544fa14b1e70))
+
 ## [0.24.0](https://github.com/LindemannRock/pcw/compare/v0.23.0...v0.24.0) (2026-12-29)
 
 
