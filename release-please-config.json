@@ -3,6 +3,7 @@
   "packages": {
     ".": {
       "release-type": "node",
+      "component": "pcw",
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,
       "changelog-sections": [

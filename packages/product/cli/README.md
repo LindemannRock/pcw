@@ -10,7 +10,7 @@ For a project without Node dependencies, use a separate verified PCW installatio
 
 Use a supported Node.js LTS release with current security patches (minimum 22), npm with a version 3 package lock and `tar` for archive verification. Git snapshots require Git 2.29 or newer. Run the commands from your project root. If you're moving from the original v0.20.0 GitHub archive, follow the [package rename procedure](installation-contract.md#package-rename) first.
 
-Download the CLI archive and `SHA256SUMS` from the same [GitHub release](https://github.com/LindemannRock/proof-carrying-workflows/releases). Verify the archive checksum, then put the archive in your project root. Use the release number without the leading `v` in the filename and package version. Replace any version placeholders before running the commands.
+Download the CLI archive and `SHA256SUMS` from the same [GitHub release](https://github.com/LindemannRock/pcw/releases). Verify the archive checksum, then put the archive in your project root. Use the release number without the leading `v` in the filename and package version. Replace any version placeholders before running the commands.
 
 ```sh
 npm install --save-dev --save-exact "./lindemannrock-pcw-<version>.tgz"
@@ -56,8 +56,8 @@ A reviewer can confirm that a test failed. Check the reported outcome before dec
 
 ## Support
 
-- **Issues**: [GitHub Issues](https://github.com/LindemannRock/proof-carrying-workflows/issues)
+- **Issues**: [GitHub Issues](https://github.com/LindemannRock/pcw/issues)
 - **Email**: [support@lindemannrock.com](mailto:support@lindemannrock.com)
-- **Security**: Follow the [security policy](https://github.com/LindemannRock/proof-carrying-workflows/blob/main/SECURITY.md) or email [security@lindemannrock.com](mailto:security@lindemannrock.com) privately.
+- **Security**: Follow the [security policy](https://github.com/LindemannRock/pcw/blob/main/SECURITY.md) or email [security@lindemannrock.com](mailto:security@lindemannrock.com) privately.
 
 Created by **Bilal Harry Lindemann** at [LindemannRock](https://lindemannrock.com). Copyright (c) 2026 LindemannRock. Licensed under the [MIT License](../../../LICENSE).

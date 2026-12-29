@@ -1,4 +1,4 @@
-# Proof-Carrying Workflows
+# Proof-Carrying Workflows (PCW)
 
 **Which parts of yesterday’s review still apply to today’s code?**
 
@@ -58,7 +58,7 @@ PCW is in active development. During 0.x, commands and record formats may change
 
 ## Support
 
-- **Questions, bugs and feature requests:** [GitHub Issues](https://github.com/LindemannRock/proof-carrying-workflows/issues)
+- **Questions, bugs and feature requests:** [GitHub Issues](https://github.com/LindemannRock/pcw/issues)
 - **Email:** [support@lindemannrock.com](mailto:support@lindemannrock.com)
 - **Security:** Please [report vulnerabilities privately](SECURITY.md) or email [security@lindemannrock.com](mailto:security@lindemannrock.com).
 

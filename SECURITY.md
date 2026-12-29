@@ -4,7 +4,7 @@
 
 Please report suspected vulnerabilities in Proof-Carrying Workflows (PCW) privately. **Do not open a public issue or pull request with reproduction details.**
 
-Email [security@lindemannrock.com](mailto:security@lindemannrock.com) with the subject “PCW security report”. If GitHub private reporting is available, you can also [submit a private report](https://github.com/LindemannRock/proof-carrying-workflows/security/advisories/new).
+Email [security@lindemannrock.com](mailto:security@lindemannrock.com) with the subject “PCW security report”. If GitHub private reporting is available, you can also [submit a private report](https://github.com/LindemannRock/pcw/security/advisories/new).
 
 Include what you can:
 
@@ -33,4 +33,4 @@ PCW is in early development. Please identify the exact affected release, includi
 
 Please give us time to investigate and coordinate a fix before publishing details. Let us know whether you would like credit or prefer to remain anonymous.
 
-For ordinary bugs and usage questions, use [GitHub Issues](https://github.com/LindemannRock/proof-carrying-workflows/issues) or [support@lindemannrock.com](mailto:support@lindemannrock.com).
+For ordinary bugs and usage questions, use [GitHub Issues](https://github.com/LindemannRock/pcw/issues) or [support@lindemannrock.com](mailto:support@lindemannrock.com).
