@@ -4,7 +4,7 @@ import {workStatus, workLines} from './work.mjs';
 import {reviewFor, reviewLabel, stepFor} from './review.mjs';
 import {guidanceFor, projectConfig} from './workflow-sources.mjs';
 import {configuredSuite} from './configured-suite.mjs';
-import {candidateLabel, certificateLines, displayPath} from './format.mjs';
+import {candidateLabel, certificateLines, dependencyLines, displayPath} from './format.mjs';
 import {resolve} from 'node:path';
 import {stableStringify} from '@lindemannrock/pcw-kernel';
 import {inspectCheckout} from '@lindemannrock/pcw-suite-store/tracking';
@@ -42,14 +42,18 @@ export async function projectReport(target, {diagnostics = false, includeEvidenc
   let checkout;
   try {
     const snapshot = await (diagnostics ? inspectCheckout : inspectCandidate)(resolve(target));
-    checkout = {...snapshot, status: snapshot.changeCount ? 'dirty' : 'clean'};
-  } catch {
-    checkout = {status: 'unavailable'};
+    const hint = 'If Git looks clean, check line endings, checkout filters and global ignores. PCW compares physical bytes.';
+    checkout = {...snapshot, ...(snapshot.changeCount && {hint}), status: snapshot.changeCount ? 'dirty' : 'clean'};
+  } catch (error) {
+    checkout = {status: 'unavailable', ...(/^adapter\.[a-z-]+$/u.test(error.code) && {reason: error.code})};
   }
+  const advice = checkout.reason?.startsWith('adapter.entry-') || checkout.reason?.startsWith('adapter.worktree-')
+    ? 'Check unsupported Git entries and checkout settings (' + checkout.reason + '). Keep evidence on hold.'
+    : null;
   const key = await identity(target).catch(() => null);
   const {notes, warning} = key ? await notebook(target) : {notes: []};
   if (diagnostics) {
-    const nextAction = installation.advice ?? warning ?? (installation.status !== 'valid'
+    const nextAction = advice ?? installation.advice ?? warning ?? (installation.status !== 'valid'
       ? 'Confirm setup before using this project.'
       : checkout.status === 'unavailable' ? 'Choose a readable Git root with a commit.'
       : 'Use project status to inspect saved work privately.');
@@ -91,7 +95,7 @@ export async function projectReport(target, {diagnostics = false, includeEvidenc
   const priority = prioritized(requests)[0]?.latest;
   const nextAction = installation.advice ?? warning ?? (installation.status !== 'valid'
     ? 'Run npx pcw init in an interactive terminal to set up this project.'
-    : checkout.status === 'unavailable' ? 'Use --target DIR to select a readable Git root with a commit.'
+    : checkout.status === 'unavailable' ? advice ?? 'Use --target DIR to select a readable Git root with a commit.'
     : priority?.review?.state === 'hold' ? priority.step.guidance
     : checkout.status === 'dirty' ? 'Review uncommitted changes, including setup files, before approval.'
     : priority && priority.group !== 'complete' ? priority.step.guidance
@@ -173,9 +177,11 @@ export function suiteLines(suite, guidance, details = false) {
   for (const item of guidance?.documents ?? []) lines.push(item.task + ' guide: ' + item.ref + ' (' + item.location + ') ' + item.path);
   if (guidance?.records) lines.push('Project records: ' + guidance.records.root);
   if (suite?.evaluation) {
+    if (suite.selectedTarget?.role === 'workspace') lines.push('Review workspace only. Selected checkout not covered.');
+    if (suite.selectedTarget?.role === 'dependency') lines.push('Selected checkout is a dependency only.');
     lines.unshift(...certificateLines(suite.certificates, details));
     lines.push('Recorded claims: ' + suite.evaluation.status + '. Live targets: ' + suite.liveTargets +
-      '. Dependency review: ' + suite.dependencyReview.status + '.');
+      '.', ...dependencyLines(suite.dependencyReview, details));
     const detached = suite.checks?.filter(row => row.candidate?.branch === null) ?? [];
     if (detached.length) lines.push('Detached targets: ' + detached.slice(0, 5).map(row =>
       row.targetId + ' at ' + row.candidate.commit.slice(0, 12)).join(', ') +
@@ -206,6 +212,7 @@ export async function runProjectCli([command, ...args], io) {
   lines.push(installationLine(installation, command === 'doctor'), checkout.status === 'unavailable'
     ? 'Git: unavailable here (a separate client directory is fine).'
     : 'Git: ' + checkout.status + '  ·  ' + checkout.changeCount + (checkout.changeCount === 1 ? ' changed path' : ' changed paths'));
+  if (checkout.hint) lines.push(checkout.hint);
   if (command === 'doctor') {
     lines.push('Node: ' + process.version);
     if (installation.status !== 'blocked') lines.push('Pinned package, lockfile and distribution: verified');

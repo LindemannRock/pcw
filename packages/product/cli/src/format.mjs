@@ -39,3 +39,28 @@ export function candidateLabel(current) {
   return (current.branch === null ? 'detached HEAD' : displayPath(current.branch)) +
     ' at ' + current.commit.slice(0, 12);
 }
+
+export function dependencyLines(review, details = false) {
+  if (review.status === 'unchecked') {
+    return ['Dependency review: unchecked. Verify external dependencies and runtime resolution separately.'];
+  }
+  const {status, mappedTargets, reviews} = review;
+  const lines = ['Dependency review: ' + status.toUpperCase() + ' (direct npm and Composer declarations only).'];
+  if (review.skippedTargets) lines.push('Manifest review skipped for ' + review.skippedTargets.join(', ') + '. Verify these dependencies separately.');
+  if (details) lines.push('Mapped: ' + mappedTargets.join(', '));
+  const findings = [];
+  for (const row of reviews) {
+    for (const warning of row.warnings) {
+      findings.push(identity(row) + ': ' + warning.finding + ' ' + warning.file + ' / ' + warning.field +
+        ' / ' + warning.name + ' -> ' + warning.matches.join(', '));
+    }
+    if (row.unmapped) findings.push(identity(row) + ': unmapped declarations: ' + row.unmapped);
+    for (const input of row.inputs) {
+      if (!input.selected) findings.push(identity(row) + ': outside subject selectors: ' + input.file);
+    }
+  }
+  const limit = details ? findings.length : Math.min(5, findings.length);
+  for (let i = 0; i < limit; i++) lines.push(findings[i]);
+  if (limit < findings.length) lines.push((findings.length - limit) + ' more dependency findings in --details.');
+  return lines;
+}

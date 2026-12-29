@@ -4,6 +4,8 @@ Ask your agent **“Which areas need another check, and what changed? Keep this 
 
 PCW checks the scope of earlier reviews against recorded changes and live checkouts. Your agent needs the project and its review records. A new installation starts without a review history.
 
+For a project without Node dependencies, use a separate verified PCW installation with `pcw status --target DIR`. Check that the selected checkout is covered. Manifest discovery is limited to direct npm and Composer declarations. Verify runtime dependencies separately. The optional [workflow guides](https://github.com/LindemannRock/pcw-workflows) help define review criteria.
+
 ## Install in a project
 
 Use a supported Node.js LTS release with current security patches (minimum 22), npm with a version 3 package lock and `tar` for archive verification. Git snapshots require Git 2.29 or newer. Run the commands from your project root. If you're moving from the original v0.20.0 GitHub archive, follow the [package rename procedure](installation-contract.md#package-rename) first.

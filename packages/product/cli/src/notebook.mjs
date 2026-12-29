@@ -52,7 +52,7 @@ export async function directory(create, target = '.') {
 const run = promisify(execFile);
 async function git(cwd, ...args) {
   const {stdout} = await run('git', ['--no-optional-locks', ...args], {
-    cwd, encoding: 'utf8', timeout: 5000, env: {PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null'},
+    cwd, maxBuffer: 32 * 1024 * 1024, encoding: 'utf8', timeout: 5000, env: {PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null'},
   });
   return stdout;
 }
@@ -65,6 +65,11 @@ async function head(target) {
   if (end !== '' || extra.length || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u.test(commit) ||
       !(ref === 'HEAD' || ref.startsWith('refs/heads/')) || ref.includes('\uFFFD')) throw Error('Unknown Git target.');
   return {commit, branch: ref === 'HEAD' ? null : ref.slice('refs/heads/'.length)};
+}
+
+export async function trackedPaths(target, commit) {
+  const names = await git(target, 'ls-tree', '-r', '-z', '--name-only', commit, '--');
+  return new Set(names.split('\0').filter(Boolean));
 }
 
 export async function inspectCandidate(target) {

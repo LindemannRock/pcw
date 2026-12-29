@@ -35,6 +35,11 @@ export async function configuredSuite(target, project, config) {
     if (!info.isFile() || info.nlink !== 1 || info.uid !== process.getuid() || (info.mode & 0o077)) throw Error();
     const data = await readObject(path);
     const fields = ['version', 'suite', 'store', 'requirements', 'approved', 'checkpoint', 'targets'];
+    if (Object.hasOwn(data, 'workspace')) {
+      if (data.workspace !== true) throw Error();
+      fields.push('workspace');
+    }
+    if (Object.hasOwn(data, 'skipManifestReview')) fields.push('skipManifestReview');
     if (Object.hasOwn(data, 'manifestReview')) fields.push('manifestReview');
     if (!exact(data, fields) || (data.manifestReview !== undefined && typeof data.manifestReview !== 'boolean') ||
         data.version !== 1 || data.suite !== config.suite || !digest(data.approved) || !digest(data.checkpoint) ||
@@ -48,16 +53,26 @@ export async function configuredSuite(target, project, config) {
       if (data.manifestReview !== false) mappings.push(mapping);
     }
     if (!roots.size) throw Error();
-    inputs = {storePath: await physical(data.store), requirements: await physical(data.requirements),
+    const skipped = data.skipManifestReview;
+    if (skipped !== undefined && (!Array.isArray(skipped) || !skipped.length || data.manifestReview === false ||
+        new Set(skipped).size !== skipped.length || skipped.length >= roots.size || skipped.some(key => !roots.has(key)))) throw Error();
+    inputs = {workspace: data.workspace, skipped, storePath: await physical(data.store), requirements: await physical(data.requirements),
       approved: data.approved, checkpoint: data.checkpoint, roots, mappings};
   } catch {
     return hold('binding-unavailable', reconnect, file ? {bindingFile: file} : {});
   }
   try {
     const result = await report(inputs);
-    const ready = result.liveTargets === 'matched' && result.dependencyReview?.status !== 'hold' &&
+    const key = [...inputs.roots].find(([, path]) => path === target)?.[0];
+    const role = result.details.some(row => row.targetId === key) ? 'subject'
+      : result.details.some(row => row.dependencies.some(dep => dep.targetId === key)) ? 'dependency' : 'workspace';
+    const selectedTarget = {role, ...(key && {targetId: key})};
+    const outside = role === 'workspace' && !inputs.workspace;
+    const ready = !outside && result.liveTargets === 'matched' && result.dependencyReview?.status !== 'hold' &&
       result.evaluation.status === 'current';
-    return {...result, dependencyReview: result.dependencyReview ?? {status: 'unchecked'},
+    return {...result, selectedTarget, ...(outside && {reason: 'outside-scope',
+      nextAction: 'Selected checkout not covered. Verify the target mapping or explicitly designate a review workspace.'}),
+      dependencyReview: result.dependencyReview ?? {status: 'unchecked'},
       status: ready ? 'current' : 'hold', suite: config.suite};
   } catch (error) {
     if (error instanceof SuiteStoreError && error.code.startsWith('discover.')) {

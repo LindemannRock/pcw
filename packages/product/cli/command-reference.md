@@ -220,6 +220,10 @@ For a project with an approved suite already in use, an authorized maintainer or
 
 Use the same trusted inputs as explicit suite status. Never derive approval or a replacement checkpoint from the ledger being checked. After an authorized observation, use the independently confirmed successor checkpoint. A missing file, mismatched pin or invalid connection requires recovery. Avoid starting a replacement history.
 
+The selected checkout must appear as a subject or dependency of the requested reviews. For a separate coordination repository only, explicitly set `"workspace": true` in the private binding. Its own contents remain outside the certificates. Check `suite.selectedTarget.role` before relying on the summary.
+
+Live status holds current reviews when an individual selector matches no tracked files at the compared commit. Verify spelling, case and any intentional absence with the scope owner. History alone cannot detect this. For mixed projects, `"skipManifestReview": ["mobile"]` excludes only named targets from manifest discovery and name matching. Verify their actual dependencies separately. This list must leave at least one target enabled.
+
 By default each mapped target needs a readable package.json or composer.json. Dependency-only packages need a name. For projects without those manifests, confirm the scope and add `"manifestReview": false` to the private binding. This skips the advisory manifest comparison for the entire suite. Dependency review will read `unchecked`. PCW still checks declared dependencies, approved expectations and live revisions.
 
 Run `npx pcw status` again or refresh the menu. The check compares all mapped live targets, reviews manifest dependencies when enabled and checks the approved expectations. In JSON, `result.claims` describes recorded history only. Check `result.suite.status` for the combined result. A hold exits 1 even if the recorded claims are current. Inspect `suite.checks`, `suite.evaluation.results` and `suite.dependencyReview` when available. A match covers only the declared scope and current checkouts. Confirm the intended branch and project decisions separately. Treat the status report as private.
@@ -295,7 +299,7 @@ Use the assigned implementer's ID, not the incoming reviewer. If work has not be
 
 Use a local Git checkout with a commit and a **new** external store on a POSIX filesystem. Start at the Git root. Use physical paths without symlinks. The store's parent must exist. Pick a unique suite ID and a stable name per repository.
 
-Keep the suite store in a private directory where other programs won’t add files. Even a Finder `.DS_Store` at the store root can trigger `store.layout-invalid`. If that happens, stop writers, preserve the directory and compare its contents with a trusted backup before attempting recovery. An untracked file in the project itself can also put a live check on hold. Check `git status --short` in the affected checkout.
+Keep the suite store in a private directory where other programs won’t add files. Even a Finder `.DS_Store` at the store root can trigger `store.layout-invalid`. If that happens, stop writers, preserve the directory and compare its contents with a trusted backup before attempting recovery. An untracked file in the project itself can also put a live check on hold. Compare `git status --short` with the live report. PCW compares physical bytes and isolates global Git settings. Line-ending conversion, LFS or other checkout filters and files ignored only by global configuration can cause a hold even when Git reports clean. Tracked symlinks, submodules, sparse entries and assume-unchanged flags can prevent capture. Check `checkout.reason` or the affected live check for the adapter code. Keep the review on hold until the intended bytes can be compared.
 
 ```sh
 SUITE_STORE="$(dirname "$(pwd -P)")/example-suite"
@@ -400,7 +404,7 @@ Confirm the evidence references, actors and dependencies. Repeat with `--apply` 
 
 ### Read the certificate summary
 
-For area-based audits, use the area ID as the claim ID within its target and workflow. Each required claim appears once. The summary is derived on read. It creates no new records. Keep the scope and dependency selectors accurate, including shared inputs used by each consumer.
+For area-based audits, use the area ID as the claim ID within its target and workflow. When several methods share one workflow such as `review`, reserve distinct prefixes for new IDs (for example `audit.A7` and `docs.A7`). Retain existing IDs and record the mapping in the project. Each required claim appears once. The summary is derived on read. It creates no new records. Keep the scope and dependency selectors accurate, including shared inputs used by each consumer.
 
 | Status | What to do |
 | --- | --- |

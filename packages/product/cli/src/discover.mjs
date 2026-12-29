@@ -160,7 +160,7 @@ function indexNames(names, id, files, required) {
 
 // Read each explicitly mapped root once. Evaluate every claim separately:
 // the same package may be in scope for one claim and absent for another.
-export async function reviewDependencies(mappings, details) {
+export async function reviewDependencies(mappings, details, skipped = []) {
   const roots = new Map();
   const subjects = new Set(details.map(row => row.targetId));
   const files = new Map();
@@ -171,13 +171,14 @@ export async function reviewDependencies(mappings, details) {
   check(new Set(roots.values()).size === roots.size, 'status.duplicate-root');
   check([...subjects].every(id => roots.has(id)), 'status.missing-subject');
   for (const [id, root] of roots) {
+    if (skipped.includes(id)) continue;
     const manifests = await packages(root);
     if (subjects.has(id)) files.set(id, manifests);
     indexNames(names, id, manifests, !subjects.has(id));
   }
   const reviews = [];
   for (const {targetId, workflowId, claimId, dependencies, basis} of details) {
-    if (!basis) continue;
+    if (!basis || skipped.includes(targetId)) continue;
     const declared = new Map();
     for (const {targetId: id, selectors} of dependencies) {
       declared.set(id, [...(declared.get(id) ?? []), ...selectors]);
@@ -188,7 +189,7 @@ export async function reviewDependencies(mappings, details) {
     reviews.push({targetId, workflowId, claimId, inputs: scan.inputs, unmapped, warnings});
   }
   const status = reviews.some(row => row.warnings.length) ? 'hold' : 'no-warnings';
-  return {status, advisory, mappedTargets: [...roots.keys()].sort(compareStrings), reviews};
+  return {status, advisory, ...(skipped.length && {skippedTargets: skipped}), mappedTargets: [...roots.keys()].sort(compareStrings), reviews};
 }
 
 function inspect(files, names, subject, declared) {

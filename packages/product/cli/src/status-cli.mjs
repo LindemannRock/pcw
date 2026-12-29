@@ -1,8 +1,8 @@
 /** @copyright Copyright (c) 2026 LindemannRock */
 import {addMapping, reviewDependencies} from './discover.mjs';
-import {certificateLines, displayPath, candidateLabel, identity} from './format.mjs';
+import {certificateLines, dependencyLines, displayPath, candidateLabel, identity} from './format.mjs';
 import {resolve} from 'node:path';
-import {stableStringify} from '@lindemannrock/pcw-kernel';
+import {matchesPathSelector, stableStringify} from '@lindemannrock/pcw-kernel';
 import {inspectRunHandoff, OrchestratorError} from '@lindemannrock/pcw-orchestrator/inspection';
 import {claimIdentityKey, evaluateExpectationSet, SuiteStoreError} from '@lindemannrock/pcw-suite-store';
 import {inspectSuiteStore, readApprovedRequirements, readExpectationSet} from '@lindemannrock/pcw-suite-store/inspection';
@@ -68,8 +68,8 @@ function parse(argv) {
   return {storePath: resolve(flags['--store']), runId: flags['--run'], expectations: flags['--expectations'], requirements, approved, checkpoint, mappings, roots, head, writer};
 }
 
-async function checkLive(roots, details, state) {
-  const {inspectCandidate} = await import('./notebook.mjs');
+export async function checkLive(roots, details, state) {
+  const {inspectCandidate, trackedPaths} = await import('./notebook.mjs');
   const ids = new Set();
   for (const row of details) {
     ids.add(row.targetId);
@@ -87,9 +87,22 @@ async function checkLive(roots, details, state) {
     try {
       const {snapshot, changeCount, candidate} = await inspectCandidate(path);
       const status = changeCount ? 'dirty' : snapshot !== expected ? 'changed' : 'matched';
+      if (status === 'matched') {
+        const paths = await trackedPaths(path, candidate.commit);
+        const files = [...paths];
+        for (const row of details) {
+          for (const dep of row.dependencies) {
+            if (dep.targetId !== targetId) continue;
+            const missing = dep.selectors.filter(selector => selector.kind === 'path'
+              ? !paths.has(selector.value) : !files.some(file => matchesPathSelector(selector, file)));
+            if (missing.length) dep.unmatchedSelectors = missing;
+          }
+        }
+      }
       checks.push({targetId, expected, snapshot, changeCount, status, candidate});
-    } catch {
-      checks.push({targetId, status: 'unreadable'});
+    } catch (error) {
+      const reason = /^adapter\.[a-z-]+$/u.test(error.code) ? {reason: error.code} : {};
+      checks.push({targetId, ...reason, status: 'unreadable'});
     }
   }
   return checks;
@@ -98,12 +111,12 @@ async function checkLive(roots, details, state) {
 const liveActions = {
   'missing-root': 'Supply the missing --live ID=DIR mapping.',
   unobserved: 'Review the target ID and record a baseline before relying on this result.',
-  dirty: 'Review uncommitted changes before relying on recorded evidence.',
+  dirty: 'Review uncommitted changes. If Git looks clean, check line endings, checkout filters and global ignores.',
   changed: 'Review the new commit and preview a suite observation.',
   unreadable: 'Check that the supplied directory is a readable physical Git root.',
 };
 
-export async function report({storePath, runId, expectations, requirements, approved, checkpoint, mappings, roots, head, writer}) {
+export async function report({storePath, runId, expectations, requirements, approved, checkpoint, mappings, roots, head, writer, skipped}) {
   if (runId) {
     const run = await inspectRunHandoff({storePath, runId});
     const result = {...header, kind: 'run', history: 'verified', currentness: 'unchecked', run, nextAction: runActions[run.state]};
@@ -133,13 +146,17 @@ export async function report({storePath, runId, expectations, requirements, appr
     };
   });
   const first = evaluation.results.find(row => row.status !== 'current');
-  const dependencyReview = mappings.length ? await reviewDependencies(mappings, details) : null;
+  const dependencyReview = mappings.length ? await reviewDependencies(mappings, details, skipped) : null;
   const warning = dependencyReview?.reviews.find(row => row.warnings.length);
   const checks = roots.size ? await checkLive(roots, details, state) : null;
   const issue = checks?.find(row => row.status !== 'matched');
-  const live = checks ? {liveTargets: issue ? 'hold' : 'matched', checks} : {};
+  const gap = details.flatMap((row, i) => evaluation.results[i].status === 'current' ? row.dependencies : [])
+    .find(dep => dep.unmatchedSelectors);
+  const live = checks ? {liveTargets: issue || gap ? 'hold' : 'matched', checks} : {};
   const nextAction = issue
-    ? issue.targetId + ': HOLD. ' + liveActions[issue.status]
+    ? issue.targetId + ': HOLD. ' + (issue.reason ? issue.reason + '. Check Git entry types and checkout settings.' : liveActions[issue.status])
+    : gap ? gap.targetId + ': HOLD. No tracked file matches ' + displayPath(gap.unmatchedSelectors[0].value) +
+      '. Verify the approved scope with its owner.'
     : warning
     ? identity(warning) + ': HOLD. Review dependency warnings with the scope owner before relying on these results.'
     : first ? identity(first) + ': ' + claimActions[first.status]
@@ -159,6 +176,9 @@ export function certificateImpact(evaluation, details, checks, review) {
     const targets = new Set([targetId, ...details[index].dependencies.map(dep => dep.targetId)]);
     const blockers = [...(row.blockers ?? [])];
     if (checks) {
+      for (const dep of details[index].dependencies) {
+        if (recorded === 'current' && dep.unmatchedSelectors) blockers.push({targetId: dep.targetId, reason: 'selector-unmatched'});
+      }
       for (const id of targets) {
         const reason = live.get(id) ?? 'missing-root';
         if (reason !== 'matched') blockers.push({targetId: id, reason});
@@ -207,25 +227,7 @@ function human(result, details) {
       }
     } else lines.push('Recorded history only. Add --live ID=DIR for each checkout to compare it now.');
     if (details && result.requirementsDigest) lines.push('Requirements: ' + result.requirementsDigest);
-    if (result.dependencyReview) {
-      const {status, advisory, mappedTargets, reviews} = result.dependencyReview;
-      lines.push('Dependency review: ' + status.toUpperCase() + '. ' + advisory);
-      if (details) lines.push('Mapped: ' + mappedTargets.join(', '));
-      const findings = [];
-      for (const row of reviews) {
-        for (const warning of row.warnings) {
-          findings.push(identity(row) + ': ' + warning.finding + ' ' + warning.file + ' / ' + warning.field +
-            ' / ' + warning.name + ' -> ' + warning.matches.join(', '));
-        }
-        if (row.unmapped) findings.push(identity(row) + ': unmapped declarations: ' + row.unmapped);
-        for (const input of row.inputs) {
-          if (!input.selected) findings.push(identity(row) + ': outside subject selectors: ' + input.file);
-        }
-      }
-      const limit = details ? findings.length : Math.min(5, findings.length);
-      for (let i = 0; i < limit; i++) lines.push(findings[i]);
-      if (limit < findings.length) lines.push((findings.length - limit) + ' more dependency findings in --details.');
-    }
+    if (result.dependencyReview) lines.push(...dependencyLines(result.dependencyReview, details));
     if (!details) lines.push('For evidence, paths and checkpoints use --details or --json.');
     for (const [index, row] of (details ? evaluation.results : []).entries()) {
       lines.push(identity(row) + ': ' + result.certificates.areas[index].status + ' (recorded: ' + row.status + ')');

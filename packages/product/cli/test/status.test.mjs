@@ -159,6 +159,9 @@ test('installed status evaluates only retained observations and rejects stale ch
   for (const dir of [base, project]) await git(dir, 'add', 'composer.json');
   const first = await commit(base, 'shared.js', 'export const value = 1;');
   await git(project, 'add', '.gitignore', 'package.json', 'package-lock.json');
+  const odd = 'z\u202e\u2028\u009b.js';
+  await writeFile(join(project, odd), 'export default 2;');
+  await git(project, 'add', odd);
   const app = await commit(project, 'app.js', 'export default 1;');
   const initialPlan = await suite(...setup);
   assert.equal(initialPlan.status, 'preview');
@@ -190,6 +193,17 @@ test('installed status evaluates only retained observations and rejects stale ch
   assert.equal((await readdir(join(storePath, 'ledger'))).length, 1);
   lastCheckpoint = checkpoint;
   const snapshot = await observe('consumer', project, app);
+  const {checkLive, certificateImpact} = await import('../src/status-cli.mjs');
+  const details = ['app.js', 'App.js', 'src/**'].map(value => ({
+    targetId: 'consumer', dependencies: [{targetId: 'consumer', selectors: [{kind: value.includes('*') ? 'pattern' : 'path', value}]}],
+  }));
+  const liveRows = await checkLive(new Map([['consumer', project]]), details,
+    {targetHeads: new Map([['consumer', {snapshot}]])});
+  const impact = certificateImpact({results: details.map((row, i) => ({
+    targetId: row.targetId, workflowId: 'review', claimId: 'A' + i, status: 'current', invalidations: [],
+  }))}, details, liveRows);
+  assert.deepEqual(impact.areas.map(row => row.status), ['matched', 'hold', 'hold']);
+  assert.equal(impact.areas[1].blockers[0].reason, 'selector-unmatched');
   const identity = {targetId: 'consumer', workflowId: 'review', claimId: 'behavior'};
   const dependencies = [
       {targetId: 'base', sourceSnapshot: baseSnapshot, selectors: [{kind: 'path', value: 'shared.js'}]},
@@ -338,9 +352,16 @@ test('installed status evaluates only retained observations and rejects stale ch
     assert.deepEqual(await inventory(root), before);
     const scoped = await privateFile('only-consumer.json', {expectationSetId: 'single', expectations: [identity]});
     await save({requirements: scoped, approved: hash(await readFile(scoped))});
+    assert.equal((await inspect(workspace, 1)).suite.reason, 'outside-scope');
+    await save({workspace: true, requirements: scoped, approved: hash(await readFile(scoped)), skipManifestReview: ['base']});
+    const mixed = await inspect(workspace, 0);
+    assert.deepEqual(mixed.suite.dependencyReview.skippedTargets, ['base']);
+    assert.equal(mixed.suite.dependencyReview.reviews.length, 1);
+    await save({workspace: true, requirements: scoped, approved: hash(await readFile(scoped))});
     const green = await inspect(workspace, 0);
     assert.equal(green.suite.status, 'current');
     const expanded = await exec(cli, ['status', '--target', workspace, '--details'], {cwd: client, env});
+    assert.match(expanded.stdout, /Selected checkout not covered/);
     assert.match(expanded.stdout, /Matched:\n  consumer\/review\/behavior/);
     await assert.rejects(exec(cli, ['status', '--details', '--json'], {cwd: client, env}), {code: 2});
     await save({targets: {consumer: workspace, base}});
@@ -602,4 +623,27 @@ test('installed status evaluates only retained observations and rejects stale ch
     await recover(prior.installationDigest);
     assert.deepEqual(await inventory(storePath), saved);
   });
+});
+
+test('doctor distinguishes unsupported entries from physical checkout differences', async t => {
+  const {projectReport} = await import('../src/project.mjs');
+  const cwd = await realpath(await mkdtemp(join(tmpdir(), 'pcw-doctor-')));
+  t.after(() => rm(cwd, {recursive: true, force: true}));
+  const git = (...args) => exec('git', ['-c', 'user.name=Example', '-c', 'user.email=test@example.invalid',
+    '-c', 'commit.gpgsign=false', ...args], {cwd});
+  await git('init', '-q');
+  await writeFile(join(cwd, '.gitattributes'), '*.txt text eol=crlf\n');
+  await writeFile(join(cwd, 'sample.txt'), 'sample\r\n');
+  await git('add', '.');
+  await git('commit', '-qm', 'Sample');
+  const report = () => projectReport(cwd, {diagnostics: true});
+  const converted = await report();
+  assert.equal(converted.checkout.status, 'dirty');
+  assert.match(converted.checkout.hint, /line endings/u);
+  await symlink('sample.txt', join(cwd, 'link'));
+  await git('add', 'link');
+  await git('commit', '-qm', 'Link');
+  const unsupported = await report();
+  assert.equal(unsupported.checkout.reason, 'adapter.entry-symlink');
+  assert.match(unsupported.nextAction, /adapter.entry-symlink/u);
 });

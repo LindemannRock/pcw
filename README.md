@@ -4,6 +4,8 @@
 
 Proof-Carrying Workflows (PCW) compares recorded reviews with the code and dependencies they cover. When a shared input changes, PCW can flag the affected reviews and show which others still match.
 
+For a project without Node dependencies, use a separate verified PCW installation with `pcw status --target DIR`. Check that the selected checkout is covered. Manifest discovery is limited to direct npm and Composer declarations. Verify runtime dependencies separately. The optional [workflow guides](https://github.com/LindemannRock/pcw-workflows) help define review criteria.
+
 ## Start with a question
 
 Once [PCW is installed](packages/product/cli/README.md#install-in-a-project), ask your agent to check the project.

@@ -70,3 +70,23 @@ test('an observed guide edit preserves all areas while an unresolved Base checko
     assert.deepEqual(areas.find(x => x.claimId === 'A12').blockers, [{targetId: 'base', reason}]);
   }
 });
+
+test('project summaries disclose manifest gaps without changing recorded decisions', async () => {
+  const {suiteLines} = await import('../src/project.mjs');
+  const suite = {
+    certificates: {counts: {matched: 1, hold: 0, unchecked: 0, recheck: 0},
+      areas: [{targetId: 'app', workflowId: 'audit', claimId: 'A1', status: 'matched', recorded: 'current', blockers: []}]},
+    evaluation: {status: 'current'}, liveTargets: 'matched',
+    dependencyReview: {status: 'unchecked'},
+  };
+  assert.match(suiteLines(suite).join('\n'), /unchecked\. Verify external dependencies/);
+  suite.dependencyReview = {status: 'no-warnings', mappedTargets: ['app'], reviews: [
+    {targetId: 'app', workflowId: 'audit', claimId: 'A1', warnings: [], unmapped: 2,
+      inputs: [{file: 'package.json', selected: false}]},
+  ]};
+  const text = suiteLines(suite).join('\n');
+  assert.match(text, /direct npm and Composer declarations only/);
+  assert.match(text, /app\/audit\/A1: unmapped declarations: 2/);
+  assert.match(text, /outside subject selectors: package.json/);
+  assert.match(text, /1 matched/);
+});

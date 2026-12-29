@@ -9,7 +9,7 @@ Start with read-only inspection via `pcw status --json` using verified `./node_m
 
 ## Certificates
 
-Read `result.suite.status` first. Historical `result.claims` can be current during a live hold. For direct suite checks use `result` with all live mappings. Strict success alone cannot establish live coverage.
+Read `result.suite.status` and `suite.selectedTarget.role` first. A workspace or dependency role gives no subject approval for this checkout. Surface skipped or unmapped manifest inputs. Direct npm and Composer declarations alone cannot establish runtime coverage. For mixed tasks use the applicable project methods for audit, documentation, localization and release. Historical `result.claims` can be current during a live hold. For direct suite checks use `result` with all live mappings. Strict success alone cannot establish live coverage.
 
 - From `certificates.areas` and `evaluation.results`, report rechecks, causes, blockers, unmatched or unchecked inputs, remaining matches and the next permitted step.
 - Verify product revision, dependency warnings and actual runtime resolution separately from evidence files.
