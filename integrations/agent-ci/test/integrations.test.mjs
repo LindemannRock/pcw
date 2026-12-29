@@ -9,8 +9,8 @@ import {promisify} from 'node:util';
 
 const execFileAsync = promisify(execFile);
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SKILL_PATH = resolve(PACKAGE_ROOT, 'skill/proof-carrying-workflows/SKILL.md');
-const METADATA_PATH = resolve(PACKAGE_ROOT, 'skill/proof-carrying-workflows/agents/openai.yaml');
+const SKILL_PATH = resolve(PACKAGE_ROOT, 'skill/pcw/SKILL.md');
+const METADATA_PATH = resolve(PACKAGE_ROOT, 'skill/pcw/agents/openai.yaml');
 const README_PATH = resolve(PACKAGE_ROOT, 'README.md');
 const CI_PATH = resolve(PACKAGE_ROOT, 'ci/github-actions/verify-existing-run.yml');
 
@@ -26,7 +26,7 @@ test('portable skill has minimal triggering metadata and required safety boundar
     frontmatter.split('\n').map((line) => line.split(':', 1)[0]),
     ['name', 'description'],
   );
-  assert.match(frontmatter, /^name: proof-carrying-workflows$/mu);
+  assert.match(frontmatter, /^name: pcw$/mu);
   assert.match(frontmatter, /show or verify an existing PCW run/u);
 
   for (const required of [
@@ -54,9 +54,9 @@ test('generated Codex metadata contains only the deterministic interface', async
   const metadata = await source(METADATA_PATH);
   assert.equal(metadata, [
     'interface:',
-    '  display_name: "Proof-Carrying Workflows"',
+    '  display_name: "Proof-Carrying Workflows (PCW)"',
     '  short_description: "Resume PCW work and check prior reviews"',
-    '  default_prompt: "Use $proof-carrying-workflows to tell me what still holds and what needs my decision. Do not change anything."',
+    '  default_prompt: "Use $pcw to tell me what still holds and what needs my decision. Do not change anything."',
     '',
   ].join('\n'));
   const shortDescription = metadata.match(/short_description: "([^"]+)"/u)?.[1];
@@ -66,8 +66,8 @@ test('generated Codex metadata contains only the deterministic interface', async
 
 test('consumer documentation maps one canonical skill without editing repository policy', async () => {
   const readme = await source(README_PATH);
-  assert.match(readme, /\.agents\/skills\/proof-carrying-workflows\//u);
-  assert.match(readme, /\.claude\/skills\/proof-carrying-workflows\//u);
+  assert.match(readme, /\.agents\/skills\/pcw\//u);
+  assert.match(readme, /\.claude\/skills\/pcw\//u);
   assert.match(readme, /No `AGENTS\.md` or `CLAUDE\.md` change is required/u);
   assert.match(readme, /adopter-owned repository policy/u);
   assert.match(readme, /do not change authority, proof meaning/u);
@@ -119,7 +119,7 @@ test('dry-run package contains only the declared integration assets', async () =
     'README.md',
     'ci/github-actions/verify-existing-run.yml',
     'package.json',
-    'skill/proof-carrying-workflows/SKILL.md',
-    'skill/proof-carrying-workflows/agents/openai.yaml',
+    'skill/pcw/SKILL.md',
+    'skill/pcw/agents/openai.yaml',
   ]);
 });

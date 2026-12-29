@@ -1,0 +1,4 @@
+interface:
+  display_name: "Proof-Carrying Workflows (PCW)"
+  short_description: "Resume PCW work and check prior reviews"
+  default_prompt: "Use $pcw to tell me what still holds and what needs my decision. Do not change anything."

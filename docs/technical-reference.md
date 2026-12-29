@@ -69,7 +69,7 @@ This [demonstration](../tests/scenarios/suite-store-governance/) uses the reposi
 
 ## Optional agent and CI integrations
 
-The portable PCW skill can be copied into an agent's supported skill location, including `.agents/skills/proof-carrying-workflows/` for Codex or `.claude/skills/proof-carrying-workflows/` for Claude Code. These named integrations are thin discovery and transport conveniences only. Repository policy and any preventive tool mediation remain adopter-owned; PCW does not require or rewrite `AGENTS.md` or `CLAUDE.md`. The optional CI template verifies one explicitly named stored run with an already installed `pcw` command and retains canonical JSON output when emitted. Skill discovery, tool-hook outcomes, and artifact retention are not authority, PCW evidence by themselves, actor authentication, signed or externally anchored history, or domain approval.
+The portable PCW skill can be copied into an agent's supported skill location, including `.agents/skills/pcw/` for Codex or `.claude/skills/pcw/` for Claude Code. These named integrations are thin discovery and transport conveniences only. Repository policy and any preventive tool mediation remain adopter-owned; PCW does not require or rewrite `AGENTS.md` or `CLAUDE.md`. The optional CI template verifies one explicitly named stored run with an already installed `pcw` command and retains canonical JSON output when emitted. Skill discovery, tool-hook outcomes, and artifact retention are not authority, PCW evidence by themselves, actor authentication, signed or externally anchored history, or domain approval.
 
 ## Run lifecycle reference
 

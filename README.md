@@ -40,7 +40,7 @@ For a connected suite, ask your agent which areas need another check and why. Th
 
 ## Choose how to work
 
-- **With an agent** — [Set up the optional skill](integrations/agent-ci/) for Codex or Claude Code. A new session can recover saved progress when it has access to the same private records.
+- **With an agent** — [Set up the optional skill](integrations/agent-ci/) for Codex or Claude Code. To install it for both, run `npx skills add LindemannRock/pcw --skill pcw -a codex claude-code` from your project root. A new session can recover saved progress when it has access to the same private records.
 - **In a terminal** — [Install PCW and open the guided menu](packages/product/cli/README.md). Use `npx pcw status` for a summary or `npx pcw help all` for the command list.
 - **With a team** — [Connect an existing suite](packages/product/cli/command-reference.md#connect-an-existing-suite). Share the rules you choose and keep private evidence with its authorized readers.
 

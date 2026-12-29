@@ -8,14 +8,14 @@ The agent needs access to the intended checkout and its saved records. These opt
 
 ## Set up the agent skill
 
-Copy or link the [complete skill folder](skill/proof-carrying-workflows/) to the location your agent uses.
+Copy or link the [complete skill folder](skill/pcw/) to the location your agent uses.
 
 | Consumer | Repository-local destination |
 | --- | --- |
-| Codex | `.agents/skills/proof-carrying-workflows/` |
-| Claude Code | `.claude/skills/proof-carrying-workflows/` |
+| Codex | `.agents/skills/pcw/` |
+| Claude Code | `.claude/skills/pcw/` |
 
-Start a new session from the project root and check that the agent lists `proof-carrying-workflows` among its available skills.
+Start a new session from the project root and check that the agent lists `pcw` among its available skills.
 
 For a personal setup, use your agent’s user-level skills directory. No `AGENTS.md` or `CLAUDE.md` change is required. Both files remain adopter-owned repository policy.
 

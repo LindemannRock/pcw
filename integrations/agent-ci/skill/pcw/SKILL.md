@@ -1,5 +1,5 @@
 ---
-name: proof-carrying-workflows
+name: pcw
 description: Check which PCW reviews still hold, explain rechecks, resume authorized work, or show or verify an existing PCW run.
 ---
 

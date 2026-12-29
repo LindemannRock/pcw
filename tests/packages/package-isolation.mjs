@@ -514,8 +514,8 @@ export const PACKAGES = Object.freeze([
     assets: [
       'README.md',
       'ci/github-actions/verify-existing-run.yml',
-      'skill/proof-carrying-workflows/SKILL.md',
-      'skill/proof-carrying-workflows/agents/openai.yaml',
+      'skill/pcw/SKILL.md',
+      'skill/pcw/agents/openai.yaml',
     ],
   },
   {
